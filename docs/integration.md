@@ -41,7 +41,7 @@ passing run, the output ends with a line such as:
 [frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ...]
 ```
 
-Short output, piped output and failing runs are not trimmed. Only some tools are; see the table below.
+Short output, piped output, verbose runs such as `go test -v`, and failing runs are not trimmed. Only some tools are; see the table below.
 
 ## 3. Commit the files
 
