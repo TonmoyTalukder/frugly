@@ -192,6 +192,27 @@ closer look at the same sessions shows where the effect probably came from:
 - **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%
   of the tool text that is sent again. The option `limit.max_chars` exists, but it is off.
 
+## Privacy
+
+Everything stays on your machine. frugly makes no network calls, and collects no usage data.
+
+As a Claude Code plugin it runs these hooks, each with `python3` and the files of the plugin:
+
+| Hook | What it reads | What it keeps |
+|---|---|---|
+| After a Bash command | The command and its output | The full text of an output that it shortened |
+| Before automatic compaction | The transcript of the session | The size of the context window, and which model call it postponed |
+| When you send a message | The message and the transcript | When it last suggested `/compact` |
+| After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
+
+- Saved output can hold what your command printed, secrets included. Only your user can read the files.
+  They are in the scratch folder of the session, or in `~/.cache/frugly`. There, old files are removed after 7 days,
+  the next time that frugly saves one. `trim.save_full_output` turns saving off.
+- `measure` reads the transcripts on your machine when you run it, and prints totals.
+- `init`, `generate` and `uninstall` change files of a project only when someone runs them.
+
+To delete what frugly kept, delete `~/.cache/frugly`. [Security](SECURITY.md) lists the risks and their limits.
+
 ## Limits
 
 - Claude Code lets a hook replace the output of a successful command only. A failing test run
