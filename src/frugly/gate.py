@@ -1,0 +1,270 @@
+"""Decide when Claude Code may compact the conversation on its own, and the idle rule.
+
+Automatic compaction is postponed in two cases:
+
+  * debugging: the latest test, build or lint run in this session failed. A run whose result
+    cannot be read, such as an unknown tool behind a pipe, does not change what is known;
+  * almost done: Claude ran `frugly hold "<step>"`.
+
+It must never be postponed so long that a request no longer fits. Three rules ensure that:
+
+  1. never at or above the ceiling, nor above 92% of the model's context window;
+  2. the size counts the latest answer and the output that came after it; an unknown
+     window counts as 200k until the session has held more than that;
+  3. never twice for the same model call. When a request fails because the context is full,
+     Claude Code asks to compact again with no new call in between, and that request passes.
+
+Every failure to read or write state lets compaction run.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from pathlib import Path
+
+from . import transcript
+from .config import Config, cache_dir
+from .shell import hides_status, runnable
+
+SMALL_WINDOW = 200_000
+LARGE_WINDOW = 1_000_000
+WINDOW_SHARE = 0.92
+
+HOLD = re.compile(r"\bfrugly[\"']?\s+(?:hold|release)\b")
+HOLD_SET = "frugly: hold set"
+HOLD_RELEASED = "frugly: hold released"
+EXIT = re.compile(r"^Exit code (\d+)\s*")
+NOTHING = "(Bash completed with no output)"
+# Notes that Claude Code adds to the output, and the echo of the script that npm prints first.
+NOTES = re.compile(
+    r"^(?:Shell cwd was reset to |Session cwd remains |\[This command modified |> ).*\n?", re.M)
+COLOUR = re.compile(r"\x1b\[[0-9;]*m")
+CHARS_PER_TOKEN = 3  # low on purpose, so an estimate is rather too large
+AUTOMATED = ("<cross-session-message", "<task-notification", "<scheduled-task",
+             "[Cross-session", "<system-reminder")
+
+SUMMARY_INSTRUCTIONS = """\
+Keep: the user's goals and exact requirements; the task and its branch; decisions with their \
+reasons; files created or changed and what changed in each; the current plan step and the next \
+action; the last failing command and its error output, word for word; open questions.
+Drop: contents of files already read (keep paths and key facts), passing test output, \
+abandoned attempts."""
+
+
+# --- per-session state ----------------------------------------------------------------
+
+def _state_file(session: str, folder: Path | None = None) -> Path:
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", session or "unknown")[:100]
+    return (folder or cache_dir("sessions")) / f"{name}.json"
+
+
+def load_state(session: str, folder: Path | None = None) -> dict:
+    try:
+        state = json.loads(_state_file(session, folder).read_text(encoding="utf-8"))
+        return state if isinstance(state, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(session: str, state: dict, folder: Path | None = None) -> bool:
+    try:
+        path = _state_file(session, folder)
+        path.write_text(json.dumps(state), encoding="utf-8")
+        for old in path.parent.glob("*.json"):
+            if time.time() - old.stat().st_mtime > 7 * 86400:
+                old.unlink()
+        return True
+    except OSError:
+        return False
+
+
+def window_in(event: dict) -> int | None:
+    """The model's context window, when this Claude Code version sends it to hooks."""
+    size = (event.get("context_window") or {}).get("context_window_size")
+    return size if isinstance(size, int) and size > 0 else None
+
+
+def remember_window(event: dict, folder: Path | None = None) -> None:
+    """Tool hooks receive the window; PreCompact may not. Keep it for the gate."""
+    size, session = window_in(event), str(event.get("session_id") or "")
+    if size and session and not event.get("agent_id"):  # a subagent can use another model
+        state = load_state(session, folder)
+        if state.get("window") != size:
+            save_state(session, dict(state, window=size), folder)
+
+
+# --- the gate ---------------------------------------------------------------------------
+
+def verdict(command: str, body: str, error: bool, config: Config, hidden: bool = False) -> bool | None:
+    """Whether a check failed. None when the result does not tell: then the last known result stays.
+
+    `hidden` says that nobody recorded the exit status."""
+    if "moved to the background" in body or "running in background" in body:
+        return None  # not a result yet
+    code = EXIT.match(body)
+    if error and not code:
+        return None  # refused, or stopped before it ran
+    output = NOTES.sub("", COLOUR.sub("", body[code.end():] if code else body))
+    hidden = hidden or hides_status(command, config.is_check)
+    if code and code.group(1) != "0":
+        # `check | grep FAIL` without a match has status 1 and prints nothing.
+        return None if hidden and not output.strip() else True
+    if not hidden:
+        return False  # the status is that of the check: its output cannot say otherwise
+    if any(p.search(output) for p in config.failures):
+        return True
+    if not output.strip() or output.strip() == NOTHING:
+        return False
+    if any(p.search(output) for p in config.passes) or config.knows_format(command):
+        return False
+    if any(p.search(output) for p in config.likely_failures):
+        return True
+    return False if any(p.search(output) for p in config.likely_passes) else None
+
+
+def analyse(entries: list[dict], config: Config) -> dict:
+    """Walk the main thread once: context size, the latest checked result, the hold."""
+    commands: dict[str, str] = {}
+    is_check: dict[str, bool] = {}
+    added = 0  # characters since the latest model call
+    failure: tuple[str, str] | None = None
+    calls: set[str] = set()
+    context = largest = 0
+    last_call = ""
+    failed, checked_at = False, 0
+    hold, hold_at = None, 0
+    for entry in entries:
+        msg = entry.get("message")
+        if not isinstance(msg, dict):
+            continue
+        usage = transcript.usage_of(entry)
+        if usage:
+            last_call = msg.get("id") or entry.get("uuid") or ""
+            calls.add(last_call)
+            context = transcript.context_size(usage)
+            largest = max(largest, context)
+            context += usage.get("output_tokens") or 0
+            added = 0
+        content = msg.get("content")
+        if entry.get("type") == "user" and isinstance(content, str):
+            added += len(content)
+        for part in content if isinstance(content, list) else ():
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use" and part.get("name") == "Bash":
+                command = (part.get("input") or {}).get("command")
+                commands[part.get("id", "")] = command if isinstance(command, str) else ""
+            elif part.get("type") == "tool_result":
+                command = commands.get(part.get("tool_use_id", ""), "")
+                body = transcript.text_of(part.get("content"))
+                added += len(body)
+                if "frugly" in command and HOLD.search(runnable(command)):
+                    # A hold counts only when the command RAN and confirmed it.
+                    if HOLD_RELEASED in body:
+                        hold = None
+                    elif HOLD_SET in body and not part.get("is_error"):
+                        reason = re.search(r"hold set \((.*?)\)\.", body, re.S)
+                        hold, hold_at = (reason.group(1) if reason else "almost done"), len(calls)
+                if command not in is_check:
+                    is_check[command] = config.is_check(command)
+                if not is_check[command]:
+                    continue
+                result = verdict(command, body, bool(part.get("is_error")), config,
+                                 bool(part.get("status_unknown")))
+                if result is not None:
+                    failed, checked_at = result, len(calls)
+                    failure = (command, body) if result else None
+    limits = config["compact"]
+    return {
+        "context": context + added // CHARS_PER_TOKEN,
+        "largest": largest,
+        "last_call": last_call,
+        "debugging": failed and len(calls) - checked_at <= limits["debug_calls"],
+        "failure": failure if len(calls) - checked_at <= limits["debug_calls"] else None,
+        "hold": hold if hold and len(calls) - hold_at <= limits["hold_calls"] else None,
+    }
+
+
+def ceiling(config: Config, window: int | None, largest: int) -> int:
+    """The context size from which compaction is never postponed."""
+    if window is None or window < largest:
+        window = LARGE_WINDOW if largest > SMALL_WINDOW else SMALL_WINDOW
+    return min(config["compact"]["ceiling"], int(window * WINDOW_SHARE))
+
+
+def gate(event: dict, config: Config, folder: Path | None = None) -> str | None:
+    """The reason to postpone this compaction, or None to let it run."""
+    if event.get("trigger") != "auto":
+        return None  # the user's own /compact always runs
+    if transcript.is_codex(event.get("transcript_path")):
+        return None  # Codex ends the whole turn when a hook stops the compaction
+    try:
+        state = analyse(transcript.read(event["transcript_path"]), config)
+    except (OSError, KeyError, TypeError):
+        return None
+    if state["debugging"]:
+        reason = "the latest test, build or lint run in this session failed"
+    elif state["hold"]:
+        reason = f"hold: {state['hold']}"
+    else:
+        return None
+    session = str(event.get("session_id") or "")
+    memory = load_state(session, folder)
+    limit = ceiling(config, window_in(event) or memory.get("window"), state["largest"])
+    if state["context"] >= limit or not state["last_call"]:
+        return None
+    if memory.get("blocked_call") == state["last_call"]:
+        return None
+    if not save_state(session, dict(memory, blocked_call=state["last_call"]), folder):
+        return None  # without the record, rule 3 cannot hold
+    return f"frugly: compaction postponed; {reason}. It runs by {limit // 1000}k tokens at the latest."
+
+
+# --- the idle rule ------------------------------------------------------------------------
+
+def idle(event: dict, config: Config, now: float | None = None,
+         folder: Path | None = None) -> dict | None:
+    """After the prompt cache expired on a large context, hold one prompt and suggest /compact."""
+    rule = config["idle"]
+    prompt = str(event.get("prompt") or "")
+    if not rule["enabled"] or prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED):
+        return None
+    now = time.time() if now is None else now
+    when, context, compacted, lifetime = None, 0, False, None
+    try:
+        for entry in transcript.read(event["transcript_path"]):
+            if entry.get("isCompactSummary") or entry.get("subtype") == "compact_boundary":
+                compacted = True
+                continue
+            usage = transcript.usage_of(entry)
+            if usage:
+                when = transcript.timestamp(entry.get("timestamp")) or when
+                context, compacted = transcript.context_size(usage), False
+                lifetime = transcript.cache_seconds(usage) or lifetime
+        if transcript.is_unattended(event["transcript_path"]):
+            return None
+        if not lifetime and transcript.is_codex(event["transcript_path"]):
+            from .codex import CACHE_SECONDS as lifetime
+    except (OSError, KeyError, TypeError):
+        return None
+    seconds = rule["seconds"] or lifetime or 3600
+    if when is None or compacted or context < rule["min_context"] or now - when <= seconds:
+        return None
+    session = str(event.get("session_id") or "")
+    state = load_state(session, folder)
+    if now - state.get("idle_held", 0) <= rule["resend_seconds"]:
+        return None  # sent again: the user chose to continue
+    if not save_state(session, dict(state, idle_held=now), folder):
+        return None
+    minutes = int((now - when) // 60)
+    span = f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
+    return {
+        "decision": "block",
+        "reason": (
+            f"frugly: this session was idle for {span}, so its prompt cache has probably "
+            f"expired. Continuing writes all {context // 1000}k tokens of context to the cache "
+            f"again. Run /compact first, then send your message. To continue without compacting, "
+            f"send it again within {rule['resend_seconds'] // 60} minutes."
+        ),
+    }
