@@ -17,6 +17,7 @@ from frugly.install import CODEX_HOOKS, CODEX_PLUGIN_COMMAND, PLUGIN_COMMAND, ho
 TEXT = ("Keeps coding-agent sessions small: trims routine output, times compaction, "
         "keeps rules in one place.")
 REPOSITORY = "https://github.com/TonmoyTalukder/frugly"
+SITE = "https://tonmoytalukder.github.io/frugly/"
 
 
 def outputs() -> dict:
@@ -24,7 +25,7 @@ def outputs() -> dict:
     plugin = {"name": "frugly", "version": __version__, "description": TEXT,
               "author": author, "repository": REPOSITORY, "license": "Apache-2.0", "skills": "./skills/"}
     listing = {  # shown in Anthropic's plugin directory; Codex does not know these keys
-        "homepage": REPOSITORY, "documentationUrl": f"{REPOSITORY}/blob/main/docs/README.md",
+        "homepage": SITE, "documentationUrl": f"{SITE}docs/",
         "supportUrl": f"{REPOSITORY}/issues", "privacyPolicyUrl": f"{REPOSITORY}#privacy",
         "keywords": ["tokens", "context", "compaction", "hooks", "skills"]}
     return {

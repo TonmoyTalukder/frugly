@@ -1,3 +1,5 @@
+![frugly logo](site/assets/logo.svg)
+
 # frugly
 
 Keeps coding-agent sessions small. Every model call sends the whole conversation again, so routine
@@ -49,6 +51,8 @@ each changed file gets a backup. `frugly uninstall` takes the hooks and the rule
 project, a monorepo, CI and a team.
 
 ## Documentation
+
+The same pages are on the website: <https://tonmoytalukder.github.io/frugly/>.
 
 | Page | What is in it |
 |---|---|

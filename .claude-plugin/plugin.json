@@ -8,8 +8,8 @@
   "repository": "https://github.com/TonmoyTalukder/frugly",
   "license": "Apache-2.0",
   "skills": "./skills/",
-  "homepage": "https://github.com/TonmoyTalukder/frugly",
-  "documentationUrl": "https://github.com/TonmoyTalukder/frugly/blob/main/docs/README.md",
+  "homepage": "https://tonmoytalukder.github.io/frugly/",
+  "documentationUrl": "https://tonmoytalukder.github.io/frugly/docs/",
   "supportUrl": "https://github.com/TonmoyTalukder/frugly/issues",
   "privacyPolicyUrl": "https://github.com/TonmoyTalukder/frugly#privacy",
   "keywords": [
