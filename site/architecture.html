@@ -243,10 +243,10 @@ email. Some files are changed.</pre></div>
   <figure class="fig layers">
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>trim.py</code><code>gate.py</code><code>recap.py</code></p></div>
-    <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code></p></div>
+    <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code></p></div>
     <div class="apart"><span>Commands only</span><p><code>install.py</code><code>generate.py</code><code>skills.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code></p></div>
-    <figcaption>Calls go down. There are two calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and for Codex <code>recap.py</code> asks <code>gate.py</code> which check was failing.</figcaption>
+    <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
     <thead><tr><th>Module</th><th>Its one job</th></tr></thead>
@@ -258,6 +258,7 @@ email. Some files are changed.</pre></div>
       <tr><td><code>config.py</code></td><td>Defaults, your settings, checks on both, and the compiled patterns</td></tr>
       <tr><td><code>shell.py</code></td><td>Finds the programs that a shell command really runs</td></tr>
       <tr><td><code>transcript.py</code></td><td>Entries, token counts and times from a session file</td></tr>
+      <tr><td><code>findings.py</code></td><td>Adds one row to the findings file of the project, in words that are safe to share</td></tr>
       <tr><td><code>presets.py</code></td><td>Data only: commands, failure formats and routine lines of ten toolchains</td></tr>
       <tr><td><code>codex.py</code></td><td>Turns a Codex session into the entries of a Claude Code session</td></tr>
     </tbody>
@@ -414,24 +415,26 @@ email. Some files are changed.</pre></div>
     </div>
   </details>
   <details id="data">
-    <summary><b>Stored data</b><span>Two kinds of files, who can read them, when they go</span></summary>
+    <summary><b>Stored data</b><span>Three kinds of files, who can read them, when they go</span></summary>
     <div class="inside">
-<p>There are two kinds of files. You can delete both at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
+<p>There are three kinds of files. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
   <table>
-    <thead><tr><th></th><th>Session file</th><th>Saved output</th></tr></thead>
+    <thead><tr><th></th><th>Session file</th><th>Saved output</th><th>Findings</th></tr></thead>
     <tbody>
-      <tr><td>Where</td><td><code>~/.cache/frugly/sessions/</code></td><td>The scratch folder of the session, else <code>~/.cache/frugly/outputs/</code></td></tr>
-      <tr><td>Name</td><td>The session id</td><td><code>output-</code> and random letters</td></tr>
-      <tr><td>Who can read it</td><td>Only you: the folder has mode 700</td><td>Only you: folder 700, file 600</td></tr>
-      <tr><td>Removed</td><td>7 days after the last change, when the next one is written</td><td>7 days after it was saved, when the next one is saved</td></tr>
+      <tr><td>Where</td><td><code>~/.cache/frugly/sessions/</code></td><td>The scratch folder of the session, else <code>~/.cache/frugly/outputs/</code></td><td><code>.frugly/</code> in the project</td></tr>
+      <tr><td>Name</td><td>The session id</td><td><code>output-</code> and random letters</td><td><code>findings.md</code></td></tr>
+      <tr><td>Who can read it</td><td>Only you: the folder has mode 700</td><td>Only you: folder 700, file 600</td><td>Who can read the project. Git ignores it</td></tr>
+      <tr><td>Removed</td><td>7 days after the last change, when the next one is written</td><td>7 days after it was saved, when the next one is saved</td><td>Never by itself. It stops growing at 300 KB</td></tr>
     </tbody>
   </table>
-  <p>The session file has at most three fields:</p>
+  <p>The findings file is for the beta. Each hook adds one row for what it did, with numbers and fixed words only: no command, output, file name or branch. It never follows a link, and a failure to write is ignored. <a href="docs/beta.html">Every kind of row</a></p>
+  <p>The session file has at most four fields:</p>
   <table>
     <thead><tr><th>Field</th><th>Holds</th><th>Used for</th></tr></thead>
     <tbody>
       <tr><td><code>window</code></td><td>The context window of the model</td><td>The ceiling. Tool events carry it, a compaction event may not</td></tr>
       <tr><td><code>blocked_call</code></td><td>The id of the latest model call when compaction was postponed</td><td>Never waiting twice for the same call</td></tr>
+      <tr><td><code>waiting_since</code></td><td>When the gate first postponed this compaction</td><td>The length of the wait in the findings file</td></tr>
       <tr><td><code>idle_held</code></td><td>When a message was held</td><td>Letting it through when you send it again</td></tr>
     </tbody>
   </table>
@@ -473,7 +476,7 @@ email. Some files are changed.</pre></div>
     </div>
   </details>
   <details id="edge-cases">
-    <summary><b>Edge cases and their tests</b><span>Twelve risky cases, and the test for each</span></summary>
+    <summary><b>Edge cases and their tests</b><span>Thirteen risky cases, and the test for each</span></summary>
     <div class="inside">
 <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
@@ -482,6 +485,7 @@ email. Some files are changed.</pre></div>
       <tr><td>The context is full, and the gate is asked again</td><td>Compaction runs</td><td><code data-test>test_the_same_call_is_never_blocked_twice</code></td></tr>
       <tr><td>The model window is unknown</td><td>Counts as 200k</td><td><code data-test>test_an_unknown_window_is_treated_as_200k</code></td></tr>
       <tr><td>The cache folder cannot be written</td><td>Compaction runs</td><td><code data-test>test_runs_when_state_cannot_be_saved</code></td></tr>
+      <tr><td>The findings file is shared</td><td>No row names a command, a path, a branch or a hold</td><td><code data-test>test_no_row_tells_anything_about_the_project</code></td></tr>
       <tr><td>The input is not valid JSON</td><td>Never blocks</td><td><code data-test>test_a_hook_never_blocks_on_bad_input</code></td></tr>
       <tr><td>A command only mentions a test</td><td>Is not a test run</td><td><code data-test>test_a_mention_is_not_a_run</code></td></tr>
       <tr><td>A failure is hidden by <code>| tail</code></td><td>Is found in the output</td><td><code data-test>test_sees_a_failure_behind_a_pipe</code></td></tr>
@@ -517,6 +521,7 @@ email. Some files are changed.</pre></div>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/shell.py"><code>shell.py</code></a></td><td>Telling a command that runs from one that is only mentioned</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/presets.py"><code>presets.py</code></a></td><td>What frugly knows about each toolchain</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/recap.py"><code>recap.py</code></a></td><td>The state of the repository after a compaction</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/findings.py"><code>findings.py</code></a></td><td>The findings file, and what may be in it</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/codex.py"><code>codex.py</code></a></td><td>The adapter for Codex</td></tr>
     </tbody>
   </table>

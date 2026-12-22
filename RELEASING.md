@@ -30,4 +30,8 @@ The directory takes the icon only at the first submission. It checks each later 
    the tests, then publishes to PyPI.
 
 A beta has a version such as `0.1.0-beta.1`. Mark its GitHub Release as a **pre-release**: then nothing goes to
-PyPI. Change the version in `README.md`, `docs/installation.md` and `docs/integration.md` too.
+PyPI. Change the version in `README.md`, `docs/installation.md`, `docs/integration.md` and `docs/beta.md` too; a test checks
+that they agree.
+
+Before the next version, ask for the findings files and read them as
+[beta feedback](docs/beta.md#reading-the-files) describes. Decide for the final version whether `findings` stays on.

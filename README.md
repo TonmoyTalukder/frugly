@@ -5,7 +5,7 @@ output and stale context are paid for many times. frugly removes them, and keeps
 rules in one place.
 
 > **Beta: version 0.1.0-beta.1.** It is installed from GitHub; there is no PyPI package yet. Settings and commands can
-> still change. Please [report what goes wrong](https://github.com/TonmoyTalukder/frugly/issues).
+> still change. Each project keeps a file with findings that you can share: see [beta feedback](docs/beta.md).
 
 | Part | What it does |
 |---|---|
@@ -15,6 +15,7 @@ rules in one place.
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again. In Codex, the failing check too |
 | **Generator** | Renders one source of rules, skills and agents for Claude Code and Codex, with size limits |
 | **Starter skills** | Optional. A task table that sends the agent to the right files, checks and skills, filled in from your repository |
+| **Findings** | For the beta: logs what the hooks did in `.frugly/findings.md`, without your code or commands. You decide whether to share it |
 | **Measure** | Compares token use before and after a date, from the transcripts on your machine |
 
 It is plain Python 3.10+ with no dependencies, and makes no network calls.
@@ -42,7 +43,8 @@ frugly doctor
 **3. Start a new session** of your assistant in the project. The hooks run from then on.
 
 `init` finds the toolchains in every folder of the project and writes `.frugly.json`, the hooks in
-`.claude/settings.json`, and a marked rules block in `CLAUDE.md`. Your other settings and text stay, and
+`.claude/settings.json`, and a marked rules block in `CLAUDE.md`. For the beta it also creates
+`.frugly/findings.md`, which Git ignores. Your other settings and text stay, and
 each changed file gets a backup. `frugly uninstall` takes the hooks and the rules out again.
 
 [Installation](docs/installation.md) has every method, updating and removing.
@@ -61,6 +63,7 @@ what each one costs.
 | [Integration](docs/integration.md) | Adding it to a project, by toolchain; monorepos, containers, CI, teams |
 | [Configuration](docs/configuration.md) | Every key of `.frugly.json`, trim profiles, starter skills, the generator |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
+| [Beta feedback](docs/beta.md) | The findings file: what is in it, how to add a note, how to share it |
 | [Security](SECURITY.md) | What it can do on your machine, and what limits it |
 | [Contributing](CONTRIBUTING.md) | Tests and rules for a change |
 
@@ -203,24 +206,27 @@ closer look at the same sessions shows where the effect probably came from:
 
 ## Privacy
 
-Everything stays on your machine. frugly makes no network calls, and collects no usage data.
+Everything stays on your machine. frugly makes no network calls, and sends no usage data.
 
 As a Claude Code plugin it runs these hooks, each with `python3` and the files of the plugin:
 
 | Hook | What it reads | What it keeps |
 |---|---|---|
 | After a Bash command | The command and its output | The full text of an output that it shortened |
-| Before automatic compaction | The transcript of the session | The size of the context window, and which model call it postponed |
+| Before automatic compaction | The transcript of the session | The size of the context window, which model call it postponed, and since when |
 | When you send a message | The message and the transcript | When it last suggested `/compact` |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
 
 - Saved output can hold what your command printed, secrets included. Only your user can read the files.
   They are in the scratch folder of the session, or in `~/.cache/frugly`. There, old files are removed after 7 days,
   the next time that frugly saves one. `trim.save_full_output` turns saving off.
+- In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no
+  commands, output, file names or branches. Git ignores it. `findings` in `.frugly.json` turns it off;
+  [beta feedback](docs/beta.md) shows every kind of row.
 - `measure` reads the transcripts on your machine when you run it, and prints totals.
 - `init`, `generate` and `uninstall` change files of a project only when someone runs them.
 
-To delete what frugly kept, delete `~/.cache/frugly`. [Security](SECURITY.md) lists the risks and their limits.
+To delete what frugly kept, delete `~/.cache/frugly`, and `.frugly` in each project. [Security](SECURITY.md) lists the risks and their limits.
 
 ## Limits
 

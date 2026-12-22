@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, gate, trim
+from . import __version__, findings, gate, trim
 from . import config as cfg
 
 # A hook starts on every command, so `_hook` runs before the imports the other commands need.
@@ -15,6 +15,7 @@ HOOK_NAMES = ("trim", "gate", "idle", "recap")
 def _hook(name: str) -> int:
     """Run one hook. An unexpected error must not stop the user's session: status 1 is a
     non-blocking error for Claude Code, and 2 would block."""
+    config = None
     try:
         event = json.load(sys.stdin)
         if not isinstance(event, dict):
@@ -41,6 +42,8 @@ def _hook(name: str) -> int:
         return 0
     except Exception as exc:
         print(f"frugly hook {name}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        if config is not None:
+            findings.error(config, name, exc)
         return 1
 
 
@@ -78,6 +81,10 @@ def _parser():
     p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
     p.add_argument("step", nargs="*")
     sub.add_parser("release", help="end the hold")
+
+    p = sub.add_parser("note", help="add a note to the findings file of this project")
+    p.add_argument("text", nargs="+", help="what happened, without names or secrets")
+    sub.add_parser("findings", help="show where the findings file is, and what it holds")
 
     p = sub.add_parser("measure", help="token use from local Claude Code transcripts")
     p.add_argument("--split", metavar="YYYY-MM-DD", help="compare before and after this date")
@@ -117,6 +124,18 @@ def _measure(args) -> int:
     if split is not None:
         print("Different work before and after changes these numbers too.", file=sys.stderr)
     return 0
+
+
+def _note(text: str) -> int:
+    config = cfg.load_for_hook()
+    if len(text) > findings.MAX_NOTE:
+        print(f"a note has at most {findings.MAX_NOTE} characters, this one has {len(text)}", file=sys.stderr)
+        return 2
+    if text.strip() and findings.add(config, "note", text):
+        print(f"added to {findings.path_for(config)}")
+        return 0
+    print("not added.", *findings.summary(config), sep="\n", file=sys.stderr)
+    return 1
 
 
 def _init(args, root: Path) -> list[str]:
@@ -163,6 +182,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "measure":
         return _measure(args)
+    if args.cmd == "note":
+        return _note(" ".join(args.text))
+    if args.cmd == "findings":
+        print("\n".join(findings.summary(cfg.load_for_hook())))
+        return 0
     from . import install
     from .files import FileError
     from .generate import SourceError, generate

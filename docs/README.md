@@ -6,6 +6,7 @@
 | [Integration](integration.md) | Adding it to a project: Go, Next.js, Java, Python, Laravel and others; monorepos, containers, CI, teams |
 | [Configuration](configuration.md) | Every key of `.frugly.json`, trim profiles, starter skills, the generator |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes |
+| [Beta feedback](beta.md) | The findings file: what is in it, how to add a note, how to share it |
 | [TODO](todo.md) | Ideas that are written down but not built |
 | [Security](../SECURITY.md) | What it can do on your machine, and what limits it |
 | [Contributing](../CONTRIBUTING.md) | Tests and rules for a change |

@@ -51,6 +51,7 @@ Short output, piped output, verbose runs such as `go test -v`, and failing runs 
 | `.claude/settings.json`, `.codex/hooks.json` | yes, so the team has the same hooks |
 | `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` | yes |
 | `.claude/skills/`, `.agents/skills/` | yes, when you use the starter skills |
+| `.frugly/` | no: Git ignores it already. It holds the [findings of the beta](beta.md), one file for each developer |
 | `*.bak` | no: add it to `.gitignore`, and delete the backups after you checked the changes |
 
 Someone without the `frugly` command is not blocked: the hooks then do nothing. To have them run for

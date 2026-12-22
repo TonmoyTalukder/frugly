@@ -33,6 +33,7 @@ DEFAULTS: dict = {
     "checks": [],
     "failures": [],
     "recap": {"plan_paths": ["docs/plan/", "docs/spec/"]},
+    "findings": True,       # log what frugly did in .frugly/findings.md, for people who want to share it
     "generate": {
         "source": "agent-system",
         "title": "Agent Operating Rules",

@@ -126,6 +126,9 @@ kbd {
 .top.scrolled { border-bottom-color: var(--line); }
 .top-inner { width: var(--page); margin: 0 auto; height: 64px; display: flex; align-items: center; gap: 28px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.01em; }
+.brand .beta { margin-left: -4px; padding: 1px 6px 2px; border-radius: 6px; background: var(--saffron); color: #0b1020; font-size: 0.7rem; font-weight: 600; line-height: 1.35; letter-spacing: 0; }
+@media (max-width: 350px) { .top .beta { display: none; } }
+.doc td.short code { white-space: nowrap; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .top nav { display: flex; gap: 4px; margin-right: auto; }

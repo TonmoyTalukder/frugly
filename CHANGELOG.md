@@ -4,6 +4,10 @@
 
 The first public beta, on GitHub only. Settings and commands can still change before 0.1.0.
 
+New in this beta: a file in each project, `.frugly/findings.md`, logs what the hooks did, without commands, output or
+file names. `frugly note` adds a note and `frugly findings` shows where the file is. Share it to help:
+[beta feedback](docs/beta.md).
+
 First version as a package. Compared with the internal scripts it replaces:
 
 - The compaction limit follows the model's context window, and one model call is never blocked twice.

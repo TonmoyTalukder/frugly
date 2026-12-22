@@ -16,11 +16,13 @@ import re
 import time
 from pathlib import Path
 
+from . import findings
 from .config import Config, Profile, cache_dir
 from .presets import START
 from .shell import commands, is_piped, runnable
 
 MARK = "[frugly trim:"
+SAVED = re.compile(r"\bfrugly/(?:outputs/)?output-\w+\.txt")
 TAIL = 20
 KEEP_DAYS = 7
 
@@ -189,7 +191,11 @@ def trim(command: str, text: str, config: Config, scratchpad: str | None = None)
     result = f"{kept}\n" if kept else ""
     # Only a successful call gets here. Say so: the hidden lines may be all there was.
     result += f"{MARK} exit status 0, {dropped} routine line(s) of {profile.name} hidden; {where}]"
-    return result if len(result) < len(text) else None
+    if len(result) >= len(text):
+        return None
+    name = "an own profile" if profile.own else profile.name  # a project's own name can say what it is
+    findings.add(config, "trim", f"{name}: {dropped} lines hidden, {len(text)} to {len(result)} characters")
+    return result
 
 
 def limit(command: str, text: str, config: Config, scratchpad: str | None = None) -> str | None:
@@ -210,6 +216,7 @@ def limit(command: str, text: str, config: Config, scratchpad: str | None = None
         return None  # never cut without a copy
     first = text.count("\n", 0, head) + 1
     last = text.count("\n", 0, tail)
+    findings.add(config, "trim", f"long read: {last - first + 1} lines hidden, of {len(text)} characters")
     return (f"{text[:head]}[frugly limit: output lines {first}-{last} hidden; full output: {path}. "
             f"Read the range you need there.]\n{text[tail:]}")
 
@@ -227,6 +234,11 @@ def hook(event: dict, config: Config) -> dict | None:
         response.get(k) for k in ("isImage", "interrupted", "backgroundTaskId", "persistedOutputPath")
     ):
         return None
+    # Both say that a trim may have hidden something that was needed.
+    if "NO_TRIM=1" in command:
+        findings.add(config, "trim", "the full output was asked for, with NO_TRIM=1")
+    elif SAVED.search(command):
+        findings.add(config, "trim", "a saved full output was opened in the shell")
     pad = event.get("scratchpad_dir")
     trimmed = trim(command, stdout, config, pad) or limit(command, stdout, config, pad)
     if trimmed is None:

@@ -23,7 +23,7 @@ import re
 import time
 from pathlib import Path
 
-from . import transcript
+from . import findings, transcript
 from .config import Config, cache_dir
 from .shell import hides_status, runnable
 
@@ -193,7 +193,17 @@ def ceiling(config: Config, window: int | None, largest: int) -> int:
     return min(config["compact"]["ceiling"], int(window * WINDOW_SHARE))
 
 
-def gate(event: dict, config: Config, folder: Path | None = None) -> str | None:
+def _evidence(failure: tuple[str, str] | None, config: Config) -> str:
+    """How the gate knows of the failure, in words that are safe to share."""
+    if not failure:
+        return "a check failed"
+    command, body = failure
+    code = EXIT.match(body)
+    seen = "exit status" if code and code.group(1) != "0" else "output"
+    return f"a check failed, seen in its {seen}, {'known' if config.knows_format(command) else 'other'} tool"
+
+
+def gate(event: dict, config: Config, folder: Path | None = None, now: float | None = None) -> str | None:
     """The reason to postpone this compaction, or None to let it run."""
     if event.get("trigger") != "auto":
         return None  # the user's own /compact always runs
@@ -203,21 +213,39 @@ def gate(event: dict, config: Config, folder: Path | None = None) -> str | None:
         state = analyse(transcript.read(event["transcript_path"]), config)
     except (OSError, KeyError, TypeError):
         return None
+    now = time.time() if now is None else now
+    session = str(event.get("session_id") or "")
+    memory = load_state(session, folder)
+    limit = ceiling(config, window_in(event) or memory.get("window"), state["largest"])
+    since = memory.get("waiting_since")
+    why = ""  # why it runs, for the findings file
     if state["debugging"]:
         reason = "the latest test, build or lint run in this session failed"
     elif state["hold"]:
         reason = f"hold: {state['hold']}"
     else:
+        reason, why = "", "no check is failing"
+    if reason:
+        if state["context"] >= limit:
+            why = "it reached the limit"
+        elif not state["last_call"]:
+            why = "there was no model call yet"
+        elif memory.get("blocked_call") == state["last_call"]:
+            why = "it was asked twice for one model call"
+        elif not save_state(session, dict(memory, blocked_call=state["last_call"],
+                                          waiting_since=since or now), folder):
+            why = "the state could not be saved"  # without the record, rule 3 cannot hold
+    size = findings.size(state["context"])
+    if why:
+        waited = ""
+        if since:
+            waited = f" after it waited {max(0, int((now - since) // 60))} min"
+            memory.pop("waiting_since")
+            save_state(session, memory, folder)
+        findings.add(config, "gate", f"compaction ran at {size}{waited}: {why}")
         return None
-    session = str(event.get("session_id") or "")
-    memory = load_state(session, folder)
-    limit = ceiling(config, window_in(event) or memory.get("window"), state["largest"])
-    if state["context"] >= limit or not state["last_call"]:
-        return None
-    if memory.get("blocked_call") == state["last_call"]:
-        return None
-    if not save_state(session, dict(memory, blocked_call=state["last_call"]), folder):
-        return None  # without the record, rule 3 cannot hold
+    cause = _evidence(state["failure"], config) if state["debugging"] else "a hold"
+    findings.add(config, "gate", f"compaction postponed at {size}: {cause}")
     return f"frugly: compaction postponed; {reason}. It runs by {limit // 1000}k tokens at the latest."
 
 
@@ -254,10 +282,12 @@ def idle(event: dict, config: Config, now: float | None = None,
     session = str(event.get("session_id") or "")
     state = load_state(session, folder)
     if now - state.get("idle_held", 0) <= rule["resend_seconds"]:
+        findings.add(config, "idle", f"sent again without /compact, at {findings.size(context)}")
         return None  # sent again: the user chose to continue
     if not save_state(session, dict(state, idle_held=now), folder):
         return None
     minutes = int((now - when) // 60)
+    findings.add(config, "idle", f"a message was held at {findings.size(context)}, after {minutes} min")
     span = f"{minutes // 60} h {minutes % 60} min" if minutes >= 60 else f"{minutes} min"
     return {
         "decision": "block",

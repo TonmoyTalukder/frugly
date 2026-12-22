@@ -20,6 +20,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | `init` found too few toolchains | It skips ignored files and folders such as `vendor`. Add the name to `presets` in `.frugly.json` |
 | An error in `.frugly.json` | `doctor` names the key. Until you fix it, the hooks use the defaults |
 | You want the file from before `init` | It is beside the changed one as `<name>.bak`; a later backup is `<name>.1.bak` |
+| A folder `.frugly` appeared in the project | It holds the [findings of the beta](beta.md). Git ignores it. Set `findings` to `false` in `.frugly.json` to turn it off |
 
-Still wrong? Open an issue with the output of `frugly doctor` and your version. Remove private paths and
+Still wrong? Write it down with `frugly note`, and open an issue with the output of `frugly doctor` and your version. Remove private paths and
 names first. Report a security problem [privately](../SECURITY.md).

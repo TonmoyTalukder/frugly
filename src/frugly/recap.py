@@ -57,6 +57,18 @@ def _failure(event: dict, config: Config) -> list[str]:
     return lines
 
 
+def _log(event: dict, config: Config, files: int | None) -> None:
+    from . import findings, gate
+
+    session, by_hand = str(event.get("session_id") or ""), ""
+    memory = gate.load_state(session)
+    if memory.pop("waiting_since", None):  # the gate ends its own wait, so this was /compact
+        gate.save_state(session, memory)
+        by_hand = " by hand, while the gate waited"
+    count = "an unknown number of" if files is None else files
+    findings.add(config, "recap", f"after a compaction{by_hand}, with {count} uncommitted files")
+
+
 def recap(config: Config, event: dict | None = None) -> dict | None:
     if _git(config.root, "rev-parse", "--git-dir") is None:
         return None
@@ -80,5 +92,6 @@ def recap(config: Config, event: dict | None = None) -> dict | None:
         lines += _failure(event or {}, config)
     except (OSError, ValueError, TypeError, AttributeError):
         pass  # the state of the repository is worth more than this
+    _log(event or {}, config, None if status is None else len(files))
     return {"hookSpecificOutput": {"hookEventName": "SessionStart",
                                    "additionalContext": "\n".join(lines)}}

@@ -14,6 +14,8 @@ The plugin puts the `frugly` command on the PATH.
 | Check the setup | `frugly doctor` |
 | Postpone compaction near the end of a task | `frugly hold "<step>"`, then `frugly release` |
 | Render rules, skills and agents from one source | `frugly generate` |
+| Write down what went wrong with frugly | `frugly note "<what happened>"`: no names, code or secrets |
+| Show the findings file | `frugly findings`; the user reads it before sharing it |
 | Compare token use before and after a date | `frugly measure --split YYYY-MM-DD` |
 | Remove it | `frugly uninstall --dry-run`, then `frugly uninstall` |
 

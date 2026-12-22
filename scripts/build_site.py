@@ -37,6 +37,8 @@ DOCS = [
     ("configuration", "docs/configuration.md", "Configuration", "Every key of .frugly.json, trim profiles, "
      "starter skills, the generator"),
     ("troubleshooting", "docs/troubleshooting.md", "Troubleshooting", "Common problems and fixes"),
+    ("beta", "docs/beta.md", "Beta feedback", "The findings file of your project: what is in it, how to add a note, how to "
+     "share it"),
     ("security", "SECURITY.md", "Security", "What it can do on your machine, and what limits it"),
     ("contributing", "CONTRIBUTING.md", "Contributing", "Tests and rules for a change"),
     ("changelog", "CHANGELOG.md", "Changelog", "What changed in each version"),
@@ -75,7 +77,7 @@ def header(base: str, current: str = "") -> str:
     nav = "".join(f'<a href="{href}"{HERE if key and key == section else ""}>{label}</a>'
                   for href, label, key in links)
     return f"""<header class="top"><div class="top-inner">
-  <a class="brand" href="{home}" aria-label="frugly home"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
+  <a class="brand" href="{home}" aria-label="frugly home"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly<span class="beta">beta</span></a>
   <nav id="topnav" aria-label="Main">{nav}</nav>
   <div class="top-actions">
     <button class="icon-btn search-btn" type="button" aria-haspopup="dialog" aria-label="Search the site and docs">{icon("search")}<span class="search-label">Search</span><kbd class="search-key" aria-hidden="true">/</kbd></button>
@@ -94,7 +96,7 @@ def footer(base: str) -> str:
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
   <div><h2>Documentation</h2><ul>{docs}</ul></div>
   <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{base}architecture.html">Architecture</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
-    <li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
+    <li><a href="{base}docs/beta.html">Beta feedback</a></li>    <li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
 </div><div class="foot-base"><span>© <a href="{AUTHOR}" rel="author">Tonmoy Talukder</a> · <a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a> · <a href="{REPO}/blob/main/LICENSE">Apache License 2.0</a></span>
   <span>An independent project, not affiliated with Anthropic, OpenAI or Google.</span></div></footer>"""
 
@@ -124,6 +126,7 @@ def link(source: str, href: str) -> str:
 def render(source: str) -> tuple[str, str, list[tuple[str, str]], list[dict]]:
     """(title, body, table of contents, search entries)"""
     body = MarkdownIt("commonmark").enable("table").render((ROOT / source).read_text(encoding="utf-8"))
+    body = re.sub(r"<td>(?=<code>[^<]{1,9}</code></td>)", '<td class="short">', body)  # not broken on a phone
     head = re.match(r"<h1>(.*?)</h1>\n", body, re.S)
     title, body = words(head[1]), body[head.end():]
     contents: list[tuple[str, str]] = []
@@ -209,7 +212,7 @@ def article(page: str) -> tuple[str, list[dict]]:
     named = re.findall(r"<code data-test>(\w+)</code>", page)
     if set(named) - set(known):
         sys.exit(f"site/architecture.html names tests that do not exist: {sorted(set(named) - set(known))}")
-    defaults = {key: DEFAULTS[key] for key in ("compact", "idle", "trim", "limit", "checks", "failures", "recap")}
+    defaults = {key: DEFAULTS[key] for key in ("compact", "idle", "trim", "limit", "checks", "failures", "recap", "findings")}
     rows = "".join(f"<tr><td><code>{html.escape(line)}</code></td><td>"
                    + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
                    + "</td></tr>" for line in COMMANDS)

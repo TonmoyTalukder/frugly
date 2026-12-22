@@ -20,6 +20,8 @@ Every model call sends the whole conversation again, so what stays in it is paid
   full output. Search that file before you run the command again.
 - **Almost done.** When one or two steps are left, run `frugly hold "<step>"` so automatic
   compaction waits. Run `frugly release` when the task ends.
+- **frugly was in the way?** When it hid a line you needed, or postponed a compaction for no reason,
+  run `frugly note "<what happened>"`. No names, code or secrets: people share these notes.
 - **Before a long step,** write the plan step, the last failure and the next action to the plan.
 
 When the conversation is compacted, keep the task and its branch, the plan step and its status,
@@ -36,24 +38,28 @@ project skills that the task needs. Load only the project skills it names.
 
 """
 
-# These two need the hooks, which only Claude Code runs for every command.
-_NEED_HOOKS = ("- **Trimmed output.**", "- **Almost done.**")
+# These need the hooks, which only Claude Code runs for every command.
+_NEED_HOOKS = ("- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
 
 
-def _without_hook_rules(rules: str) -> str:
+def _without(rules: str, starts: str | tuple[str, ...]) -> str:
     kept, skip = [], False
     for line in rules.splitlines(keepends=True):
         if not line.startswith(" "):
-            skip = line.startswith(_NEED_HOOKS)
+            skip = line.startswith(starts)
         if not skip:
             kept.append(line)
     return "".join(kept)
 
 
-def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = True) -> str:
+def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = True,
+                 findings: bool = True) -> str:
     """The rules, with the command as it starts in this repository. `entry` adds the rule that
     starts an edit with the entry skill. `hooks` is false for an assistant without the trim and the gate."""
-    rules = (ENTRY_RULE if entry else "") + (BUDGET_RULES if hooks else _without_hook_rules(BUDGET_RULES))
+    rules = BUDGET_RULES if hooks else _without(BUDGET_RULES, _NEED_HOOKS)
+    if not findings:
+        rules = _without(rules, _NEED_HOOKS[-1])
+    rules = (ENTRY_RULE if entry else "") + rules
     return rules.replace("run `frugly ", f"run `{launcher} ").replace(
         "Run `frugly ", f"Run `{launcher} ")
 

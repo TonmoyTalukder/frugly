@@ -210,8 +210,8 @@ class Install(TempCase):
         self.assertEqual(self.cli("doctor", "--strict").returncode, 0)
         self.assertFalse((self.root / "CLAUDE.md").exists() or (self.root / ".claude").exists())
         self.cli("uninstall")
-        self.assertEqual([p.name for p in self.root.iterdir()
-                          if p.name not in (".git", ".frugly.json")], ["AGENTS.md.bak"])
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()
+                                if p.name not in (".git", ".frugly.json")), [".frugly", "AGENTS.md.bak"])
 
     def test_codex_hooks_beside_others(self):
         self.put(".codex/hooks.json", json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [OTHER]}]}}))

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (finds the package)
 
-from frugly import config, gate
+from frugly import __version__, config, gate
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [*sorted(ROOT.glob("*.md")), *sorted((ROOT / "docs").glob("*.md"))]
@@ -43,12 +43,28 @@ class Docs(unittest.TestCase):
             self.assertTrue(page.name == "README.md" or f"]({page.name})" in index, page.name)
 
     def test_configuration_examples(self):
-        found = [example for page in ("installation.md", "integration.md", "configuration.md")
+        found = [example for page in ("installation.md", "integration.md", "configuration.md", "beta.md")
                  for example in examples(page)]
         self.assertGreater(len(found), 6)
         for example in found:
             with self.subTest(example=example):
                 config.build(ROOT, example)
+
+    def test_the_version_is_the_same_everywhere(self):
+        for page in ("README.md", "docs/installation.md", "docs/integration.md", "docs/beta.md"):
+            with self.subTest(page=page):
+                text = (ROOT / page).read_text(encoding="utf-8")
+                found = re.findall(r"\d+\.\d+\.\d+-(?:beta|rc)\.\d+", text)
+                self.assertEqual(set(found), {__version__})
+        latest = re.search(r"^## (\S+)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(latest.group(1), __version__)
+
+    def test_every_setting_is_documented(self):
+        text = (ROOT / "docs/configuration.md").read_text(encoding="utf-8")
+        for key, value in config.DEFAULTS.items():
+            for name in [f"{key}.{sub}" for sub in value] if isinstance(value, dict) else [key]:
+                with self.subTest(name=name):
+                    self.assertIn(f"| `{name}` |", text)
 
     def test_the_commands_in_the_toolchain_table(self):
         for preset, commands in {

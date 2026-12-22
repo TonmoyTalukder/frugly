@@ -23,6 +23,7 @@ reports an unknown key, a wrong type or a bad pattern; until you fix it, the hoo
 | `limit.max_chars` | `0` | Cut the middle out of a longer `cat`, search, listing or `git diff`, and save the full output. `0` is off, else 2000 or more. An explicit `sed -n`, `head` or `tail` range is never cut |
 | `trim.profiles` | `[]` | Your own profiles; they come before the presets |
 | `recap.plan_paths` | `["docs/plan/", "docs/spec/"]` | Changed files here are listed as active plans |
+| `findings` | `true` | Log what the hooks did in `.frugly/findings.md`, for people who want to share it. See [beta feedback](beta.md) |
 | `generate.source` | `"agent-system"` | Source folder of the generator |
 | `generate.title` | `"Agent Operating Rules"` | Title of `CLAUDE.md` and `AGENTS.md` |
 | `generate.gemini` | `false` | Write `GEMINI.md` too. `init --platform gemini --rules` sets it |

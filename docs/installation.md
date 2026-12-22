@@ -180,7 +180,7 @@ frugly uninstall
 ```
 
 This removes the hooks, the rules block, and the starter skills that you did not change. It names what it
-leaves in place, such as `.frugly.json` and the backups. Files that `generate` wrote stay too.
+leaves in place, such as `.frugly.json`, the backups and the folder `.frugly` with your [findings](beta.md). Files that `generate` wrote stay too.
 
 Then remove the tool: `pipx uninstall frugly`, `uv tool uninstall frugly`,
 `claude plugin uninstall frugly@frugly` or `codex plugin remove frugly@frugly`.

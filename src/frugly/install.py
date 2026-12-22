@@ -13,7 +13,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import companions
+from . import companions, findings
 from . import config as cfg
 from . import skills as starter
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
@@ -278,6 +278,13 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
                 block = starter.rules_for(config, path.name, planned)
                 writes.append((path, add_block(text, block, str(path))))
 
+    log = findings.path_for(config)
+    if config["findings"] and not log.exists() and not log.parent.is_symlink():
+        ignore = log.parent / ".gitignore"
+        writes += [*([] if ignore.exists() else [(ignore, "*\n")]), (log, findings.head(config))]
+        notes.append(f"Beta: the hooks log what they do in {findings.FOLDER}/{findings.NAME}. It stays on "
+                     f"this machine, and Git ignores it. To turn it off, set 'findings' to false in "
+                     f"{cfg.FILENAME}.")
     return (describe(apply(writes, dry_run)) or ["nothing to change"]) + notes
 
 
@@ -328,6 +335,8 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
         for path in (*skills, root / CODEX_HOOKS_FILE):
             remove_empty(path.parent, root)
     left = [cfg.FILENAME] if (root / cfg.FILENAME).exists() else []
+    if findings.folder_for(root).is_dir():
+        left.append(f"{findings.FOLDER}/")
     if "autoCompactWindow" in settings:
         left.append(f"autoCompactWindow in {SETTINGS}")
     left += [f"{tree}/{name}" for tree in starter.TREES.values()
@@ -402,6 +411,8 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
             report("error", str(exc))
     if not blocks and not written:
         report("warning", "no rules block in CLAUDE.md, AGENTS.md or GEMINI.md")
+    if config["findings"] and findings.path_for(config).is_file():
+        report("ok", f"findings are logged in {findings.path_for(config)}")
     for level, text in starter.check(config):
         report(level, text)
     return lines, int(any(line.startswith(("error:", "warning:") if strict else "error:") for line in lines))

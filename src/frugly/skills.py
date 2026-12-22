@@ -126,7 +126,7 @@ def has_entry(root: Path, doc: str, planned: list[Path] = ()) -> bool:
 def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = False) -> str:
     """The rules for `doc`. The hooks that some rules need run in Claude Code only."""
     return budget_rules(config.launcher, entry or has_entry(config.root, doc, planned),
-                        hooks="CLAUDE.md" in same_file(config.root, doc))
+                        hooks="CLAUDE.md" in same_file(config.root, doc), findings=config["findings"])
 
 
 def listing(config: Config) -> list[str]:
