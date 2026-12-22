@@ -26,6 +26,37 @@ jobs:
       - name: The installed command starts
         run: frugly --version
 
+  # The commands of docs/installation.md, each run twice: an install, then an update.
+  install:
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        tool: [pipx, uv]
+    runs-on: ${{ matrix.os }}
+    env:
+      SOURCE: git+https://github.com/${{ github.repository }}@${{ github.sha }}
+    steps:
+      - if: matrix.tool == 'pipx'
+        run: |
+          pipx install "$SOURCE"
+          pipx install --force "$SOURCE"
+      - if: matrix.tool == 'uv'
+        run: |
+          pipx install uv
+          uv tool install "$SOURCE"
+          uv tool install --force "$SOURCE"
+          uv tool dir --bin >> "$GITHUB_PATH"
+      - name: Set up a project
+        run: |
+          mkdir project && cd project && git init -q . && echo '{}' > package.json
+          frugly --version
+          frugly init --platform claude,agents
+          frugly doctor --strict
+          frugly uninstall
+      - run: ${{ matrix.tool == 'uv' && 'uv tool' || 'pipx' }} uninstall frugly
+
   lint:
     runs-on: ubuntu-latest
     steps:
