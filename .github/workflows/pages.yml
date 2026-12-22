@@ -5,7 +5,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/**", "*.md", "src/frugly/__init__.py", "scripts/build_site.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/**", "*.md", "src/frugly/**", "skills/**", "scripts/build_site.py", ".github/workflows/pages.yml"]
   pull_request:
   workflow_dispatch:
 

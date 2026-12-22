@@ -103,6 +103,9 @@ it cannot read, and names the keys that only Claude Code gets and those that not
 
 ## Starter skills
 
+What each skill does, with an example and its full text:
+<https://tonmoytalukder.github.io/frugly/skills.html>.
+
 ```bash
 frugly init --skills
 ```

@@ -10,7 +10,7 @@
   });
 
   // Tabs (WAI-ARIA: click, arrow keys, Home/End).
-  for (const group of document.querySelectorAll("[data-tabs]")) {
+  for (const group of document.querySelectorAll("[data-tabs], [data-skills]")) {
     const tabs = [...group.querySelectorAll('[role="tab"]')];
     const select = (tab, focus) => {
       for (const t of tabs) {
@@ -21,6 +21,21 @@
       }
       if (focus) tab.focus();
     };
+    // The skills page: each skill has its own address, so it can be linked and found by the search.
+    if ("skills" in group.dataset) {
+      const fromHash = () => {
+        const tab = document.getElementById("tab-" + decodeURIComponent(location.hash.slice(1)));
+        if (!tab) return;
+        select(tab, false);
+        group.scrollIntoView({ behavior: "instant" });
+      };
+      group.addEventListener("click", (e) => {
+        const tab = e.target.closest('[role="tab"]');
+        if (tab) history.replaceState(null, "", "#" + tab.getAttribute("aria-controls"));
+      });
+      addEventListener("hashchange", fromHash);
+      fromHash();
+    }
     tabs.forEach((tab, i) => {
       tab.addEventListener("click", () => select(tab, false));
       tab.addEventListener("keydown", (e) => {
@@ -29,6 +44,7 @@
         if (next === undefined) return;
         e.preventDefault();
         select(tabs[(next + n) % n], true);
+        if ("skills" in group.dataset) history.replaceState(null, "", "#" + tabs[(next + n) % n].getAttribute("aria-controls"));
       });
     });
   }

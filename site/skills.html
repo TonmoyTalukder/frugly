@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills · frugly</title>
+<meta name="description" content="All ten skills that come with frugly: what each one does, when the agent loads it, and its full text.">
+<meta name="theme-color" content="#0b1020">
+<link rel="canonical" href="https://tonmoytalukder.github.io/frugly/skills.html">
+<meta property="og:title" content="The skills that come with frugly">
+<meta property="og:description" content="What each skill does, when the agent loads it, and its full text.">
+<meta property="og:image" content="https://tonmoytalukder.github.io/frugly/assets/social.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
+<!-- THEME -->
+<link rel="stylesheet" href="styles.css">
+<noscript><style>.skill[hidden] { display: block !important; } .skill + .skill { margin-top: 64px; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!-- SPRITE -->
+<!-- HEADER -->
+<main id="main" class="wrap skills-page">
+  <header class="skills-head">
+    <h1>The skills that come with frugly</h1>
+    <p>A skill is a short set of instructions that the agent loads only when a task needs it. These work for any language and framework. The ones you add are plain Markdown in your repository, so you can read and change them.</p>
+  </header>
+
+  <div class="skills" data-skills>
+    <div class="skills-nav" role="tablist" aria-label="Skills" aria-orientation="vertical">
+      <!-- SKILL-TABS -->
+    </div>
+    <div class="skills-stage">
+
+      <section data-skill="change-workflow" data-group="Starter" data-label="Finds the right files and checks">
+        <p class="lead">The way in for every edit. A table names, for each kind of task in your project, which files to look at, what else to update and how to prove the change.</p>
+        <figure class="demo"><div class="scroll"><table class="facts"><thead><tr><th scope="col">Task</th><th scope="col">Look at first</th><th scope="col">Also update</th><th scope="col">Prove it with</th></tr></thead><tbody><tr><th scope="row">Add a route</th><td><code>api/orders.go</code></td><td>API description, client</td><td><code>go test ./api</code></td></tr><tr><th scope="row">Change a screen</th><td><code>web/Cart.tsx</code></td><td>Translations</td><td><code>npm test -- Cart</code></td></tr></tbody></table></div><figcaption>An example of a filled table. Yours starts empty, and <code>/frugly-setup</code> fills it in from your repository.</figcaption></figure>
+        <ul class="points"><li>Reads one close example, not the whole codebase.</li><li>Writes the test in the same step as the code.</li><li>Ends with what changed, the command that proved it, and what was not done.</li></ul>
+        <p class="tested">The three starter skills were tested together: 36 of 36 runs had nothing missing, against 28 of 36 without them.</p>
+      </section>
+
+      <section data-skill="ask-first" data-group="Starter" data-label="Asks before a costly guess">
+        <p class="lead">Stops the agent before a choice that is hard to undo, such as the shape of stored data, a public address, or who may see what. It asks once, with options, before any code is written.</p>
+        <figure class="demo"><div class="chat"><p class="you">Add a discount code to orders</p><div class="bot"><p>Two things are hard to change later:</p><ol><li><b>Can a code be used once, or once per customer?</b> I suggest once per customer. Changing it later means repairing old orders.</li><li><b>Is upper and lower case the same code?</b> I suggest yes.</li></ol></div></div><figcaption>An example of what it asks.</figcaption></figure>
+        <ul class="points"><li>Looks for the answer in the repository first.</li><li>Does not ask about names, messages or layout, which a later edit can change.</li><li>Writes the decision and its reason down.</li></ul>
+        <p class="tested">In three test requests that left such a choice open, the agent asked first each time. Without the skills it never did.</p>
+      </section>
+
+      <section data-skill="project-notes" data-group="Starter" data-label="Remembers what the code hides">
+        <p class="lead">A place for lessons and decisions that the code does not show, so the next session does not have to learn them again. It starts empty.</p>
+        <figure class="demo"><div class="note"><h3>Import tests fail on a fresh clone (2026-12-02)</h3><dl><dt>What happens</dt><dd>Three tests fail with “no such table”.</dd><dt>Why</dt><dd>The test database is made by a script that CI runs, and nobody runs by hand.</dd><dt>Do this</dt><dd>Run <code>make testdb</code> once after cloning.</dd></dl></div><figcaption>An example of a note.</figcaption></figure>
+        <ul class="points"><li>One file for each area, and only the matching one is read.</li><li>A note is added only when it cost real time and will come up again.</li><li>Notes that are no longer true are corrected or deleted.</li></ul>
+        <p class="tested">Not tested on its own. It starts empty, so its value grows with your notes.</p>
+      </section>
+
+      <section data-skill="spec-and-plan" data-group="Optional" data-label="Plans work too big for one sitting">
+        <p class="lead">For designing a system, and for work that needs a written spec or plan. It says which one is needed, and when neither is.</p>
+        <figure class="demo"><ol class="steps"><li class="done"><b>Orders keep the shop's currency</b><span>proved with <code>go test ./orders</code></span></li><li class="done"><b>Prices convert on the server</b><span>proved with <code>go test ./price</code></span></li><li><b>Checkout shows both amounts</b><span>prove with <code>npm test -- Checkout</code></span></li></ol><figcaption>An example plan: every step names the command that proves it.</figcaption></figure>
+        <ul class="points"><li>Starts a design with numbers and the simplest option.</li><li>Compares two or three options by what they cost to build, run and undo.</li><li>Asks what the user sees when each connection is slow or down.</li></ul>
+        <p class="tested">In 12 blind comparisons of design documents, the one written with this skill won each time. The judges looked at limits, failure and alternatives, which the skill also asks for.</p>
+      </section>
+
+      <section data-skill="database-changes" data-group="Optional" data-label="Changes data without losing rows">
+        <p class="lead">For tables, migrations and seed data. It makes a change safe for the rows that already exist, and keeps lists from running one query for each row.</p>
+        <figure class="demo"><ol class="flow-steps"><li><b>Add</b> the new field as optional</li><li><b>Fill</b> the existing rows</li><li><b>Require</b> it</li></ol><figcaption>The safe order for a new required field.</figcaption></figure>
+        <ul class="points"><li>Assumes that old rows break a new rule, and repairs them first.</li><li>Adds a test that counts queries for 1 row and for 5.</li><li>Tries the migration on a throwaway database with awkward rows.</li></ul>
+        <p class="tested">A new unique rule worked on old data with duplicates in 6 of 6 runs, against 0 of 6 without it. The query test was there in 5 of 8, against 0 of 8. Its text was improved after that, and then all 12 repeated runs were right.</p>
+      </section>
+
+      <section data-skill="api-changes" data-group="Optional" data-label="Keeps old clients working">
+        <p class="lead">For routes, fields, errors and events that other code depends on. It finds who uses them, and keeps the old form next to the new one.</p>
+        <figure class="demo"><div class="twocol"><div><h3>Safe</h3><ul><li>A new route</li><li>A new optional request field</li><li>A new response field</li></ul></div><div><h3>Breaks a client</h3><ul><li>A renamed or removed field</li><li>A new required field</li><li>Another type, unit or default</li></ul></div></div><figcaption>How it sorts a change.</figcaption></figure>
+        <ul class="points"><li>Sends only chosen fields, never a stored record as it is.</li><li>Says what happens when the same request arrives twice.</li><li>Tests the success, each error, and the old form that was kept.</li></ul>
+        <p class="tested">Claude Haiku kept the old field in 6 of 6 runs, against 2 of 6 without it. Claude Sonnet did it in 6 of 6 either way, so this one helps smaller models.</p>
+      </section>
+
+      <section data-skill="access-and-security" data-group="Optional" data-label="Shows people only their own records">
+        <p class="lead">For who may do what, on which records. It also covers sign-in, secrets, uploads and exports.</p>
+        <figure class="demo"><div class="twocol"><div><h3>May this user do this?</h3><p>A role that may export orders</p></div><div><h3>On which records?</h3><p>Only the orders of their own shop</p></div></div><figcaption>Two questions, two checks. One never replaces the other.</figcaption></figure>
+        <ul class="points"><li>A user with no records gets none, never all of them.</li><li>Gives the same answer for “does not exist” and “belongs to someone else”.</li><li>Tests each user who must be refused, not only the one who is allowed.</li></ul>
+        <p class="tested">Claude Haiku kept names from becoming formulas in an export in 6 of 6 runs, against 0 of 8 without it. Claude Sonnet got 8 of 8, against 7 of 8.</p>
+      </section>
+
+      <section data-skill="design-styles" data-group="Optional" data-label="Ten visual styles, done properly">
+        <p class="lead">Says where each of ten visual styles fits, where it is a poor choice, and what usually goes wrong with it. Then it checks contrast, states and small screens.</p>
+        <figure class="demo styles">
+          <div class="sty skeuo"><i></i><b>Skeuomorphism</b><span>Audio, instruments, games</span></div>
+          <div class="sty neu"><i></i><b>Neumorphism</b><span>A few large controls</span></div>
+          <div class="sty glass"><i></i><b>Glassmorphism</b><span>Panels over a picture</span></div>
+          <div class="sty clay"><i></i><b>Claymorphism</b><span>Children and learning</span></div>
+          <div class="sty brut"><i></i><b>Brutalism</b><span>Portfolios and events</span></div>
+          <div class="sty mini"><i></i><b>Minimalism</b><span>Tools, reading, forms</span></div>
+          <div class="sty maxi"><i></i><b>Maximalism</b><span>Campaigns and music</span></div>
+          <div class="sty liquid"><i></i><b>Liquid glass</b><span>Bars that float</span></div>
+          <div class="sty bento"><i></i><b>Bento grid</b><span>Overviews, dashboards</span></div>
+          <div class="sty spatial"><i></i><b>Spatial UI</b><span>Headsets, 3D scenes</span></div>
+          <figcaption>The ten styles, and where each one fits.</figcaption>
+        </figure>
+        <ul class="points"><li>Keeps the style that a product already has.</li><li>A switch that is off must still be easy to see.</li><li>Works at 320 pixels wide, and for people who ask for less motion.</li></ul>
+        <p class="tested">A switch that is off could be seen on 19 of 20 pages, against 15 of 20 without it.</p>
+      </section>
+
+      <section data-skill="frugly-setup" data-group="Setup" data-label="Fills in the task table for you">
+        <p class="lead">Reads your repository once and fills in the task table of <code>change-workflow</code>. It runs only when you ask for it, and comes with that skill.</p>
+        <figure class="demo"><ol class="flow-steps"><li><b>Reads</b> your CI, build files and Git history</li><li><b>Drafts</b> 5 to 12 rows</li><li><b>Shows</b> you the table</li><li><b>Writes</b> it when you agree</li></ol><figcaption>What happens after you enter <code>/frugly-setup</code>.</figcaption></figure>
+        <ul class="points"><li>Every cell comes from a file it read or a command it ran.</li><li>Suggests at most two skills by other people, with the reason and the licence.</li><li>Never installs anything itself.</li></ul>
+        <p class="tested">Run it again when the structure or the commands of the project change.</p>
+      </section>
+
+      <section data-skill="frugly" data-group="Setup" data-label="Teaches the agent frugly itself">
+        <p class="lead">Comes with the Claude Code and Codex plugins. With it, you can ask in plain words, and the agent knows the right command.</p>
+        <figure class="demo"><div class="chat"><p class="you">Set up frugly in this repository. Show me the dry run first.</p><div class="bot"><p>Runs <code>frugly init --dry-run</code>, shows you the changes, and then waits for your answer.</p></div></div><figcaption>An example request.</figcaption></figure>
+        <ul class="points"><li>Changes your project only when you ask for it.</li><li>Finds the full output of a run that was shortened.</li><li>Can hold compaction back for the last step of a task.</li></ul>
+        <p class="tested">Nothing to add: it is there as soon as the plugin is installed.</p>
+      </section>
+
+    </div>
+  </div>
+
+  <section class="skills-more">
+    <h2>Skills by other people</h2>
+    <p>frugly also knows a short list of skills by others, for interfaces, databases, system design and security. <code>frugly suggest</code> prints when each one fits, its licence and the install command. They are not included, and frugly never installs one. <a href="docs/configuration.html#skills-by-others">More about the list</a></p>
+  </section>
+</main>
+<!-- FOOTER -->
+<script src="site.js" defer></script>
+</body>
+</html>
