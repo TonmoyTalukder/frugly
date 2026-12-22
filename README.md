@@ -46,6 +46,9 @@ frugly doctor
 
 **3. Start a new session** of your assistant in the project. The hooks run from then on.
 
+**4. Optional: automatic updates** of the Claude Code plugin, with `frugly auto-update on`.
+For pipx, uv and Codex, [update by hand](docs/installation.md#update).
+
 Your own settings and text stay, and each changed file gets a backup. `frugly uninstall` takes the hooks and
 the rules out again.
 

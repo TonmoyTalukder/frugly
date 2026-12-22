@@ -25,7 +25,8 @@ The directory takes the icon only at the first submission. It checks each later 
 
 1. Claude Code updates the plugin only when the version changes. So change `__version__` in `src/frugly/__init__.py`. Run `python3 scripts/sync_plugin.py`.
 2. Add the version to `CHANGELOG.md`.
-3. Commit, push, and wait for CI.
+3. Commit, push, and wait for CI. **A new version on `main` reaches everyone with automatic updates at once**, before the
+   GitHub Release. So push the change first, and the new version number only after CI passed.
 4. Create a GitHub Release with the tag `vX.Y.Z`. The workflow checks the licence, the version and
    the tests, then publishes to PyPI.
 

@@ -5,6 +5,8 @@
 - With the Claude Code plugin, `frugly init` also adds the command to your own terminal, as a link in `~/.local/bin`.
   Before, the command worked only inside Claude Code. `frugly link` does it without `init`, and `init --no-link`
   leaves it out.
+- `frugly auto-update on` lets Claude Code update its frugly plugin by itself. It is off until you turn it on, and
+  `init` tells you so.
 - The README is short now. The details are in `docs/`.
 
 ## 0.1.0-beta.1 - 2026-12-22

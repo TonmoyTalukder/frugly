@@ -11,6 +11,7 @@ The plugin puts the `frugly` command on the PATH of this session. In the user's 
 |---|---|
 | Set up a repository | `frugly init --dry-run`, show the user the changes, then `frugly init` |
 | Make the command work in the user's own terminal | `frugly link` |
+| Let Claude Code update the plugin by itself | Ask the user first, then `frugly auto-update on` |
 | Add starter skills | `frugly init --skills`, then the user runs `/frugly-setup` |
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
 | Check the setup | `frugly doctor` |
@@ -22,7 +23,8 @@ The plugin puts the `frugly` command on the PATH of this session. In the user's 
 | Remove it | `frugly uninstall --dry-run`, then `frugly uninstall` |
 
 - `init` changes `CLAUDE.md` and `.claude/settings.json`, and for Codex `AGENTS.md` and `.codex/hooks.json`.
-  Run it only when the user asks for it. With this plugin on, add `--no-hooks`.
+  Run it only when the user asks for it. When it says that automatic updates are off, ask the user whether to turn
+  them on. With this plugin on, add `--no-hooks`.
 - A line that starts with `[frugly trim:` names a file with the full output. Search that file
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.

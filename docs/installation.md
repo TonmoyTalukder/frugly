@@ -182,6 +182,26 @@ With the link, a change in the folder is active at once. `~/.local/bin` must be 
 | Codex plugin | `codex plugin marketplace upgrade`, then `codex plugin add frugly@frugly` |
 | A copy in the repository | Copy it again |
 
+### Automatic updates
+
+Claude Code can update its plugin by itself:
+
+```bash
+frugly auto-update on
+```
+
+It then looks for a new version in the background during a session, and uses it from the next start or after
+`/reload-plugins`. `frugly auto-update off` ends that, and `frugly auto-update` shows whether it is on.
+
+- It is off until you turn it on, because new code then runs on your machine without another question. `init` tells you
+  when it is off, and Claude Code asks you during the setup.
+- The command sets `autoUpdate` for the frugly marketplace in `~/.claude/settings.json`. The menu `/plugin` has the same
+  switch, under **Marketplaces**.
+- frugly itself makes no network calls: Claude Code does the update.
+- pipx, uv, the Codex plugin and a copy in a repository have no automatic update. Use the commands in the table.
+
+### After an update
+
 Restart Claude Code after an update of its plugin. It updates only when the version number is a new one, so a
 change without a release does not arrive.
 

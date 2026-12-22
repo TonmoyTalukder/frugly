@@ -70,6 +70,9 @@ def _parser():
 
     sub.add_parser("link", help="as a Claude Code plugin: add the command to your own terminal")
 
+    p = sub.add_parser("auto-update", help="let Claude Code update its frugly plugin by itself")
+    p.add_argument("state", nargs="?", choices=("on", "off"), help="without it, show whether it is on")
+
     p = sub.add_parser("uninstall", help="remove the hooks and the rules block")
     p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
 
@@ -166,6 +169,9 @@ def _init(args, root: Path) -> list[str]:
     if not args.no_link:
         from . import terminal
         lines += terminal.link(args.dry_run)
+    from . import updates
+    if updates.is_on() is False:
+        lines += updates.status()
     return lines
 
 
@@ -211,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "suggest":
             from .skills import listing
             lines = listing(cfg.load(root))
+        elif args.cmd == "auto-update":
+            from . import updates
+            lines = updates.set_to(args.state == "on") if args.state else updates.status()
         elif args.cmd == "doctor":
             lines, status = install.doctor(root, args.strict)
         else:
