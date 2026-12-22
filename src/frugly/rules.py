@@ -1,0 +1,110 @@
+"""The rules an agent needs on every task, for CLAUDE.md, AGENTS.md and GEMINI.md."""
+from __future__ import annotations
+
+from .files import FileError
+
+START = "<!-- frugly:start -->"
+END = "<!-- frugly:end -->"
+
+BUDGET_RULES = """\
+## Token budget
+
+Every model call sends the whole conversation again, so what stays in it is paid for many times.
+
+- **One session, one task.** When the user starts an unrelated task, suggest a new or cleared
+  session first. A follow-up on the same task stays here.
+- **Search wide in a subagent.** Use one when an answer needs many files and only the
+  conclusion matters.
+- **Read narrow.** Search for the place, then read that range, not the whole file.
+- **Trimmed output.** A line that starts with `[frugly trim:` names the file that holds the
+  full output. Search that file before you run the command again.
+- **Almost done.** When one or two steps are left, run `frugly hold "<step>"` so automatic
+  compaction waits. Run `frugly release` when the task ends.
+- **Before a long step,** write the plan step, the last failure and the next action to the plan.
+
+When the conversation is compacted, keep the task and its branch, the plan step and its status,
+decisions with their reasons, files changed, the last failing command and its output word for
+word, open questions and the next action. Drop file contents already read,
+passing test output and abandoned attempts.
+"""
+
+ENTRY_RULE = """\
+## Editing
+
+Before the first edit of a task, load the `change-workflow` skill. It names the files, checks and
+project skills that the task needs. Load only the project skills it names.
+
+"""
+
+# These two need the hooks, which only Claude Code runs for every command.
+_NEED_HOOKS = ("- **Trimmed output.**", "- **Almost done.**")
+
+
+def _without_hook_rules(rules: str) -> str:
+    kept, skip = [], False
+    for line in rules.splitlines(keepends=True):
+        if not line.startswith(" "):
+            skip = line.startswith(_NEED_HOOKS)
+        if not skip:
+            kept.append(line)
+    return "".join(kept)
+
+
+def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = True) -> str:
+    """The rules, with the command as it starts in this repository. `entry` adds the rule that
+    starts an edit with the entry skill. `hooks` is false for an assistant without the trim and the gate."""
+    rules = (ENTRY_RULE if entry else "") + (BUDGET_RULES if hooks else _without_hook_rules(BUDGET_RULES))
+    return rules.replace("run `frugly ", f"run `{launcher} ").replace(
+        "Run `frugly ", f"Run `{launcher} ")
+
+
+def _blocks(lines: list[str], where: str) -> list[tuple[int, int]]:
+    """The first and last line of each block. A marker counts only when it has a line of its own.
+
+    A marker without its partner is an error: the text after it can be the user's."""
+    found, start = [], None
+    for i, line in enumerate(lines):
+        mark = line.strip().lstrip("\ufeff")
+        if mark == START and start is None:
+            start = i
+        elif mark == END and start is not None:
+            found.append((start, i))
+            start = None
+        elif mark in (START, END):
+            break
+    else:
+        if start is None:
+            return found
+        i = start
+    raise FileError(f"{where}, line {i + 1}: the marker {lines[i].strip()} has no partner, so it is not "
+                    f"clear which text belongs to frugly. Nothing was changed. Delete that line, and "
+                    f"any old frugly rules beside it, then run this again.")
+
+
+def has_block(text: str) -> bool:
+    return any(line.strip().lstrip("\ufeff") == START for line in text.splitlines())
+
+
+def add_block(text: str, block: str, where: str = "the file") -> str:
+    """Put the rules in, or replace the block that is there. Other text is not changed."""
+    block = f"{START}\n{block}{END}\n"
+    lines = text.splitlines(keepends=True)
+    found = _blocks(lines, where)
+    if found:
+        for start, end in reversed(found[1:]):  # a second copy, such as from a merge
+            del lines[start:end + 1]
+        start, end = found[0]
+        lines[start:end + 1] = [block]
+        return "".join(lines)
+    if not text:
+        return block
+    return text + ("" if text.endswith("\n") else "\n") + "\n" + block
+
+
+def remove_block(text: str, where: str = "the file") -> str:
+    lines = text.splitlines(keepends=True)
+    for start, end in reversed(_blocks(lines, where)):
+        del lines[start:end + 1]
+        if start and not lines[start - 1].strip():
+            del lines[start - 1]  # the blank line add_block put there
+    return "".join(lines)
