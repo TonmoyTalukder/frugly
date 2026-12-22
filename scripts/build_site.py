@@ -19,9 +19,11 @@ from pathlib import Path
 from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-from frugly import __version__, skills  # noqa: E402
+import diagrams  # noqa: E402
+from frugly import __version__, shell, skills  # noqa: E402
+from frugly.config import DEFAULTS  # noqa: E402
 
 REPO = "https://github.com/TonmoyTalukder/frugly"
 AUTHOR = "https://www.tonmoytalukder.com/"
@@ -41,6 +43,9 @@ DOCS = [
 ]
 PAGES = {source: f"{page}.html" for page, source, *_ in DOCS} | {"docs/README.md": "index.html"}
 
+# the examples of the architecture page; what frugly makes of them is worked out by the code itself
+COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make go test pass"',
+            "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
 TABINDEX = ' tabindex="-1"'
 HERE = ' aria-current="page"'
 THEME = """<script>
@@ -90,7 +95,7 @@ def footer(base: str) -> str:
 
 
 def words(text: str) -> str:
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text.replace("<wbr>", ""))).split())
 
 
 def slug(text: str) -> str:
@@ -193,7 +198,29 @@ def skill_page(page: str) -> tuple[str, list[dict]]:
 
 
 def article(page: str) -> tuple[str, list[dict]]:
-    """Adds the first drawing, the reading time and the table of contents."""
+    """Adds the drawings, the facts that come from the code, the reading time and the tables of contents."""
+    known = [name for test in (ROOT / "tests").glob("test_*.py")
+             for name in re.findall(r"def (test_\w+)", test.read_text(encoding="utf-8"))]
+    named = re.findall(r"<code data-test>(\w+)</code>", page)
+    if set(named) - set(known):
+        sys.exit(f"site/architecture.html names tests that do not exist: {sorted(set(named) - set(known))}")
+    defaults = {key: DEFAULTS[key] for key in ("compact", "idle", "trim", "limit", "checks", "failures", "recap")}
+    rows = "".join(f"<tr><td><code>{html.escape(line)}</code></td><td>"
+                   + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
+                   + "</td></tr>" for line in COMMANDS)
+    for mark, text in {
+            "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
+            "SEQUENCE gate": diagrams.sequence("gate"), "TESTS": str(len(known)), "VERSION": __version__,
+            "DEFAULTS": f"<pre><code>{html.escape(json.dumps(defaults, indent=2))}</code></pre>",
+            "COMMANDS": "<table><thead><tr><th>The agent writes</th><th>frugly sees</th></tr></thead>"
+                        f"<tbody>{rows}</tbody></table>"}.items():
+        if f"<!-- {mark} -->" not in page:
+            sys.exit(f"site/architecture.html: no place for {mark}")
+        page = page.replace(f"<!-- {mark} -->", text)
+    # in a narrow table a name breaks after a sign, and not in the middle of a word
+    page = re.sub(r"<td>.*?</td>", lambda cell: re.sub(
+        r"(<code[^>]*>)(.*?)(</code>)", lambda code: code[1] + re.sub(r"([_/.])(?=\w)", r"\1<wbr>", code[2]) + code[3],
+        cell[0]), page)
     bars = []
     for call in range(12):
         x, height = 6 + call * 60, 34 + call * 16
@@ -203,12 +230,16 @@ def article(page: str) -> tuple[str, list[dict]]:
         bars.append(f'<text x="{x + 23}" y="258" text-anchor="middle">{call + 1}</text>')
     body = page[page.index("<article"):page.index("</article>")]
     minutes = max(1, round(len(words(body).split()) / 220))
-    parts = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 id=|<footer)', body, re.S)
+    pattern = r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 id=|<footer|<section)'
+    parts = re.findall(pattern, body, re.S)
+    low = body.index('id="low-level"')
     index = [{"p": "Architecture", "s": words(title), "u": f"architecture.html#{name}",
-              "x": words(re.sub(r"<form.*?</form>", "", text, flags=re.S))} for name, title, text in parts]
-    toc = "".join(f'<li><a href="#{name}">{title}</a></li>' for name, title, _ in parts)
+              "x": words(re.sub(r"<form.*?</form>|<svg.*?</svg>", "", text, flags=re.S))} for name, title, text in parts]
+    toc = "".join(f'<ol data-for="{panel}"{hidden}>' + "".join(
+        f'<li><a href="#{name}">{title}</a></li>' for name, title, _ in re.findall(pattern, text, re.S)) + "</ol>"
+        for panel, hidden, text in (("high-level", "", body[:low]), ("low-level", " hidden", body[low:])))
     for mark, text in {"BARS": "".join(bars), "MINUTES": str(minutes), "TOC":
-                       f'<nav class="toc" aria-label="On this page"><p>On this page</p><ol>{toc}</ol></nav>'}.items():
+                       f'<nav class="toc" aria-label="On this page"><p>On this page</p>{toc}</nav>'}.items():
         page = page.replace(f"<!-- {mark} -->", text)
     return page, index
 

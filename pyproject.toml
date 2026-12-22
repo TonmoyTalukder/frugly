@@ -39,4 +39,4 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
-per-file-ignores = { "scripts/build_site.py" = ["E501"] }  # HTML in strings
+per-file-ignores = { "scripts/build_site.py" = ["E501"], "scripts/diagrams.py" = ["E501"] }  # HTML in strings

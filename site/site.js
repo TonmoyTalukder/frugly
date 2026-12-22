@@ -18,9 +18,29 @@
         t.setAttribute("aria-selected", on);
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+        for (const el of document.querySelectorAll(`[data-for="${t.getAttribute("aria-controls")}"]`)) el.hidden = !on;
       }
       if (focus) tab.focus();
     };
+    // The architecture page: a link to any section opens the tab that holds it.
+    if ("sections" in group.dataset) {
+      const fromHash = () => {
+        const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        const tab = target && tabs.find((t) => document.getElementById(t.getAttribute("aria-controls")).contains(target));
+        if (!tab) return;
+        select(tab, false);
+        target.scrollIntoView({ behavior: "instant" });
+      };
+      group.addEventListener("click", (e) => {
+        const tab = e.target.closest('[role="tab"]');
+        if (!tab) return;
+        const panel = document.getElementById(tab.getAttribute("aria-controls"));
+        history.replaceState(null, "", "#" + panel.id);
+        if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ behavior: "instant" });
+      });
+      addEventListener("hashchange", fromHash);
+      fromHash();
+    }
     // The skills page: each skill has its own address, so it can be linked and found by the search.
     if ("skills" in group.dataset) {
       const fromHash = () => {
@@ -180,6 +200,16 @@
     await write("small", 85);
     caret.classList.add("blink");
   })();
+
+  // The data flow drawing: show one part of frugly and the files that it touches.
+  for (const map of document.querySelectorAll("[data-flow]")) {
+    map.querySelector("form").addEventListener("input", (e) => {
+      const part = e.target.value;
+      map.classList.toggle("picked", part !== "");
+      for (const el of map.querySelectorAll("[data-uses]")) el.classList.toggle("on", el.dataset.uses.split(" ").includes(part));
+      for (const p of map.querySelectorAll("[data-part]")) p.hidden = p.dataset.part !== part;
+    });
+  }
 
   // The architecture article: the five questions of the gate, as in src/frugly/gate.py.
   for (const sim of document.querySelectorAll("[data-sim]")) {
