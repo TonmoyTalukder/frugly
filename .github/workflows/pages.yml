@@ -1,0 +1,45 @@
+# Builds the website from site/ and the Markdown documents, and publishes it at
+# https://tonmoytalukder.github.io/frugly/. A pull request only builds it.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/**", "*.md", "src/frugly/__init__.py", "scripts/build_site.py", ".github/workflows/pages.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+      - run: pip install markdown-it-py==4.0.0
+      - run: python scripts/build_site.py _site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
