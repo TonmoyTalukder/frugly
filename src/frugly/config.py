@@ -1,0 +1,212 @@
+"""Load `.frugly.json`, the one file a repository edits instead of copying scripts."""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import re
+from pathlib import Path
+
+from .presets import FAILURES, LIKELY_FAILURES, LIKELY_PASSES, PASSES, PRESETS
+from .shell import commands, runnable
+
+FILENAME = ".frugly.json"
+
+DEFAULTS: dict = {
+    "launcher": "",         # a copy inside the repository, instead of the installed command
+    "hooks": True,          # false: `init` keeps the hooks out of the project settings
+    "presets": sorted(PRESETS),
+    "compact": {
+        "window": 300_000,     # written to autoCompactWindow by `init`
+        "ceiling": 700_000,    # the gate never blocks at or above this
+        "hold_calls": 40,      # a hold expires after this many model calls
+        "debug_calls": 60,     # an older failure no longer counts as debugging
+    },
+    "idle": {
+        "enabled": True,
+        "seconds": 0,          # prompt cache lifetime; 0 reads it from the session
+        "min_context": 150_000,
+        "resend_seconds": 900,
+    },
+    "trim": {"enabled": True, "save_full_output": True, "profiles": []},
+    "limit": {"max_chars": 0},  # cut a longer file read or search; 0 is off
+    "checks": [],
+    "failures": [],
+    "recap": {"plan_paths": ["docs/plan/", "docs/spec/"]},
+    "generate": {
+        "source": "agent-system",
+        "title": "Agent Operating Rules",
+        "token_rules": True,   # add the rules of rules.py to CLAUDE.md and AGENTS.md
+        "gemini": False,       # write GEMINI.md too
+        "root_line_cap": 200,
+        "description_char_cap": 250,
+        "skill_line_caps": {},
+    },
+}
+
+
+TEXTS = ("presets", "checks", "failures", "recap.plan_paths")
+LAUNCHER = re.compile(r"^[\w-][\w.-]*(?:/[\w-][\w.-]*)*$")  # a relative path, safe in a shell
+
+
+class ConfigError(Exception):
+    """The configuration file cannot be used as written."""
+
+
+# Plain classes: importing dataclasses costs 50 ms, and a hook starts on every command.
+class Profile:
+    def __init__(self, name: str, command: re.Pattern, kind: str, drop: list[re.Pattern], own: bool):
+        self.name, self.command, self.kind, self.drop = name, command, kind, drop
+        self.own = own  # from the repository: its pattern is matched anywhere in the command
+
+    def fits(self, lines: str, whole: str) -> bool:
+        """`lines` is from `shell.commands`, `whole` from `shell.runnable`."""
+        return bool(self.command.search(lines) or (self.own and self.command.search(whole)))
+
+
+class Config:
+    def __init__(self, root: Path, data: dict, checks: list[re.Pattern], scripts: list[re.Pattern],
+                 own_checks: list[re.Pattern], failures: list[re.Pattern], profiles: list[Profile]):
+        self.root, self.data = root, data
+        self.checks, self.scripts, self.own_checks = checks, scripts, own_checks
+        self.failures, self.profiles = failures, profiles
+        self.passes = [re.compile(p, re.M) for p in PASSES]
+        self.likely_failures = [re.compile(p, re.M) for p in LIKELY_FAILURES]
+        self.likely_passes = [re.compile(p, re.M) for p in LIKELY_PASSES]
+
+    def is_check(self, command: str) -> bool:
+        """Whether the command runs a test, a build or a linter. A mention is not a run."""
+        lines = commands(command)
+        if any(p.search(lines) for p in (*self.checks, *self.scripts, *self.own_checks)):
+            return True
+        return bool(self.own_checks) and any(p.search(runnable(command)) for p in self.own_checks)
+
+    def __getitem__(self, key: str):
+        return self.data[key]
+
+    @property
+    def launcher(self) -> str:
+        """How a person or an agent starts frugly in this repository."""
+        return self.data["launcher"] or "frugly"
+
+    def knows_format(self, command: str) -> bool:
+        """Whether every check in the command is a tool whose failures a preset describes."""
+        found = [line for line in commands(command).splitlines() if self.is_check(line)]
+        return bool(found) and all(any(p.search(line) for p in self.checks) for line in found)
+
+
+def find_root(start: str | os.PathLike | None = None) -> Path:
+    """The nearest folder upwards that has the config file or a .git entry."""
+    here = Path(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+    for folder in (here, *here.parents):
+        if (folder / FILENAME).is_file() or (folder / ".git").exists():
+            return folder
+    return here
+
+
+def _merge(base: dict, extra: dict, where: str = "") -> dict:
+    for key, value in extra.items():
+        if key == "$schema":
+            continue
+        name = f"{where}{key}"
+        if key not in base:
+            raise ConfigError(f"unknown key {name!r}")
+        want = base[key]
+        if isinstance(want, dict) and name != "generate.skill_line_caps":
+            if not isinstance(value, dict):
+                raise ConfigError(f"{name!r} must be an object")
+            _merge(want, value, name + ".")
+            continue
+        # bool is an int in Python, so compare exact types.
+        if type(value) is not type(want):
+            raise ConfigError(f"{name!r} must be {type(want).__name__}, got {type(value).__name__}")
+        if type(value) is int and value < 0:
+            raise ConfigError(f"{name!r} must not be negative")
+        if name in TEXTS and not all(isinstance(item, str) for item in value):
+            raise ConfigError(f"{name!r} must be a list of strings")
+        if name == "generate.skill_line_caps" and not all(type(cap) is int for cap in value.values()):
+            raise ConfigError(f"{name!r} must hold whole numbers")
+        base[key] = value
+    return base
+
+
+def _regex(pattern, where: str, flags: int = 0) -> re.Pattern:
+    if not isinstance(pattern, str):
+        raise ConfigError(f"{where}: a pattern must be a string")
+    try:
+        return re.compile(pattern, flags)
+    except (re.error, OverflowError, RecursionError) as exc:
+        raise ConfigError(f"{where}: bad pattern {pattern!r}: {exc}") from exc
+
+
+def _profile(raw, where: str, own: bool = False) -> Profile:
+    if not isinstance(raw, dict) or not (isinstance(raw.get("name"), str) and raw["name"]) \
+            or not raw.get("command"):
+        raise ConfigError(f"{where}: a profile needs 'name' and 'command'")
+    unknown = set(raw) - {"name", "command", "kind", "drop"}
+    if unknown:
+        raise ConfigError(f"{where}: unknown key(s) {sorted(unknown)}")
+    kind = raw.get("kind", "drop")
+    if kind not in ("drop", "caret", "logs"):
+        raise ConfigError(f"{where}: kind must be drop, caret or logs")
+    drop = raw.get("drop", [])
+    if not isinstance(drop, list) or (kind == "drop" and not drop):
+        raise ConfigError(f"{where}: kind 'drop' needs a non-empty 'drop' list")
+    return Profile(raw["name"], _regex(raw["command"], where, re.M), kind,
+                   [_regex(p, where) for p in drop], own)
+
+
+def build(root: Path, user: dict) -> Config:
+    if not isinstance(user, dict):
+        raise ConfigError("the file must hold a JSON object")
+    data = _merge(copy.deepcopy(DEFAULTS), user)
+    if data["launcher"] and not (LAUNCHER.match(data["launcher"])
+                                 and data["launcher"].endswith("frugly")):
+        raise ConfigError("'launcher' must be a relative path that ends in 'frugly'")
+    unknown = [p for p in data["presets"] if p not in PRESETS]
+    if unknown:
+        raise ConfigError(f"unknown preset(s) {unknown}; choose from {sorted(PRESETS)}")
+    if data["limit"]["max_chars"] and data["limit"]["max_chars"] < 2000:
+        raise ConfigError("'limit.max_chars' must be 0 (off) or at least 2000")
+    if not data["compact"]["window"]:
+        raise ConfigError("'compact.window' must be more than 0")
+    own_checks = [_regex(p, "checks", re.M) for p in data["checks"]]
+    checks, scripts = [], []
+    failures = [_regex(p, "failures", re.M) for p in [*data["failures"], *FAILURES]]
+    # A repository's own profiles come first, so they win over a preset.
+    profiles = [_profile(p, f"trim.profiles[{i}]", own=True) for i, p in enumerate(data["trim"]["profiles"])]
+    for name in data["presets"]:
+        checks += [_regex(p, name, re.M) for p in PRESETS[name]["checks"]]
+        scripts += [_regex(p, name, re.M) for p in PRESETS[name].get("scripts", ())]
+        failures += [_regex(p, name, re.M) for p in PRESETS[name].get("failures", ())]
+        profiles += [_profile(p, name) for p in PRESETS[name].get("profiles", ())]
+    return Config(root, data, checks, scripts, own_checks, failures, profiles)
+
+
+def load(start: str | os.PathLike | None = None) -> Config:
+    """Read the configuration. Raises ConfigError when the file is wrong."""
+    root = find_root(start)
+    path = root / FILENAME
+    if not path.is_file():
+        return build(root, {})
+    try:
+        user = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise ConfigError(f"cannot read {path}: {exc}") from exc
+    return build(root, user)
+
+
+def load_for_hook(start: str | os.PathLike | None = None) -> Config:
+    """The same, but a broken file gives the defaults: a hook must not break a session.
+    `frugly doctor` reports the error."""
+    try:
+        return load(start)
+    except Exception:
+        return build(find_root(start), {})
+
+
+def cache_dir(name: str) -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    folder = Path(base) / "frugly" / name
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return folder
