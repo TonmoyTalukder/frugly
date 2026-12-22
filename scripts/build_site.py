@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from frugly import __version__, skills  # noqa: E402
 
 REPO = "https://github.com/TonmoyTalukder/frugly"
+AUTHOR = "https://www.tonmoytalukder.com/"
 # (page, source, title in the menu, what is in it), in reading order
 DOCS = [
     ("installation", "docs/installation.md", "Installation", "Every install method, a copy in the repository, "
@@ -56,10 +57,10 @@ def header(base: str, current: str = "") -> str:
     home = base or "./"
     front = home if current or base else ""  # on the home page itself, its sections are plain anchors
     links = [(f"{front}#moments", "What it does", ""), (f"{base}skills.html", "Skills", "skills"),
-             (f"{front}#measured", "Measured", ""),
+             (f"{front}#measured", "Measured", ""), (f"{base}architecture.html", "Architecture", "architecture"),
              (f"{base}docs/installation.html", "Install", "installation"), (f"{base}docs/", "Docs", "docs"),
              (f"{base}docs/changelog.html", "Changelog", "changelog")]
-    section = current if current in ("", "installation", "changelog", "skills") else "docs"
+    section = current if current in ("", "installation", "changelog", "skills", "architecture") else "docs"
     nav = "".join(f'<a href="{href}"{HERE if key and key == section else ""}>{label}</a>'
                   for href, label, key in links)
     return f"""<header class="top"><div class="top-inner">
@@ -81,9 +82,9 @@ def footer(base: str) -> str:
   <div class="foot-brand"><a class="brand" href="{home}"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
   <div><h2>Documentation</h2><ul>{docs}</ul></div>
-  <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
+  <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{base}architecture.html">Architecture</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
     <li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
-</div><div class="foot-base"><span>© Tonmoy Talukder · <a href="{REPO}/blob/main/LICENSE">Apache License 2.0</a></span>
+</div><div class="foot-base"><span>© <a href="{AUTHOR}" rel="author">Tonmoy Talukder</a> · <a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a> · <a href="{REPO}/blob/main/LICENSE">Apache License 2.0</a></span>
   <span>An independent project, not affiliated with Anthropic, OpenAI or Google.</span></div></footer>"""
 
 
@@ -190,6 +191,27 @@ def skill_page(page: str) -> tuple[str, list[dict]]:
     return page.replace("<!-- SKILL-TABS -->", tabs), index
 
 
+def article(page: str) -> tuple[str, list[dict]]:
+    """Adds the first drawing, the reading time and the table of contents."""
+    bars = []
+    for call in range(12):
+        x, height = 6 + call * 60, 34 + call * 16
+        bars.append(f'<rect class="bar" x="{x}" y="{236 - height}" width="46" height="{height}" rx="5"/>')
+        if call >= 2:  # the output that call 3 added stays at the same place in every later one
+            bars.append(f'<rect class="hot" x="{x}" y="178" width="46" height="13"/>')
+        bars.append(f'<text x="{x + 23}" y="258" text-anchor="middle">{call + 1}</text>')
+    body = page[page.index("<article"):page.index("</article>")]
+    minutes = max(1, round(len(words(body).split()) / 220))
+    parts = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 id=|<footer)', body, re.S)
+    index = [{"p": "Architecture", "s": words(title), "u": f"architecture.html#{name}",
+              "x": words(re.sub(r"<form.*?</form>", "", text, flags=re.S))} for name, title, text in parts]
+    toc = "".join(f'<li><a href="#{name}">{title}</a></li>' for name, title, _ in parts)
+    for mark, text in {"BARS": "".join(bars), "MINUTES": str(minutes), "TOC":
+                       f'<nav class="toc" aria-label="On this page"><p>On this page</p><ol>{toc}</ol></nav>'}.items():
+        page = page.replace(f"<!-- {mark} -->", text)
+    return page, index
+
+
 def doc_list(base: str) -> str:
     arrow = '<svg viewBox="0 0 22 12" aria-hidden="true"><use href="#i-arrow"/></svg>'
     return '<ul class="doclist">' + "".join(
@@ -288,14 +310,16 @@ def main() -> None:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)
     (out / "index.html").write_text(home, encoding="utf-8")
-    page, entries = skill_page((out / "skills.html").read_text(encoding="utf-8"))
-    index += entries
-    for mark, text in {"THEME": THEME, "SPRITE": sprite, "HEADER": header("", "skills"), "FOOTER": footer("")}.items():
-        page = page.replace(f"<!-- {mark} -->", text)
-    (out / "skills.html").write_text(page, encoding="utf-8")
+    for name, make in (("skills", skill_page), ("architecture", article)):
+        page, entries = make((out / f"{name}.html").read_text(encoding="utf-8"))
+        index += entries
+        for mark, text in {"THEME": THEME, "SPRITE": sprite, "HEADER": header("", name),
+                           "FOOTER": footer("")}.items():
+            page = page.replace(f"<!-- {mark} -->", text)
+        (out / f"{name}.html").write_text(page, encoding="utf-8")
     (out / "search.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     check(out)
-    print(f"built {out}: {len(DOCS) + 3} pages, {len(index)} search entries")
+    print(f"built {out}: {len(DOCS) + 4} pages, {len(index)} search entries")
 
 
 if __name__ == "__main__":

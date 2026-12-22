@@ -52,7 +52,9 @@ project, a monorepo, CI and a team.
 
 ## Documentation
 
-The same pages are on the website: <https://tonmoytalukder.github.io/frugly/>.
+The same pages are on the website: <https://tonmoytalukder.github.io/frugly/>. There you also find
+[How frugly is designed](https://tonmoytalukder.github.io/frugly/architecture.html): the problem, the decisions and
+what each one costs.
 
 | Page | What is in it |
 |---|---|
@@ -235,6 +237,10 @@ To delete what frugly kept, delete `~/.cache/frugly`. [Security](SECURITY.md) li
 - Windows is not tested.
 
 Ideas that are not built yet are in [docs/todo.md](docs/todo.md).
+
+## Author
+
+Made by [Tonmoy Talukder](https://www.tonmoytalukder.com/), [@TonmoyTalukder](https://github.com/TonmoyTalukder) on GitHub.
 
 ## License
 

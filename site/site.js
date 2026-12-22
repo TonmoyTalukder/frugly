@@ -142,6 +142,35 @@
     }
   }
 
+  // The architecture article: the five questions of the gate, as in src/frugly/gate.py.
+  for (const sim of document.querySelectorAll("[data-sim]")) {
+    const form = sim.querySelector("form");
+    const steps = [...sim.querySelectorAll(".ladder li")];
+    const verdict = sim.querySelector(".sim-verdict");
+    const update = () => {
+      const f = new FormData(form);
+      const size = Number(f.get("window"));
+      form.context.max = size === 200 ? 190 : 990;
+      const context = Number(form.context.value);
+      const failed = f.get("check") === "fail", hold = f.has("hold");
+      const ceiling = Math.min(700, size * 0.92);
+      sim.querySelector("[data-out=context]").textContent = `${context}k tokens`;
+      const stop = f.get("by") === "user" ? 0 : !failed && !hold ? 1 : context >= ceiling ? 2 : f.has("again") ? 3 : -1;
+      steps.forEach((li, i) => { li.className = stop < 0 || i < stop ? "yes" : i === stop ? "no" : ""; });
+      const reason = failed ? "the latest test, build or lint run in this session failed" : "hold: last step of the task";
+      verdict.classList.toggle("runs", stop >= 0);
+      verdict.firstElementChild.textContent = stop < 0 ? "Compaction waits" : "Compaction runs";
+      verdict.lastElementChild.textContent = stop < 0
+        ? `frugly: compaction postponed; ${reason}. It runs by ${ceiling}k tokens at the latest.`
+        : ["You asked for it, so nothing holds it back.", "Nothing is failing and no last step is open.",
+          `The context has reached the ceiling of ${ceiling}k tokens.`,
+          "It already waited once for this call. A second request can mean that the context is full."][stop];
+    };
+    form.addEventListener("input", update);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    update();
+  }
+
   // Docs: mark the section in view in the table of contents.
   const links = [...document.querySelectorAll(".toc a")];
   const targets = new Map(links.map((a) => [document.getElementById(decodeURIComponent(a.hash.slice(1))), a]).filter(([el]) => el));
