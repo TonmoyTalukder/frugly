@@ -1,0 +1,55 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook trim",
+            "timeout": 15,
+            "statusMessage": "Trimming routine output"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook gate",
+            "timeout": 15,
+            "statusMessage": "Checking whether compaction should wait"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook idle",
+            "timeout": 15,
+            "statusMessage": "Checking whether the prompt cache expired"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook recap",
+            "timeout": 15,
+            "statusMessage": "Reading the repository state again"
+          }
+        ]
+      }
+    ]
+  }
+}

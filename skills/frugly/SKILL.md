@@ -1,0 +1,25 @@
+---
+name: frugly
+description: "Use when setting up, checking or changing frugly in a repository, when its hooks trim output or postpone compaction, or when measuring token use."
+---
+# frugly
+
+The plugin puts the `frugly` command on the PATH.
+
+| Need | Command |
+|---|---|
+| Set up a repository | `frugly init --dry-run`, show the user the changes, then `frugly init` |
+| Add starter skills | `frugly init --skills`, then the user runs `/frugly-setup` |
+| See optional skills, and skills by others | `frugly suggest`; the user installs them |
+| Check the setup | `frugly doctor` |
+| Postpone compaction near the end of a task | `frugly hold "<step>"`, then `frugly release` |
+| Render rules, skills and agents from one source | `frugly generate` |
+| Compare token use before and after a date | `frugly measure --split YYYY-MM-DD` |
+| Remove it | `frugly uninstall --dry-run`, then `frugly uninstall` |
+
+- `init` changes `CLAUDE.md` and `.claude/settings.json`, and for Codex `AGENTS.md` and `.codex/hooks.json`.
+  Run it only when the user asks for it. With this plugin on, add `--no-hooks`.
+- A line that starts with `[frugly trim:` names a file with the full output. Search that file
+  before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
+- Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.
+- The settings are in `.frugly.json`. `docs/configuration.md` in the repository lists them.

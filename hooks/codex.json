@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook idle",
+            "timeout": 15,
+            "statusMessage": "Checking whether the prompt cache expired"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook recap",
+            "timeout": 15,
+            "statusMessage": "Reading the repository state again"
+          }
+        ]
+      }
+    ]
+  }
+}

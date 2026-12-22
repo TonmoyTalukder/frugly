@@ -1,0 +1,7 @@
+- id: frugly-generate
+  name: frugly generate --check
+  description: Fails when a generated rules, skill or agent file differs from its source.
+  entry: frugly generate --check
+  language: python
+  pass_filenames: false
+  always_run: true
