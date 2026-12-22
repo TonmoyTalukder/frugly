@@ -1,0 +1,34 @@
+# Publishes to PyPI when a GitHub Release is published. It uses trusted publishing, so there is
+# no token to store. Set it up once: see RELEASING.md.
+name: publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: A licence is present
+        run: test -s LICENSE || { echo "::error::no LICENSE file"; exit 1; }
+      - name: The package version matches the tag
+        run: |
+          version=$(python bin/frugly --version | cut -d' ' -f2)
+          test "v$version" = "$GITHUB_REF_NAME" ||
+            { echo "::error::the package is $version but the tag is $GITHUB_REF_NAME"; exit 1; }
+      - run: python scripts/sync_plugin.py --check
+      - run: python -m unittest discover -s tests
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
