@@ -6,7 +6,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 |---|---|
 | `frugly: command not found` | Run `pipx ensurepath` or `uv tool update-shell`, then open a new terminal. As a Claude Code plugin, the command is only there for the agent |
 | Nothing happens in a session | Start a new session: hooks load at the start. Check that `frugly --version` works in the terminal you start the assistant from; without the command, the hooks do nothing. An app that you start from the desktop can have another `PATH`: [a copy in the repository](installation.md#a-copy-in-the-repository) does not depend on it |
-| Nothing happens in Codex | Open Codex in the project and enter `/hooks` to trust the hooks. Do it again after each change to them. The gate and the trim are [not available there](../README.md#what-each-assistant-gets) |
+| Nothing happens in Codex | Open Codex in the project and enter `/hooks` to trust the hooks. Do it again after each change to them. The gate and the trim are [not available there](integration.md#what-each-assistant-gets) |
 | *"the hooks run twice"* | The plugin and the project settings both supply them. Run `frugly init`, or turn the plugin off for this project with the command that `doctor` prints |
 | The agent needs the hidden output | The last line of a trimmed output names a file with all of it. Put `NO_TRIM=1` in front of a command to trim nothing |
 | A passing check is not trimmed | Failing, piped, verbose and JSON output is never trimmed, and not every tool has a profile. See [the table](integration.md#by-toolchain) |
@@ -22,5 +22,20 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | You want the file from before `init` | It is beside the changed one as `<name>.bak`; a later backup is `<name>.1.bak` |
 | A folder `.frugly` appeared in the project | It holds the [findings of the beta](beta.md). Git ignores it. Set `findings` to `false` in `.frugly.json` to turn it off |
 
-Still wrong? Write it down with `frugly note`, and open an issue with the output of `frugly doctor` and your version. Remove private paths and
-names first. Report a security problem [privately](../SECURITY.md).
+Still wrong? Write it down with `frugly note`, and open an issue with the output of `frugly doctor` and
+your version. Remove private paths and names first. Report a security problem [privately](../SECURITY.md).
+
+## Known limits
+
+- Claude Code lets a hook replace the output of a successful command only. A failing test run
+  reaches the agent whole.
+- Behind a pipe the exit status is lost, so the gate reads the output. For a tool it does not know, it
+  looks for general signs of a failure or a pass. When it finds neither, the result before that one
+  still counts. If your tool has an unusual format, add its pattern to `failures`.
+- Codex does not say how long its prompt cache lasts. The idle rule uses 30 minutes, taken from a small
+  number of pauses in past sessions. Set `idle.seconds` to change it.
+- The Codex hooks were tested with Codex 0.147 and a stand-in for the model, not with a paid session.
+- claude.ai and Cowork do not install plugins that have a `bin/` folder.
+- Windows is not tested.
+
+Ideas that are not built yet are in the [TODO](todo.md) list.

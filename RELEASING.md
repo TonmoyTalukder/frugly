@@ -16,7 +16,7 @@ The directory reads this repository. Nothing is uploaded.
 1. Run `claude plugin validate . --strict --profile directory`. It must pass.
 2. Open <https://claude.ai/directory/manage>, and choose **Submit new**, then **Plugin bundle**. This needs a paid plan.
 3. Enter the repository, leave the path and the branch empty, and select **Validate**.
-4. Answer the questions about data from the Privacy section of `README.md`.
+4. Answer the questions about data from `docs/privacy.md`.
 5. After the review, select **Publish**.
 
 The directory takes the icon only at the first submission. It checks each later commit on `main`.

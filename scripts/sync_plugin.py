@@ -26,7 +26,7 @@ def outputs() -> dict:
               "author": author, "repository": REPOSITORY, "license": "Apache-2.0", "skills": "./skills/"}
     listing = {  # shown in Anthropic's plugin directory; Codex does not know these keys
         "homepage": SITE, "documentationUrl": f"{SITE}docs/",
-        "supportUrl": f"{REPOSITORY}/issues", "privacyPolicyUrl": f"{REPOSITORY}#privacy",
+        "supportUrl": f"{REPOSITORY}/issues", "privacyPolicyUrl": f"{SITE}docs/privacy.html",
         "keywords": ["tokens", "context", "compaction", "hooks", "skills"]}
     return {
         ".claude-plugin/plugin.json": dict(plugin, **listing),

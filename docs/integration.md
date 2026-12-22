@@ -15,6 +15,9 @@ frugly init
 `init` looks for files such as `go.mod`, `package.json` or `composer.json` in every folder and turns on the
 matching presets. Read its last lines: they name the toolchains it found.
 
+It writes `.frugly.json`, the hooks in `.claude/settings.json`, a marked rules block in `CLAUDE.md`, and the
+[findings file](beta.md) of the beta.
+
 It sets up Claude Code. For more assistants:
 
 ```bash
@@ -189,6 +192,25 @@ This one is for a runner that prints `[ok]` for each passing case:
 ```
 
 [Configuration](configuration.md#a-profile) has the other kinds.
+
+## What each assistant gets
+
+| | Rules | Skills and agents | Hooks |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md` | yes | yes |
+| Codex | `AGENTS.md` | yes | idle rule and recap |
+| Other tools that read `AGENTS.md` | `AGENTS.md` | no | no |
+| Gemini CLI | `GEMINI.md` | no | no |
+
+Choose with `frugly init --platform claude,agents,gemini`. Without `--platform`, `init` keeps to what
+is set up already, or starts with Claude Code.
+
+For Codex, `init` writes `.codex/hooks.json`. Codex runs a new or changed hook only after you trust it:
+open Codex in the repository and enter `/hooks`. Two parts stay out on purpose:
+
+- **The gate.** When a hook stops a compaction, Codex ends the whole turn. So compaction runs, and the
+  recap then names the check that was failing, with the end of its output.
+- **The output trim.** A Codex hook can only reject an output, not shorten it.
 
 ## Monorepos
 

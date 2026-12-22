@@ -35,10 +35,15 @@ DOCS = [
     ("integration", "docs/integration.md", "Integration", "Adding it to a Go, Next.js, Java, Python, Laravel or "
      "other project; monorepos, CI, teams"),
     ("configuration", "docs/configuration.md", "Configuration", "Every key of .frugly.json, trim profiles, "
-     "starter skills, the generator"),
-    ("troubleshooting", "docs/troubleshooting.md", "Troubleshooting", "Common problems and fixes"),
+     "the generator"),
+    ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
+    ("troubleshooting", "docs/troubleshooting.md", "Troubleshooting", "Common problems and fixes, and the known "
+     "limits"),
     ("beta", "docs/beta.md", "Beta feedback", "The findings file of your project: what is in it, how to add a note, how to "
      "share it"),
+    ("measurements", "docs/measurements.md", "Measurements", "What was measured about tokens and skills, and what "
+     "that does not show"),
+    ("privacy", "docs/privacy.md", "Privacy", "What each hook reads and keeps"),
     ("security", "SECURITY.md", "Security", "What it can do on your machine, and what limits it"),
     ("contributing", "CONTRIBUTING.md", "Contributing", "Tests and rules for a change"),
     ("changelog", "CHANGELOG.md", "Changelog", "What changed in each version"),
@@ -90,13 +95,14 @@ def header(base: str, current: str = "") -> str:
 
 def footer(base: str) -> str:
     home = base or "./"
-    docs = "".join(f'<li><a href="{base}docs/{page}.html">{title}</a></li>' for page, _, title, _ in DOCS[:4])
+    docs = "".join(f'<li><a href="{base}docs/{page}.html">{title}</a></li>' for page, _, title, _ in DOCS if page in
+                   ("installation", "integration", "configuration", "troubleshooting"))
     return f"""<footer class="foot"><div class="foot-inner">
   <div class="foot-brand"><a class="brand" href="{home}"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
   <div><h2>Documentation</h2><ul>{docs}</ul></div>
   <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{base}architecture.html">Architecture</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
-    <li><a href="{base}docs/beta.html">Beta feedback</a></li>    <li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
+    <li><a href="{base}docs/beta.html">Beta feedback</a></li>    <li><a href="{base}docs/privacy.html">Privacy</a></li><li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
 </div><div class="foot-base"><span>© <a href="{AUTHOR}" rel="author">Tonmoy Talukder</a> · <a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a> · <a href="{REPO}/blob/main/LICENSE">Apache License 2.0</a></span>
   <span>An independent project, not affiliated with Anthropic, OpenAI or Google.</span></div></footer>"""
 
