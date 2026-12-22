@@ -299,7 +299,8 @@ class Install(TempCase):
     def test_a_copy_in_the_repository(self):
         rel = "tools/frugly/bin/frugly"
         for part in ("bin", "src"):
-            shutil.copytree(REPO / part, self.root / "tools/frugly" / part)
+            shutil.copytree(REPO / part, self.root / "tools/frugly" / part,
+                            ignore=shutil.ignore_patterns("__pycache__"))
         self.put(".frugly.json", json.dumps({"presets": ["go"], "launcher": rel}))
         self.init()
         self.assertEqual(install.doctor(self.root, strict=True), (install.doctor(self.root)[0], 0))
