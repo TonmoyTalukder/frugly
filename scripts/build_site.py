@@ -47,6 +47,10 @@ PAGES = {source: f"{page}.html" for page, source, *_ in DOCS} | {"docs/README.md
 # the examples of the architecture page; what frugly makes of them is worked out by the code itself
 COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make go test pass"',
             "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
+# the menu of the architecture page, where the heading itself is too long
+SHORT = {"problem": "The problem", "overview": "How the data flows", "trim": "Trim", "gate": "Gate", "recap": "Recap",
+         "idle": "Idle rule", "constraints": "What it must never do", "measured": "Measurements",
+         "rejected": "Ideas that did not make it", "platforms": "Claude Code and Codex"}
 TABINDEX = ' tabindex="-1"'
 HERE = ' aria-current="page"'
 THEME = """<script>
@@ -210,7 +214,7 @@ def article(page: str) -> tuple[str, list[dict]]:
                    + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
                    + "</td></tr>" for line in COMMANDS)
     for mark, text in {
-            "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
+            "DAY": diagrams.day(), "DOTS": diagrams.dots(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
             "SEQUENCE gate": diagrams.sequence("gate"), "TESTS": str(len(known)), "VERSION": __version__,
             "DEFAULTS": f"<pre><code>{html.escape(json.dumps(defaults, indent=2))}</code></pre>",
             "COMMANDS": "<table><thead><tr><th>The agent writes</th><th>frugly sees</th></tr></thead>"
@@ -230,17 +234,20 @@ def article(page: str) -> tuple[str, list[dict]]:
             bars.append(f'<rect class="hot" x="{x}" y="178" width="46" height="13"/>')
         bars.append(f'<text x="{x + 23}" y="258" text-anchor="middle">{call + 1}</text>')
     body = page[page.index("<article"):page.index("</article>")]
-    minutes = max(1, round(len(words(body).split()) / 220))
-    pattern = r'<h2 id="([^"]+)">(.*?)</h2>(.*?)(?=<h2 id=|<footer|<section)'
-    parts = re.findall(pattern, body, re.S)
-    low = body.index('id="low-level"')
+    folded = re.findall(r'<details id="([^"]+)">\s*<summary><b>(.*?)</b>(.*?)</summary>(.*?)</details>', body, re.S)
+    story = re.sub(r"<details.*?</details>|<pre.*?</pre>", "", body, flags=re.S)
+    minutes = max(1, round(len(words(re.sub(r"<form.*?</form>|<svg.*?</svg>", "", story, flags=re.S)).split()) / 220))
+    parts = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>(.*?)</section>', story, re.S)
     index = [{"p": "Architecture", "s": words(title), "u": f"architecture.html#{name}",
-              "x": words(re.sub(r"<form.*?</form>|<svg.*?</svg>", "", text, flags=re.S))} for name, title, text in parts]
-    toc = "".join(f'<ol data-for="{panel}"{hidden}>' + "".join(
-        f'<li><a href="#{name}">{title}</a></li>' for name, title, _ in re.findall(pattern, text, re.S)) + "</ol>"
-        for panel, hidden, text in (("high-level", "", body[:low]), ("low-level", " hidden", body[low:])))
+              "x": words(re.sub(r"<form.*?</form>|<svg.*?</svg>", "", text, flags=re.S))}
+             for name, title, text in [*parts, *((name, title, about + " " + text) for name, title, about, text in folded)]]
+    groups = [("High-level design", [(name, SHORT.get(name) or title) for name, title, _ in parts if name != "low-level"]),
+              ("Low-level design", [(name, title) for name, title, _, _ in folded])]
+    toc = "".join(f'<p>{label}</p><ol>' + "".join(f'<li><a href="#{name}">{title}</a></li>' for name, title in entries)
+                  + "</ol>" for label, entries in groups)
     for mark, text in {"BARS": "".join(bars), "MINUTES": str(minutes), "TOC":
-                       f'<nav class="toc" aria-label="On this page"><p>On this page</p>{toc}</nav>'}.items():
+                       '<nav class="rail" aria-label="On this page"><details open><summary>On this page<span data-here></span></summary>'
+                       f"<div>{toc}</div></details></nav>"}.items():
         page = page.replace(f"<!-- {mark} -->", text)
     return page, index
 

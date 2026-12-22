@@ -104,6 +104,75 @@ def still() -> str:
     return f'<figure class="fig flow-map">{_wide()}{_narrow()}</figure>'
 
 
+# One example day: (hour, thousands of tokens). Between two points the context grows in small steps.
+DAY = [(9, 14), (10.17, 118), (11.5, 300), (11.83, 316), (11.87, 42), (13, 240), (14.5, 240), (14.55, 38), (16, 150)]
+MOMENTS = [(10.17, 118, "trim", "10:10", "Trim", "40 lines of passing tests become one"),
+           (11.5, 300, "gate", "11:30", "Gate", "The context is full, but a test is failing: wait"),
+           (11.87, 42, "recap", "11:50", "Recap", "Compacted. Git tells the agent where it was"),
+           (14.5, 240, "idle", "14:30", "Idle rule", "Back from a break: compact before you go on?")]
+
+
+def _day(width: int, height: int, small: bool) -> str:
+    left, right, base = (8, width - 8, height - 34)
+    size = 12 if small else 14
+
+    def x(hour: float) -> float:
+        return round(left + (hour - 9) / 7 * (right - left), 1)
+
+    def y(tokens: float) -> float:
+        return round(base - tokens / 350 * (base - 26), 1)
+
+    path = f"M{x(9)} {y(14)}"
+    for i, (h2, t2) in enumerate(DAY[1:]):
+        h1, t1 = DAY[i]
+        steps = max(1, round((h2 - h1) * 7)) if t2 > t1 else 1
+        for k in range(1, steps + 1):  # a call adds a little, a large file adds more
+            part = k / steps
+            rise = part + (0.35 / steps if k % 3 == 1 and k < steps else 0)
+            path += f"L{x(h1 + (h2 - h1) * part)} {y(t1 + (t2 - t1) * min(1, rise))}"
+    name = "s" if small else "l"
+    out = [f'<defs><linearGradient id="day-{name}" gradientUnits="userSpaceOnUse" x1="0" y1="{y(0)}" x2="0" y2="{y(316)}">'
+           '<stop offset="0" stop-color="#3f7dff"/><stop offset=".45" stop-color="#9a6bff"/>'
+           '<stop offset=".8" stop-color="#ff5a5f"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>'
+           f'<linearGradient id="day-{name}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8757f2" stop-opacity=".34"/>'
+           '<stop offset="1" stop-color="#8757f2" stop-opacity="0"/></linearGradient></defs>',
+           f'<rect class="break" x="{x(13)}" y="26" width="{x(14.5) - x(13):g}" height="{base - 26}"/>'
+           f'<text x="{(x(13) + x(14.5)) / 2:g}" y="{base - 12}" text-anchor="middle">{"break" if small else "a long break"}</text>',
+           f'<path class="limit" d="M{left} {y(300)}H{right}"/>'
+           f'<text x="{right}" y="{y(300) - 9}" text-anchor="end">{"300k" if small else "compact at 300k tokens"}</text>',
+           f'<path d="{path}L{x(16)} {base}L{x(9)} {base}z" fill="url(#day-{name}-f)"/>',
+           f'<path class="curve" pathLength="1" d="{path}" stroke="url(#day-{name})"/>',
+           f'<path class="axis" d="M{left} {base}H{right}"/>']
+    for hour in range(9, 17, 1 if not small else 2):
+        anchor = "start" if hour == 9 else "end" if hour == 16 else "middle"
+        out.append(f'<text x="{x(hour)}" y="{height - 10}" text-anchor="{anchor}">{hour}:00</text>')
+    for hour, tokens, key, _, title, _ in MOMENTS:
+        side, dy = {"trim": ("end", -14), "gate": ("end", -16), "recap": ("start", 5), "idle": ("start", -22)}[key]
+        dx = {"trim": -6, "gate": -8, "recap": 17, "idle": -4}[key]
+        out.append(f'<g class="at at-{key}"><circle class="ring" cx="{x(hour)}" cy="{y(tokens)}" r="{size}"/>'
+                   f'<circle cx="{x(hour)}" cy="{y(tokens)}" r="{size / 2 - 0.5:g}"/>'
+                   f'<text class="name" x="{x(hour) + dx:g}" y="{y(tokens) + dy:g}" text-anchor="{side}">{title}</text></g>')
+    return (f'<svg class="{"narrow-only" if small else "wide-only"}" viewBox="0 0 {width} {height}" aria-hidden="true">'
+            f'{"".join(out)}</svg>')
+
+
+def day() -> str:
+    links = "".join(f'<li><a href="#{key}"><time>{time}</time><b>{title}</b><span>{text}</span></a></li>'
+                    for _, _, key, time, title, text in MOMENTS)
+    return ('<figure class="day"><p>How large the conversation is during one working day, and the four moments when frugly acts</p>'
+            f'{_day(1120, 330, False)}{_day(350, 250, True)}<ol>{links}</ol>'
+            "<figcaption>An example day. The curve is a sketch, not a measurement.</figcaption></figure>")
+
+
+def dots(total: int = 704, hits: tuple = (217, 530)) -> str:
+    """Each run is a dot, and the runs that the trim would have shortened are orange."""
+    across = 44
+    marks = "".join(f'<circle{" class=hot" if i in hits else ""} cx="{8 + i % across * 16.36:.1f}" cy="{8 + i // across * 16.36:.1f}" '
+                    f'r="{7 if i in hits else 4}"/>' for i in range(total))
+    return (f'<svg class="dots" viewBox="0 0 720 {16 + (total - 1) // across * 16.36:.0f}" role="img" '
+            f'aria-label="{total} dots, and {len(hits)} of them are orange.">{marks}</svg>')
+
+
 # (from, to, text), or (at, None, text) for something that happens in one place
 SEQUENCES = {
     "trim": (["Agent", "Claude Code", "frugly", "Your disk"], [

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How frugly is designed · frugly</title>
-<meta name="description" content="A system design article about frugly: the problem, the constraints, five decisions with their price, a data flow diagram, and the low-level design with modules, contracts, data and algorithms.">
+<meta name="description" content="A system design article about frugly: the problem, the constraints, one working day in four moments, what each decision costs, and the low-level design with modules, contracts, data and algorithms.">
 <meta name="author" content="Tonmoy Talukder">
 <meta name="theme-color" content="#0b1020">
 <link rel="canonical" href="https://tonmoytalukder.github.io/frugly/architecture.html">
@@ -20,108 +20,111 @@
 <link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
 <!-- THEME -->
 <link rel="stylesheet" href="styles.css">
-<noscript><style>.sim-controls, .design-tabs, .flow-pick { display: none; } #low-level[hidden] { display: block; }</style></noscript>
+<noscript><style>.sim-controls, .flow-pick { display: none; } .rail { position: static; }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <!-- SPRITE -->
 <!-- HEADER -->
-<main id="main" class="article-shell">
-<article class="doc article">
-  <header class="article-head">
-    <h1>How frugly is designed</h1>
-    <p class="standfirst">A coding agent sends its whole conversation to the model again on every step. This is how frugly keeps that conversation small, and why most of the design is about knowing when to do nothing.</p>
-    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a> on GitHub</span><time datetime="2026-12-22">22 December 2026</time><span><!-- MINUTES --> minutes to read</span></p>
-  </header>
-
-  <div class="design-tabs" role="tablist" aria-label="Level of detail" data-tabs data-sections>
-    <button role="tab" id="tab-high" aria-controls="high-level" aria-selected="true"><b>High-level design</b><span>The system and its decisions</span></button>
-    <button role="tab" id="tab-low" aria-controls="low-level" aria-selected="false" tabindex="-1"><b>Low-level design</b><span>Modules, messages, data and steps</span></button>
+<main id="main" class="design">
+<header class="design-head">
+  <h1>How frugly is designed</h1>
+  <div>
+    <p class="standfirst">A coding agent sends its whole conversation to the model again at every step. frugly keeps that conversation small. Most of its design is about knowing when to do nothing.</p>
+    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a></span><time datetime="2026-12-22">22 December 2026</time><span><!-- MINUTES --> minutes to read</span></p>
   </div>
+</header>
 
-  <section role="tabpanel" id="high-level" aria-labelledby="tab-high">
-  <h2 id="problem">The problem</h2>
-  <p>A language model has no memory between two calls. So an agent such as Claude Code sends everything again each time: your request, its answers, each file it read and the output of each command. A session of 60 steps sends the early parts about 60 times.</p>
-  <figure class="fig">
+<!-- DAY -->
+
+<div class="design-body">
+<!-- TOC -->
+<article class="doc article" id="high-level">
+  <section>
+  <h2 id="problem">Every step pays for all the steps before it</h2>
+  <p>A model has no memory between two calls. So the agent sends everything again: your request, its answers, each file and each output.</p>
+  <div class="beside">
+  <figure class="plain">
     <svg viewBox="0 0 720 270" role="img" aria-label="Twelve model calls. Each bar is taller than the one before, because it holds the whole conversation so far. A test output that was added at call three is part of all ten bars from there on.">
       <!-- BARS -->
     </svg>
     <figcaption>One test output, added at call 3, is sent ten times by call 12. A sketch of the pattern, not a measurement.</figcaption>
   </figure>
-  <p>A prompt cache makes the repeated part cheaper, but not free, and it expires after a pause. There are three separate problems here:</p>
-  <ul>
-    <li><strong>Routine output stays forever.</strong> Forty lines that say “ok” tell the agent one thing: the tests passed.</li>
-    <li><strong>Compaction comes at a bad moment.</strong> When the context gets large, the agent replaces the conversation with a summary. In the middle of a bug hunt, that summary can lose the exact error.</li>
-    <li><strong>A long pause is expensive.</strong> After it, the first message writes the whole context to the cache again.</li>
+  <ul class="trio">
+    <li><b>Routine output stays</b>Forty lines of “ok” say one thing: the tests passed.</li>
+    <li><b>Summaries come at a bad time</b>In the middle of a bug hunt, compaction can lose the exact error.</li>
+    <li><b>A long pause is expensive</b>The prompt cache expires, and the next message pays for everything.</li>
   </ul>
+  </div>
+  </section>
 
-  <h2 id="constraints">What it must never do</h2>
-  <p>A tool between an agent and its commands can do real harm. If it hides one error, the agent builds on a wrong belief. These rules came before any feature:</p>
-  <table>
-    <thead><tr><th>Rule</th><th>What follows from it</th></tr></thead>
-    <tbody>
-      <tr><td>Never hide a fault</td><td>A failed command is never shortened, and the full text of a shortened one is saved</td></tr>
-      <tr><td>Never change a command</td><td>frugly acts on the output, after the command ran</td></tr>
-      <tr><td>Never break a session</td><td>An error inside frugly must not stop the agent</td></tr>
-      <tr><td>Never let the context overflow</td><td>Waiting has a hard limit</td></tr>
-      <tr><td>Never overrule the user</td><td>Your own <code>/compact</code> always runs</td></tr>
-      <tr><td>Fit every project</td><td>No dependencies, no network calls, and all differences between languages are data</td></tr>
-    </tbody>
-  </table>
-  <p>Two things were left out on purpose. frugly does not ask a model to summarise anything, and it does not run in the background.</p>
-
-  <h2 id="overview">The system at a glance</h2>
-  <p>Claude Code can start a program at fixed moments of a session. These are called hooks. frugly uses four of them. Each one starts a small Python program, which reads the event, answers and ends.</p>
-  <figure class="fig arch">
-    <p class="arch-title">A session in Claude Code</p>
-    <ol class="arch-row">
-      <li><span>After a command</span><b>Trim</b><small>Returns a shorter output</small><code>PostToolUse</code></li>
-      <li><span>You send a message</span><b>Idle rule</b><small>Suggests <code>/compact</code> once</small><code>UserPromptSubmit</code></li>
-      <li><span>Before automatic compaction</span><b>Gate</b><small>Says wait, or go</small><code>PreCompact</code></li>
-      <li><span>After compaction</span><b>Recap</b><small>Returns the state of the repository</small><code>SessionStart</code></li>
-    </ol>
-    <div class="arch-stores">
-      <div><h3>Reads</h3><p>The event, the session transcript, <code>.frugly.json</code> and Git</p></div>
-      <div><h3>Writes</h3><p>A copy of each output it shortened, and one small file for each session</p></div>
-    </div>
-    <figcaption>Four moments, four small programs. There is no server and no database.</figcaption>
-  </figure>
-
-  <h3 id="data-flow">How the data flows</h3>
-  <p>Each run has the same four steps: an event comes in, frugly reads what it needs, it may write a file, and the answer goes back. Choose a part to see which files it touches.</p>
+  <section>
+  <h2 id="overview">Four small programs, and nothing in between</h2>
+  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses four. Each program reads the event, gives one answer and ends, in about 0.08 seconds. There is no server, no database and no network call.</p>
+  <span id="data-flow"></span>
   <!-- FLOW -->
-  <p>The transcript is the main source of truth. Claude Code already writes every message, command and token count to a file, so frugly reads that file and does not keep a second record. Its own session file holds only what the transcript cannot say, such as which compaction it already postponed.</p>
-  <p>Starting a program for every command has a price. On one Linux computer, a run takes about 0.08 seconds. To keep it low, the code loads only what that hook needs.</p>
+  <p class="more"><a href="#modules">See the modules</a> <a href="#contracts">See the exact messages</a></p>
+  </section>
 
-  <h2 id="trim">Decision 1: shorten the output, not the command</h2>
-  <dl class="decision">
-    <dt>Problem</dt><dd>A passing test run prints a line for each package, and all of them stay in the conversation.</dd>
-    <dt>Choice</dt><dd>Let the command run as written. Then replace its output with a shorter one, and save the full text to a file.</dd>
-    <dt>Not chosen</dt><dd>Adding a filter to the command itself. That changes what the user approved, and a pipe can hide the exit status.</dd>
-    <dt>Price</dt><dd>It works only after a success. Claude Code does not let a hook replace the output of a failed command, which fits the first rule anyway.</dd>
+  <section>
+  <h2 id="trim">Trim: shorten the output, not the command</h2>
+  <p>It is 10:10, and the agent runs your tests. All 40 packages pass. The command runs as you approved it, and then frugly replaces what it printed.</p>
+  <figure class="swap">
+    <div class="window"><div class="window-bar"><span>What it printed</span><span>1,331 characters</span></div><pre class="term" tabindex="0" aria-label="The 40 lines that go test printed">ok    shop/internal/account  0.006s
+ok    shop/internal/address  0.005s
+ok    shop/internal/audit  0.006s
+ok    shop/internal/billing  0.016s
+ok    shop/internal/cart  0.007s
+ok    shop/internal/catalog  0.006s
+ok    shop/internal/checkout  0.007s
+ok    shop/internal/coupon  0.014s
+ok    shop/internal/currency  0.014s
+ok    shop/internal/customer  0.010s
+ok    shop/internal/delivery  0.013s
+ok    shop/internal/discount  0.011s
+ok    shop/internal/email  0.013s
+ok    shop/internal/export  0.010s
+ok    shop/internal/feature  0.008s
+ok    shop/internal/geo  0.008s
+ok    shop/internal/health  0.012s
+ok    shop/internal/image  0.011s
+ok    shop/internal/imports  0.006s
+ok    shop/internal/inventory  0.008s
+ok    shop/internal/invoice  0.010s
+ok    shop/internal/locale  0.007s
+ok    shop/internal/media  0.007s
+ok    shop/internal/notify  0.010s
+ok    shop/internal/order  0.009s
+ok    shop/internal/payment  0.011s
+ok    shop/internal/price  0.011s
+ok    shop/internal/product  0.007s
+ok    shop/internal/queue  0.008s
+ok    shop/internal/refund  0.010s
+ok    shop/internal/report  0.007s
+ok    shop/internal/review  0.009s
+ok    shop/internal/search  0.009s
+ok    shop/internal/session  0.007s
+ok    shop/internal/shipping  0.007s
+ok    shop/internal/stock  0.006s
+ok    shop/internal/tax  0.007s
+ok    shop/internal/user  0.007s
+ok    shop/internal/warehouse  0.003s
+ok    shop/internal/webhook  0.003s</pre></div>
+    <svg class="swap-arrow" viewBox="0 0 22 12" aria-hidden="true"><use href="#i-arrow"/></svg>
+    <div class="window"><div class="window-bar"><span>What the agent gets</span><span>124 characters</span></div><pre class="term"><span class="msg">[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ~/.cache/frugly/outputs/output-8wfjwkd6.txt]</span></pre></div>
+    <figcaption>Real output of a demo project. A failed run is never shortened.</figcaption>
+  </figure>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>Run the command as written, then shorten its output. The full text goes to a file.</dd></div>
+    <div><dt>Not chosen</dt><dd>Adding a filter to the command. That changes what you approved, and can hide a failure.</dd></div>
+    <div><dt>The price</dt><dd>It works only after a success. That fits the first rule: never hide a fault.</dd></div>
   </dl>
-  <p>Two kinds of output need opposite rules:</p>
-  <table>
-    <thead><tr><th></th><th>Tests and linters</th><th>Logs</th></tr></thead>
-    <tbody>
-      <tr><td>Rule</td><td>Remove lines that are known to be routine</td><td>Keep lines that look like a fault, their stack trace and the last 20 lines</td></tr>
-      <tr><td>An unknown line</td><td>Stays</td><td>Is hidden</td></tr>
-      <tr><td>If the full copy cannot be saved</td><td>Still shortened, and says how to see it all</td><td>Not shortened at all</td></tr>
-    </tbody>
-  </table>
-  <p>The list of fault words for logs is wide on purpose. An extra routine line costs a few tokens. A missed fault costs a wrong answer.</p>
-  <p>In a demo project with 40 packages, <code>go test ./...</code> printed 1,331 characters. The agent got this one line:</p>
-  <pre><code>[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ~/.cache/frugly/outputs/output-8wfjwkd6.txt]</code></pre>
-  <p>It names the exit status, because the hidden lines may have been the only sign of success.</p>
+  <p class="more"><a href="#trim-steps">See the exact steps</a> <a href="#read-command">How it reads a command</a></p>
+  </section>
 
-  <h2 id="gate">Decision 2: let compaction wait, but never for long</h2>
-  <dl class="decision">
-    <dt>Problem</dt><dd>Compacting early keeps every call small. Compacting during a bug hunt can lose the error that the agent is working on.</dd>
-    <dt>Choice</dt><dd>Compact early, at 300,000 tokens. Wait while the latest test, build or lint run is failing, or while the agent said it is almost done.</dd>
-    <dt>Not chosen</dt><dd>A larger limit for everyone. Every call of every session would pay for the few moments that need it.</dd>
-    <dt>Price</dt><dd>The gate can stop something the agent needs, so most of its code is about letting go.</dd>
-  </dl>
-  <p>Five questions decide. Compaction waits only if every answer is yes. Try it:</p>
+  <section>
+  <h2 id="gate">Gate: let compaction wait, but never for long</h2>
+  <p>It is 11:30. The context reaches 300,000 tokens while a test is failing. A summary now could lose the error. So the gate asks five questions, and compaction waits only if every answer is yes. Try it:</p>
   <figure class="fig sim" data-sim>
     <form class="sim-controls">
       <label class="range">Context <output data-out="context">320k tokens</output><input type="range" name="context" min="50" max="990" step="10" value="320"></label>
@@ -142,40 +145,83 @@
     </div>
     <figcaption>The same rules as in the code, with the default settings.</figcaption>
   </figure>
-  <p>Three of these questions exist only for safety:</p>
-  <ul>
-    <li><strong>The ceiling</strong> is 700,000 tokens or 92% of the model's window, whichever is lower. An unknown window counts as 200,000, until the session has held more than that.</li>
-    <li><strong>Once for each call.</strong> When a request fails because the context is full, Claude Code asks to compact again without a new model call. The second request always passes.</li>
-    <li><strong>No record, no waiting.</strong> If frugly cannot write down that it postponed, it could not keep the rule above. So it lets compaction run.</li>
-  </ul>
-  <p>A failure does not count for ever either. After 60 model calls without a new check, the gate forgets it. A hold ends after 40.</p>
-
-  <h3 id="evidence">Did the tests fail?</h3>
-  <p>That sounds easy: look at the exit status. But agents often write <code>npm test | tail -20</code>, and then the status is that of <code>tail</code>. So the gate asks for evidence in this order:</p>
-  <ol>
-    <li>The exit status, when it belongs to the test.</li>
-    <li>A failure in the known format of the tool, such as <code>--- FAIL:</code> for Go.</li>
-    <li>A pass in a known format, or a known tool that shows no failure.</li>
-    <li>General signs of a failure, then of a pass, for a tool it does not know.</li>
-    <li>Nothing found? Then the result stays unknown, and the one before it still counts.</li>
-  </ol>
-  <p>The last step matters most. “I do not know” is an answer of its own, and never becomes “it passed”.</p>
-
-  <h2 id="idle">Decision 3: ask once after a long pause</h2>
-  <dl class="decision">
-    <dt>Problem</dt><dd>After a break the prompt cache is gone. The next message pays for the whole context again.</dd>
-    <dt>Choice</dt><dd>Hold that one message and suggest <code>/compact</code>. Send it again within 15 minutes, and it goes through.</dd>
-    <dt>Not chosen</dt><dd>Compacting without asking. Only the user knows whether the old details still matter.</dd>
-    <dt>Price</dt><dd>One interruption. So it happens only from 150,000 tokens, and never for automated messages.</dd>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>Compact early, and wait only while a check is failing or the agent is almost done.</dd></div>
+    <div><dt>Not chosen</dt><dd>A larger limit for everyone. Every call would pay for the few moments that need it.</dd></div>
+    <div><dt>The price</dt><dd>It can stop something the agent needs. So most of its code is about letting go.</dd></div>
   </dl>
-  <p>The lifetime of the cache is read from the session, where Claude Code records it. A fixed number would be wrong for some users.</p>
+  <p class="more"><a href="#gate-steps">See the exact steps</a> <a href="#evidence">How it knows that a test failed</a></p>
+  </section>
 
-  <h2 id="recap">Decision 4: after compaction, trust Git and not the summary</h2>
-  <p>A summary is written by a model, and small facts can go missing in it. The branch, the last commits and the changed files do not need a model. After each compaction, frugly asks Git for them and puts them in front of the agent, with the plan files that changed. Git gets four seconds for each question. If it does not answer, the recap says so.</p>
-  <p>The gate also helps here. When it lets compaction run, it tells the summary what to keep: your exact requirements, the decisions with their reasons, and the last error word for word.</p>
+  <section>
+  <h2 id="recap">Recap: trust Git, not the summary</h2>
+  <p>At 11:50 the test passes, and the conversation is compacted. A model wrote the summary, and small facts can go missing in it. The branch and the changed files do not need a model, so frugly asks Git.</p>
+  <figure class="swap even">
+    <div class="window"><div class="window-bar"><span>A summary could say</span></div><pre class="term">We fixed the rounding of partial
+refunds and started on the refund
+email. Some files are changed.</pre></div>
+    <div class="window"><div class="window-bar"><span>Git says</span></div><pre class="term">- Branch: <span class="f">refund-email</span>
+- Last commits: fe94710 Email: add
+  the refund template
+- Uncommitted files: 2
+   M internal/refund/a.go
+  ?? internal/email/refund.go</pre></div>
+    <figcaption>An example. The agent gets both, and carries on at the right place.</figcaption>
+  </figure>
+  </section>
 
-  <h2 id="platforms">Decision 5: one core, and an honest gap for each assistant</h2>
-  <p>Codex stores its sessions in another format. A small adapter turns them into the form that Claude Code uses, so the idle rule and the recap have one implementation. But the two assistants do not allow the same things:</p>
+  <section>
+  <h2 id="idle">Idle rule: ask once after a long pause</h2>
+  <p>You come back at 14:30 and send a message. The prompt cache is gone, so this one message would pay for 240,000 tokens again. frugly holds it once and suggests <code>/compact</code>.</p>
+  <figure class="pause" role="img" aria-label="The last call was at 13:00. The prompt cache lives for one hour, until 14:00. The message comes at 14:30, half an hour after the cache expired, and is held once.">
+    <div class="pause-bar"><span class="alive">Cache alive, 1 hour</span><span class="gone">Expired</span></div>
+    <div class="pause-marks"><span>13:00<b>Last call</b></span><span>14:00<b>Cache expires</b></span><span>14:30<b>Message held once</b></span></div>
+  </figure>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>Hold one message and explain why. Send it again within 15 minutes, and it goes through.</dd></div>
+    <div><dt>Not chosen</dt><dd>Compacting without asking. Only you know whether the old details still matter.</dd></div>
+    <div><dt>The price</dt><dd>One interruption. So it happens only from 150,000 tokens, and never for automated messages.</dd></div>
+  </dl>
+  <p class="more"><a href="#idle-steps">See the exact steps</a></p>
+  </section>
+
+  <section>
+  <h2 id="constraints">Six things it must never do</h2>
+  <p>A tool between an agent and its commands can do real harm. These rules came before any feature.</p>
+  <dl class="never">
+    <div><dt>Hide a fault</dt><dd>A failed command is never shortened.</dd></div>
+    <div><dt>Change a command</dt><dd>It acts on the output, after the command ran.</dd></div>
+    <div><dt>Break a session</dt><dd>An error inside frugly blocks nothing.</dd></div>
+    <div><dt>Let the context overflow</dt><dd>Waiting ends at 700,000 tokens, or earlier with a smaller model.</dd></div>
+    <div><dt>Overrule you</dt><dd>Your own <code>/compact</code> always runs.</dd></div>
+    <div><dt>Tie you to a language</dt><dd>No dependencies. What differs between languages is data.</dd></div>
+  </dl>
+  <p class="more"><a href="#failure">What happens when something breaks</a></p>
+  </section>
+
+  <section>
+  <h2 id="measured">What the measurements said</h2>
+  <p>Some results went against the first idea. The trim looked like the main feature. In past sessions of one developer, 704 test and build runs matched it. It would have shortened two:</p>
+  <figure class="plain">
+    <!-- DOTS -->
+    <figcaption>Each dot is one run. The agent often piped its output through <code>tail</code> already.</figcaption>
+  </figure>
+  <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
+  <p>It also happened in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
+  </section>
+
+  <section>
+  <h2 id="rejected">Three ideas that did not make it</h2>
+  <ul class="rules three">
+    <li><b>A graph of the code</b>In 143 test runs the agent ignored it, or sent 13% to 55% more tokens when told to use it. <a href="docs/todo.html">The numbers</a></li>
+    <li><b>Cutting every long output</b>The agent asked for that text. Reading it again costs another call.</li>
+    <li><b>A background service</b>One more thing to trust, to save less than a tenth of a second.</li>
+  </ul>
+  </section>
+
+  <section>
+  <h2 id="platforms">Claude Code and Codex are not equal</h2>
+  <p>Codex does not let a hook shorten an output, and stopping a compaction there ends the whole turn. An imitation would have harmed people's work. So frugly leaves those parts out, and brings the failing check back in the recap.</p>
   <table>
     <thead><tr><th>Part</th><th>Claude Code</th><th>Codex</th></tr></thead>
     <tbody>
@@ -185,58 +231,15 @@
       <tr><td>Recap</td><td>yes</td><td>yes, and it adds the check that was failing</td></tr>
     </tbody>
   </table>
-  <p>An imitation of the gate in Codex would have ended people's work in the middle of a turn. So the recap does the next best thing, and brings the error back afterwards.</p>
-  <p>Programming languages are handled in the same way. The core knows nothing about Go or PHP. Ten presets hold patterns: which commands are checks, what a failure looks like, and which lines are routine. A project adds its own in <code>.frugly.json</code>.</p>
-
-  <h2 id="failure">When frugly itself fails</h2>
-  <p>Every part has a known way to fail, and each one ends in the behaviour you would have without frugly, or close to it:</p>
-  <table>
-    <thead><tr><th>What goes wrong</th><th>What happens</th></tr></thead>
-    <tbody>
-      <tr><td>frugly was removed, but the hook is still there</td><td>The hook ends quietly</td></tr>
-      <tr><td><code>.frugly.json</code> has a mistake</td><td>The hooks use the defaults. <code>frugly doctor</code> shows the mistake</td></tr>
-      <tr><td>The transcript cannot be read</td><td>Compaction runs</td></tr>
-      <tr><td>The disk is full</td><td>Compaction runs, and logs stay whole</td></tr>
-      <tr><td>Codex changes its format</td><td>Unknown entries are skipped, and the hook stays quiet</td></tr>
-      <tr><td>Any other error</td><td>The hook ends with status 1, which does not block. Status 2 would</td></tr>
-    </tbody>
-  </table>
-
-  <h2 id="measured">What the measurements said</h2>
-  <p>Some results went against the first idea of the project. In three projects of one developer, an earlier version came with 47% to 54% fewer tokens for each model call. The work before and after was not the same, so this is a hint and not a proof. A closer look at the sessions gave the more useful answer:</p>
-  <ul>
-    <li><strong>Compacting early probably did most of it.</strong> That is one setting. The gate is what makes it safe during a bug hunt.</li>
-    <li><strong>The trim did little.</strong> Of 704 matching runs, it would have shortened 2, because the agent often used <code>tail</code> already.</li>
-    <li><strong>Large file reads were not the problem.</strong> Cutting them would remove at most 2% of the text that is sent again. That option exists, but it is off.</li>
-  </ul>
-  <p>On 22 December 2026 the gate postponed an automatic compaction in real work. The context was at 213,000 tokens, and the latest check counted as failed. Two minutes later a check passed. Compaction ran 15 minutes after that request, at 259,000. One case shows that the mechanism works. It does not show how much it helps.</p>
-
-  <h2 id="rejected">Ideas that did not make it</h2>
-  <table>
-    <thead><tr><th>Idea</th><th>Why not</th></tr></thead>
-    <tbody>
-      <tr><td>A graph of the code, to replace searching</td><td>In 143 test runs the agent ignored it, or sent 13% to 55% more tokens when told to use it</td></tr>
-      <tr><td>Cutting every long output</td><td>The agent asked for that text. Reading it again costs another call</td></tr>
-      <tr><td>A background service</td><td>One more thing to start, update and trust, to save less than a tenth of a second</td></tr>
-    </tbody>
-  </table>
-  <p><a href="docs/todo.html">Not built yet</a> has the numbers behind the first one, and what would change the decision.</p>
-
-  <h2 id="limits">Known limits</h2>
-  <ul>
-    <li>A test tool with an unusual format, behind a pipe, can leave the gate without a new result. Its pattern can be added in the settings.</li>
-    <li>The Codex hooks were tested with a stand-in for the model, not in a paid session.</li>
-    <li>Windows is not tested.</li>
-  </ul>
-
-  <p class="next-tab">Next: the <a href="#low-level">low-level design</a>, with the modules, the messages between them and the steps inside each decision.</p>
   </section>
 
-<section role="tabpanel" id="low-level" aria-labelledby="tab-low" hidden>
-  <p class="tab-intro">The parts, the exact messages between them, what is stored, and the steps inside each decision. It describes version <!-- VERSION -->.</p>
-
-  <h2 id="modules">Modules</h2>
-  <p>A hook loads at most the upper four rows. The commands that a person types load the last one.</p>
+  <section class="low">
+  <h2 id="low-level">Low-level design</h2>
+  <div class="low-head"><p>For readers of the code. Open what you need. It describes version <!-- VERSION -->.</p><button type="button" class="btn btn-secondary" data-open-all hidden>Open all</button></div>
+  <details id="modules">
+    <summary><b>Modules</b><span>What each file does, and who calls whom</span></summary>
+    <div class="inside">
+<p>A hook loads at most the upper four rows. The commands that a person types load the last one.</p>
   <figure class="fig layers">
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>trim.py</code><code>gate.py</code><code>recap.py</code></p></div>
@@ -259,9 +262,12 @@
       <tr><td><code>codex.py</code></td><td>Turns a Codex session into the entries of a Claude Code session</td></tr>
     </tbody>
   </table>
-
-  <h2 id="contracts">Hook contracts</h2>
-  <p>Claude Code starts <code>frugly hook &lt;name&gt;</code>, writes one JSON object to its input and reads the answer. Each hook has 15 seconds.</p>
+    </div>
+  </details>
+  <details id="contracts">
+    <summary><b>Hook contracts</b><span>The exact input, answer and exit status of each hook</span></summary>
+    <div class="inside">
+<p>Claude Code starts <code>frugly hook &lt;name&gt;</code>, writes one JSON object to its input and reads the answer. Each hook has 15 seconds.</p>
   <table>
     <thead><tr><th>Hook</th><th>Fields it uses</th><th>Answer</th></tr></thead>
     <tbody>
@@ -292,15 +298,125 @@
       <tr><td>2</td><td>Wait. Only the gate uses it. A wrong hook name gives 1, so that a typing mistake never blocks</td></tr>
     </tbody>
   </table>
-
-  <h2 id="sequences">Two sequences</h2>
-  <h3>A command with routine output</h3>
+    </div>
+  </details>
+  <details id="sequences">
+    <summary><b>Two sequences</b><span>A trimmed command, and a compaction that waits</span></summary>
+    <div class="inside">
+<h3>A command with routine output</h3>
   <!-- SEQUENCE trim -->
   <h3>A compaction that waits once</h3>
   <!-- SEQUENCE gate -->
-
-  <h2 id="data">Stored data</h2>
-  <p>There are two kinds of files. You can delete both at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
+    </div>
+  </details>
+  <details id="read-command">
+    <summary><b>Reading a shell command</b><span>Telling a command that runs from one that is only mentioned</span></summary>
+    <div class="inside"><span id="algorithms"></span>
+<p>Everything starts with one question: which programs does this line run? A search for “go test” is not enough, because a commit message can contain it. So the command is taken apart:</p>
+  <ol>
+    <li>Remove text that is only mentioned: heredocs, comments and quotes. Keep a quoted text that a shell runs.</li>
+    <li>Remove redirects, and split at <code>;</code>, <code>&amp;&amp;</code>, <code>|</code> and brackets.</li>
+    <li>From each part, remove what stands before the program, such as <code>CI=1</code>, <code>npx</code>, <code>timeout 60</code> or <code>docker compose exec app</code>.</li>
+  </ol>
+  <!-- COMMANDS -->
+  <p>This is not a full shell parser. When it reads a line wrongly, the usual result is that frugly does nothing.</p>
+    </div>
+  </details>
+  <details id="trim-steps">
+    <summary><b>Trim, step by step</b><span>When it leaves an output alone, and what it keeps</span></summary>
+    <div class="inside">
+<pre><code>trim(command, output):
+  an image, interrupted, or in the background → leave it
+  trimming is off, or NO_TRIM=1 is set        → leave it
+  the output goes through a pipe              → leave it
+  the command follows a log, or watches       → leave it
+  profile = the first one that fits           # your own come first
+  no profile, or a verbose test run           → leave it
+  it is a log, and another command prints too → leave it
+  kept = profile.filter(output)
+  nothing was dropped                         → leave it
+  only “no test files” was printed            → leave it
+  save the full output                        # unless you turned this off
+  it is a log, and saving failed              → leave it
+  result = kept + one line that names the file
+  result is not shorter than the output       → leave it
+  return result</code></pre>
+  <p>For logs, the filter keeps every line that looks like a fault, up to 60 lines after it that look like its stack trace, and the last 20 lines. It counts separately for each service, because the lines of several containers are mixed.</p>
+  <p>Tests and logs need opposite rules:</p>
+  <table>
+    <thead><tr><th></th><th>Tests and linters</th><th>Logs</th></tr></thead>
+    <tbody>
+      <tr><td>Rule</td><td>Remove lines that are known to be routine</td><td>Keep lines that look like a fault, their stack trace and the last 20 lines</td></tr>
+      <tr><td>An unknown line</td><td>Stays</td><td>Is hidden</td></tr>
+      <tr><td>If the full copy cannot be saved</td><td>Still shortened, and says how to see it all</td><td>Not shortened at all</td></tr>
+    </tbody>
+  </table>
+    </div>
+  </details>
+  <details id="gate-steps">
+    <summary><b>Gate, step by step</b><span>Every reason to let compaction run</span></summary>
+    <div class="inside">
+<pre><code>gate(event):
+  you started the compaction                  → run
+  the session is from Codex                   → run
+  facts = analyse(transcript)                 # an error → run
+  no check is failing, and there is no hold   → run
+  limit = min(700k, 92% of the model window)
+  facts.context >= limit                      → run
+  there was no model call yet                 → run
+  memory.blocked_call == facts.last_call      → run
+  memory.blocked_call = facts.last_call       # cannot save → run
+  wait</code></pre>
+  <p><code>analyse</code> goes through the session once, from the first entry to the last, and keeps only the latest of each fact:</p>
+  <ul>
+    <li><strong>Context size.</strong> The tokens of the latest model call and its answer, plus the text that came after it. That text is counted as one token for every three characters. This is rather too high, so the gate lets go early and not late.</li>
+    <li><strong>The latest check.</strong> Each result is paired with its command. A result that says nothing certain changes nothing.</li>
+    <li><strong>The hold.</strong> It counts only when the output of <code>frugly hold</code> is in the session. Writing the words is not enough.</li>
+  </ul>
+  <p>Work of subagents is skipped, because it has a context of its own.</p>
+  <p>Three of the questions exist only for safety:</p>
+  <ul>
+    <li><strong>The ceiling</strong> is 700,000 tokens or 92% of the model's window, whichever is lower. An unknown window counts as 200,000, until the session has held more than that.</li>
+    <li><strong>Once for each call.</strong> When a request fails because the context is full, Claude Code asks to compact again without a new model call. The second request always passes.</li>
+    <li><strong>No record, no waiting.</strong> If frugly cannot write down that it postponed, it could not keep the rule above. So it lets compaction run.</li>
+  </ul>
+  <p>A failure does not count for ever. After 60 model calls without a new check, the gate forgets it. A hold ends after 40.</p>
+    </div>
+  </details>
+  <details id="evidence">
+    <summary><b>Did the tests fail?</b><span>Five kinds of evidence, in order</span></summary>
+    <div class="inside">
+<p>That sounds easy: look at the exit status. But agents often write <code>npm test | tail -20</code>, and then the status is that of <code>tail</code>. So the gate asks for evidence in this order:</p>
+  <ol>
+    <li>The exit status, when it belongs to the test.</li>
+    <li>A failure in the known format of the tool, such as <code>--- FAIL:</code> for Go.</li>
+    <li>A pass in a known format, or a known tool that shows no failure.</li>
+    <li>General signs of a failure, then of a pass, for a tool it does not know.</li>
+    <li>Nothing found? Then the result stays unknown, and the one before it still counts.</li>
+  </ol>
+  <p>The last step matters most. “I do not know” is an answer of its own, and never becomes “it passed”.</p>
+    </div>
+  </details>
+  <details id="idle-steps">
+    <summary><b>Idle rule, step by step</b><span>When a message goes straight through</span></summary>
+    <div class="inside">
+<pre><code>idle(event):
+  the rule is off, or the message starts with /  → pass
+  the message is from an automation              → pass
+  the session was compacted after the last call  → pass
+  nobody is there to see it (codex exec)         → pass
+  context below 150k                             → pass
+  the pause is within the cache lifetime         → pass
+  a message was held in the last 15 minutes      → pass
+  remember the time                              # cannot save → pass
+  hold the message</code></pre>
+  <p>The cache lifetime comes from the setting, else from the session, else it is one hour. A Codex session does not record it, so there it is 30 minutes.</p>
+    </div>
+  </details>
+  <details id="data">
+    <summary><b>Stored data</b><span>Two kinds of files, who can read them, when they go</span></summary>
+    <div class="inside">
+<p>There are two kinds of files. You can delete both at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
   <table>
     <thead><tr><th></th><th>Session file</th><th>Saved output</th></tr></thead>
     <tbody>
@@ -319,84 +435,47 @@
       <tr><td><code>idle_held</code></td><td>When a message was held</td><td>Letting it through when you send it again</td></tr>
     </tbody>
   </table>
-
-  <h2 id="algorithms">The steps inside</h2>
-  <h3 id="read-command">Reading a shell command</h3>
-  <p>Everything starts with one question: which programs does this line run? A search for “go test” is not enough, because a commit message can contain it. So the command is taken apart:</p>
-  <ol>
-    <li>Remove text that is only mentioned: heredocs, comments and quotes. Keep a quoted text that a shell runs.</li>
-    <li>Remove redirects, and split at <code>;</code>, <code>&amp;&amp;</code>, <code>|</code> and brackets.</li>
-    <li>From each part, remove what stands before the program, such as <code>CI=1</code>, <code>npx</code>, <code>timeout 60</code> or <code>docker compose exec app</code>.</li>
-  </ol>
-  <!-- COMMANDS -->
-  <p>This is not a full shell parser. When it reads a line wrongly, the usual result is that frugly does nothing.</p>
-
-  <h3 id="trim-steps">Trim</h3>
-  <pre><code>trim(command, output):
-  an image, interrupted, or in the background → leave it
-  trimming is off, or NO_TRIM=1 is set        → leave it
-  the output goes through a pipe              → leave it
-  the command follows a log, or watches       → leave it
-  profile = the first one that fits           # your own come first
-  no profile, or a verbose test run           → leave it
-  it is a log, and another command prints too → leave it
-  kept = profile.filter(output)
-  nothing was dropped                         → leave it
-  only “no test files” was printed            → leave it
-  save the full output                        # unless you turned this off
-  it is a log, and saving failed              → leave it
-  result = kept + one line that names the file
-  result is not shorter than the output       → leave it
-  return result</code></pre>
-  <p>For logs, the filter keeps every line that looks like a fault, up to 60 lines after it that look like its stack trace, and the last 20 lines. It counts separately for each service, because the lines of several containers are mixed.</p>
-
-  <h3 id="gate-steps">Gate</h3>
-  <pre><code>gate(event):
-  you started the compaction                  → run
-  the session is from Codex                   → run
-  facts = analyse(transcript)                 # an error → run
-  no check is failing, and there is no hold   → run
-  limit = min(700k, 92% of the model window)
-  facts.context >= limit                      → run
-  there was no model call yet                 → run
-  memory.blocked_call == facts.last_call      → run
-  memory.blocked_call = facts.last_call       # cannot save → run
-  wait</code></pre>
-  <p><code>analyse</code> goes through the session once, from the first entry to the last, and keeps only the latest of each fact:</p>
-  <ul>
-    <li><strong>Context size.</strong> The tokens of the latest model call and its answer, plus the text that came after it. That text is counted as one token for every three characters. This is rather too high, so the gate lets go early and not late.</li>
-    <li><strong>The latest check.</strong> Each result is paired with its command. A result that says nothing certain changes nothing.</li>
-    <li><strong>The hold.</strong> It counts only when the output of <code>frugly hold</code> is in the session. Writing the words is not enough.</li>
-  </ul>
-  <p>Work of subagents is skipped, because it has a context of its own.</p>
-
-  <h3 id="idle-steps">Idle rule</h3>
-  <pre><code>idle(event):
-  the rule is off, or the message starts with /  → pass
-  the message is from an automation              → pass
-  the session was compacted after the last call  → pass
-  nobody is there to see it (codex exec)         → pass
-  context below 150k                             → pass
-  the pause is within the cache lifetime         → pass
-  a message was held in the last 15 minutes      → pass
-  remember the time                              # cannot save → pass
-  hold the message</code></pre>
-  <p>The cache lifetime comes from the setting, else from the session, else it is one hour. A Codex session does not record it, so there it is 30 minutes.</p>
-
-  <h2 id="settings">Settings</h2>
-  <p>A project has one file, <code>.frugly.json</code>. It holds only what differs from the defaults. These are the defaults for the hooks, taken from the code:</p>
+    </div>
+  </details>
+  <details id="settings">
+    <summary><b>Settings</b><span>The defaults, and what happens to a mistake</span></summary>
+    <div class="inside">
+<p>A project has one file, <code>.frugly.json</code>. It holds only what differs from the defaults. These are the defaults for the hooks, taken from the code:</p>
   <!-- DEFAULTS -->
   <p>The check is strict on purpose. An unknown key, a wrong type, a negative number or a pattern that does not compile is an error with the name of the key. In a command you see the message. In a hook the defaults are used, because a typing mistake must not stop a session.</p>
-
-  <h2 id="performance">Speed</h2>
-  <ul>
+    </div>
+  </details>
+  <details id="failure">
+    <summary><b>When something breaks</b><span>Six ways to fail, and what your session sees</span></summary>
+    <div class="inside">
+  <p>Each one ends in the behaviour you would have without frugly, or close to it:</p>
+  <table>
+    <thead><tr><th>What goes wrong</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>frugly was removed, but the hook is still there</td><td>The hook ends quietly</td></tr>
+      <tr><td><code>.frugly.json</code> has a mistake</td><td>The hooks use the defaults. <code>frugly doctor</code> shows the mistake</td></tr>
+      <tr><td>The transcript cannot be read</td><td>Compaction runs</td></tr>
+      <tr><td>The disk is full</td><td>Compaction runs, and logs stay whole</td></tr>
+      <tr><td>Codex changes its format</td><td>Unknown entries are skipped, and the hook stays quiet</td></tr>
+      <tr><td>Any other error</td><td>The hook ends with status 1, which does not block. Status 2 would</td></tr>
+    </tbody>
+  </table>
+    </div>
+  </details>
+  <details id="performance">
+    <summary><b>Speed</b><span>What each hook costs, and what to improve first</span></summary>
+    <div class="inside">
+<ul>
     <li><strong>Trim</strong> runs after every shell command, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
     <li><strong>Gate and idle rule</strong> read the whole session file, so their time grows with it. The gate took 0.07 seconds on a session of 0.5 MB, and 1.4 seconds on the largest one at hand, with 94 MB. Compaction itself is rare, so this is acceptable. The idle rule reads the same file at every message, and is the first place to improve.</li>
     <li><strong>Patterns</strong> have a limit on each repetition. Without it, a very long command could keep a pattern busy for seconds. Two tests guard this.</li>
   </ul>
-
-  <h2 id="edge-cases">Edge cases, and the test for each</h2>
-  <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
+    </div>
+  </details>
+  <details id="edge-cases">
+    <summary><b>Edge cases and their tests</b><span>Twelve risky cases, and the test for each</span></summary>
+    <div class="inside">
+<p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
     <thead><tr><th>Case</th><th>Behaviour</th><th>Test</th></tr></thead>
     <tbody>
@@ -414,9 +493,22 @@
       <tr><td>The plugin moved to another folder</td><td>Blocks nothing</td><td><code data-test>test_a_plugin_that_moved_blocks_nothing</code></td></tr>
     </tbody>
   </table>
-
-  <h2 id="code">Read the code</h2>
-  <p>The whole tool is about 3,000 lines of Python. These files hold the parts described here:</p>
+    </div>
+  </details>
+  <details id="limits">
+    <summary><b>Known limits</b><span>What is not covered or not tested</span></summary>
+    <div class="inside">
+<ul>
+    <li>A test tool with an unusual format, behind a pipe, can leave the gate without a new result. Its pattern can be added in the settings.</li>
+    <li>The Codex hooks were tested with a stand-in for the model, not in a paid session.</li>
+    <li>Windows is not tested.</li>
+  </ul>
+    </div>
+  </details>
+  <details id="code">
+    <summary><b>Read the code</b><span>The files on GitHub</span></summary>
+    <div class="inside">
+<p>The whole tool is about 3,000 lines of Python. These files hold the parts described here:</p>
   <table>
     <thead><tr><th>File</th><th>What is in it</th></tr></thead>
     <tbody>
@@ -428,6 +520,8 @@
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/codex.py"><code>codex.py</code></a></td><td>The adapter for Codex</td></tr>
     </tbody>
   </table>
+    </div>
+  </details>
   </section>
 
   <footer class="author">
@@ -435,7 +529,7 @@
     <div class="btn-row"><a class="btn btn-secondary" rel="author" href="https://www.tonmoytalukder.com/">tonmoytalukder.com</a><a class="btn btn-secondary" href="https://github.com/TonmoyTalukder"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>@TonmoyTalukder</a></div>
   </footer>
 </article>
-<!-- TOC -->
+</div>
 </main>
 <!-- FOOTER -->
 <script src="site.js" defer></script>

@@ -18,29 +18,9 @@
         t.setAttribute("aria-selected", on);
         t.tabIndex = on ? 0 : -1;
         document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-        for (const el of document.querySelectorAll(`[data-for="${t.getAttribute("aria-controls")}"]`)) el.hidden = !on;
       }
       if (focus) tab.focus();
     };
-    // The architecture page: a link to any section opens the tab that holds it.
-    if ("sections" in group.dataset) {
-      const fromHash = () => {
-        const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        const tab = target && tabs.find((t) => document.getElementById(t.getAttribute("aria-controls")).contains(target));
-        if (!tab) return;
-        select(tab, false);
-        target.scrollIntoView({ behavior: "instant" });
-      };
-      group.addEventListener("click", (e) => {
-        const tab = e.target.closest('[role="tab"]');
-        if (!tab) return;
-        const panel = document.getElementById(tab.getAttribute("aria-controls"));
-        history.replaceState(null, "", "#" + panel.id);
-        if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ behavior: "instant" });
-      });
-      addEventListener("hashchange", fromHash);
-      fromHash();
-    }
     // The skills page: each skill has its own address, so it can be linked and found by the search.
     if ("skills" in group.dataset) {
       const fromHash = () => {
@@ -84,7 +64,7 @@
   };
   // every code block in the docs, also those inside lists and tables, gets the frame and copy button
   for (const pre of document.querySelectorAll(".doc pre")) {
-    if (pre.closest(".cmd")) continue;
+    if (pre.closest(".cmd, .window")) continue;
     const wrap = document.createElement("div");
     wrap.className = "cmd";
     pre.replaceWith(wrap);
@@ -238,6 +218,59 @@
     form.addEventListener("input", update);
     form.addEventListener("submit", (e) => e.preventDefault());
     update();
+  }
+
+  // The architecture page: a link to a folded topic opens it, and the menu folds on a small screen.
+  const rail = document.querySelector(".rail details");
+  if (rail) {
+    const narrow = matchMedia("(max-width: 1000px)");
+    const fold = () => { rail.open = !narrow.matches; };
+    fold();
+    narrow.addEventListener("change", fold);
+    rail.addEventListener("click", (e) => { if (narrow.matches && e.target.closest("a")) rail.open = false; });
+    const topics = [...document.querySelectorAll(".low > details")], all = document.querySelector("[data-open-all]");
+    const reveal = () => {
+      const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const topic = target && target.closest(".low > details");
+      if (!topic) return;
+      topic.open = true;
+      target.scrollIntoView({ behavior: "instant" });
+    };
+    addEventListener("hashchange", reveal);
+    // a second click on the same link does not change the address
+    document.addEventListener("click", (e) => { if (e.target.closest(`a[href="${location.hash || "#-"}"]`)) reveal(); });
+    addEventListener("beforeprint", () => topics.forEach((t) => { t.open = true; }));
+    all.hidden = false;
+    all.addEventListener("click", () => {
+      const open = topics.some((t) => !t.open);
+      topics.forEach((t) => { t.open = open; });
+    });
+    topics.forEach((t) => t.addEventListener("toggle", () => { all.textContent = topics.every((x) => x.open) ? "Close all" : "Open all"; }));
+    reveal();
+
+    // the menu marks the last chapter or topic whose start is above the reading line
+    const stops = [...rail.querySelectorAll("a")].map((a) => [a, document.getElementById(a.hash.slice(1))]);
+    const here = rail.querySelector("[data-here]");
+    let current = null, waiting = false;
+    const mark = () => {
+      waiting = false;
+      const line = Math.min(220, innerHeight / 3);
+      const now = stops.filter(([, el]) => el.getBoundingClientRect().top <= line).pop()?.[0] || null;
+      if (now === current) return;
+      if (current) { current.classList.remove("active"); current.removeAttribute("aria-current"); }
+      if (now) { now.classList.add("active"); now.setAttribute("aria-current", "true"); }
+      here.textContent = now ? now.textContent : "";
+      if (now && !narrow.matches) { // on a low screen the menu scrolls by itself
+        const at = now.getBoundingClientRect(), box = rail.getBoundingClientRect();
+        if (at.top < box.top || at.bottom > box.bottom) rail.scrollTop += at.top - box.top - box.height / 2;
+      }
+      current = now;
+    };
+    const soon = () => { if (!waiting) { waiting = true; requestAnimationFrame(mark); } };
+    addEventListener("scroll", soon, { passive: true });
+    addEventListener("resize", soon);
+    document.addEventListener("toggle", soon, true);
+    mark();
   }
 
   // Docs: mark the section in view in the table of contents.
