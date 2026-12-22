@@ -123,6 +123,9 @@
 
   // The hero: the real output of a test run, then the one line that the agent gets. It folds once
   // after the page opened. Without JavaScript or with reduced motion it shows the result only.
+  let fold = () => {};
+  const typed = document.querySelector("[data-type]");
+  const typing = typed && root.classList.contains("typing");
   const trim = document.querySelector("[data-trim]");
   if (trim) {
     const buttons = [...document.querySelectorAll("[data-side]")];
@@ -130,17 +133,53 @@
       trim.classList.toggle("trimmed", side === "trimmed");
       for (const b of buttons) b.setAttribute("aria-pressed", b.dataset.side === side);
     };
-    let timer;
+    let chosen = false;
     for (const b of buttons) b.addEventListener("click", () => {
-      clearTimeout(timer);
+      chosen = true;
       trim.classList.add("moving");
       show(b.dataset.side);
     });
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show("raw");
-      timer = setTimeout(() => { trim.classList.add("moving"); show("trimmed"); }, 1500);
+      fold = () => { if (!chosen) { trim.classList.add("moving"); show("trimmed"); } };
+      if (!typing) setTimeout(fold, 1500);
     }
   }
+
+  // The headline types "... sessions huge", selects the last word and writes "small" over it. The
+  // output next to it folds at the same moment. The whole text keeps its place from the start, so
+  // no line moves; a screen reader gets the finished sentence.
+  if (typing) (async () => {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const word = typed.querySelector(".word"), live = word.querySelector(".live");
+    const text = typed.firstChild.data;
+    const done = document.createElement("span"), caret = document.createElement("i"), rest = document.createElement("span");
+    caret.className = "caret";
+    rest.className = "ghost";
+    rest.textContent = text;
+    typed.firstChild.replaceWith(done, caret, rest);
+    word.classList.remove("on");
+    live.textContent = "";
+    root.classList.remove("typing");
+    const write = async (value, ms) => {
+      const letters = document.createTextNode("");
+      live.replaceChildren(letters, caret);
+      for (const letter of value) { letters.data += letter; await wait(ms); }
+    };
+    await wait(250);
+    for (let i = 1; i <= text.length; i++) {
+      done.textContent = text.slice(0, i);
+      rest.textContent = text.slice(i);
+      await wait(text[i - 1] === " " ? 70 : 34);
+    }
+    await write("huge", 75);
+    await wait(520);
+    word.classList.add("on");
+    await wait(420);
+    fold();
+    await write("small", 85);
+    caret.classList.add("blink");
+  })();
 
   // The architecture article: the five questions of the gate, as in src/frugly/gate.py.
   for (const sim of document.querySelectorAll("[data-sim]")) {
