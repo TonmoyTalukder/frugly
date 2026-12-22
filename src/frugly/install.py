@@ -1,0 +1,475 @@
+"""Install into a repository, remove it again, and check the result.
+
+Every change is a merge: a key the user set stays as it is, a file that cannot be parsed stops
+the command before anything is written, and removal takes out only what this tool put in.
+"""
+from __future__ import annotations
+
+import copy
+import fnmatch
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from . import companions
+from . import config as cfg
+from . import skills as starter
+from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
+from .generate import SourceError, generate, is_generated
+from .presets import MARKERS
+from .rules import add_block, has_block, remove_block
+
+SETTINGS = ".claude/settings.json"
+CODEX_HOOKS_FILE = ".codex/hooks.json"
+LOCAL_SETTINGS = ".claude/settings.local.json"
+PLATFORMS = {"claude": "CLAUDE.md", "agents": "AGENTS.md", "gemini": "GEMINI.md"}
+
+# (event, matcher, subcommand, timeout, status message)
+HOOKS = (
+    ("PostToolUse", "Bash", "trim", 15, "Trimming routine output"),
+    ("PreCompact", "auto", "gate", 15, "Checking whether compaction should wait"),
+    ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
+    ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
+)
+# Codex: no gate, because Codex ends the whole turn when a hook stops a compaction; the recap names the
+# failing check instead. No trim, because a hook there can only reject an output, not shorten it.
+CODEX_HOOKS = (
+    ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
+    ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
+)
+OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap)\b")
+
+# In a committed settings file: a teammate without frugly gets no error.
+SETTINGS_COMMAND = "command -v frugly >/dev/null 2>&1 || exit 0; frugly hook {name}"
+# With a copy in the repository. Nothing to install, and an old branch without it gets no error.
+LAUNCHER_COMMAND = ('r="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}}"; '
+                    '[ -f "$r/LAUNCHER" ] || exit 0; python3 "$r/LAUNCHER" hook {name}')
+# `python3 <a missing file>` has status 2, which would block every prompt when the plugin was moved.
+PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
+                  'python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
+CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
+IGNORED_FOLDERS = {"node_modules", "vendor", "third_party", "testdata", "dist", "build", "target", "venv"}
+
+
+def hook_groups(command: str, hooks: tuple = HOOKS) -> dict[str, list[dict]]:
+    """The hooks object, with `command` as the way to start frugly."""
+    groups: dict[str, list[dict]] = {}
+    for event, matcher, name, timeout, message in hooks:
+        group: dict = {"matcher": matcher} if matcher else {}
+        group["hooks"] = [{"type": "command", "command": command.format(name=name),
+                           "timeout": timeout, "statusMessage": message}]
+        groups.setdefault(event, []).append(group)
+    return groups
+
+
+def strip_hooks(settings: dict) -> dict:
+    """The settings without this tool's hooks. Other hooks in the same group stay."""
+    settings = copy.deepcopy(settings)
+    hooks = settings.get("hooks")
+    if not isinstance(hooks, dict):
+        return settings
+    removed = False
+    for event in list(hooks):
+        if not isinstance(hooks[event], list):
+            continue
+        kept, touched = [], False
+        for group in hooks[event]:
+            inner = group.get("hooks") if isinstance(group, dict) else None
+            if isinstance(inner, list):
+                rest = [h for h in inner if not (
+                    isinstance(h, dict) and OWN_HOOK.search(str(h.get("command", ""))))]
+                if len(rest) != len(inner):
+                    touched = removed = True
+                    if not rest:
+                        continue
+                    group = dict(group, hooks=rest)
+            kept.append(group)
+        if touched and not kept:
+            del hooks[event]
+        else:
+            hooks[event] = kept
+    if removed and not hooks:
+        del settings["hooks"]
+    return settings
+
+
+def settings_command(launcher: str, codex: bool = False) -> str:
+    command = LAUNCHER_COMMAND.replace("LAUNCHER", launcher) if launcher else SETTINGS_COMMAND
+    return f"sh -c '{command}'" if codex else command  # Codex uses the user's own shell, which can be fish
+
+
+def own_hooks(settings: dict) -> dict[str, list[tuple]]:
+    """This tool's hooks in the settings: name -> (event, matcher, command) for each copy of it."""
+    found: dict[str, list[tuple]] = {}
+    hooks = settings.get("hooks")
+    for event, groups in (hooks if isinstance(hooks, dict) else {}).items():
+        for group in groups if isinstance(groups, list) else ():
+            for hook in (group.get("hooks") or ()) if isinstance(group, dict) else ():
+                command = str(hook.get("command", "")) if isinstance(hook, dict) else ""
+                match = OWN_HOOK.search(command)
+                if match:
+                    found.setdefault(match.group().split()[-1], []).append(
+                        (event, group.get("matcher") or None, command))
+    return found
+
+
+def add_hooks(settings: dict, launcher: str = "", codex: bool = False) -> dict:
+    where = CODEX_HOOKS_FILE if codex else SETTINGS
+    settings = strip_hooks(settings)
+    hooks = settings.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise FileError(f"'hooks' in {where} must be an object. Nothing was changed.")
+    for event, groups in _wanted(launcher, codex).items():
+        if not isinstance(hooks.setdefault(event, []), list):
+            raise FileError(f"'hooks.{event}' in {where} must be a list. Nothing was changed.")
+        hooks[event].extend(groups)
+    return settings
+
+
+def _wanted(launcher: str, codex: bool = False) -> dict[str, list[dict]]:
+    return hook_groups(settings_command(launcher, codex), CODEX_HOOKS if codex else HOOKS)
+
+
+def codex_plugin_enabled() -> bool:
+    """Whether the user's Codex has the frugly plugin on."""
+    path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    table = re.search(r"^\[plugins\.[\"']?frugly@[^\]]*\]\n((?:(?!\[).*\n?)*)", text, re.M)
+    return bool(table) and not re.search(r"^\s*enabled\s*=\s*false\b", table.group(1), re.M)
+
+
+def plugin_enabled(settings: dict) -> bool:
+    plugins = settings.get("enabledPlugins")
+    return isinstance(plugins, dict) and any(
+        on and str(name).split("@")[0] == "frugly" for name, on in plugins.items())
+
+
+def _file_names(root: Path) -> set[str]:
+    """The names of the project's files in every folder, without installed packages."""
+    try:
+        run = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"],
+                             capture_output=True, encoding="utf-8", errors="replace", timeout=20, check=False)
+        if run.returncode == 0 and run.stdout:
+            paths = [Path(p) for p in run.stdout.split("\0") if p]
+            return {p.name for p in paths if not IGNORED_FOLDERS & set(p.parts[:-1])}
+    except (OSError, subprocess.SubprocessError):
+        pass
+    names: set[str] = set()
+    for folder, inside, files in os.walk(root):
+        inside[:] = [d for d in inside if d not in IGNORED_FOLDERS and not d.startswith(".")]
+        names.update(files)
+        if len(Path(folder).relative_to(root).parts) >= 5:
+            inside.clear()
+    return names
+
+
+def detect_presets(root: Path) -> list[str]:
+    names = _file_names(root)
+    return [preset for preset, marks in MARKERS.items() if any(fnmatch.filter(names, m) for m in marks)]
+
+
+def platforms_here(root: Path) -> list[str]:
+    """The platforms that an earlier `init` set up."""
+    found = []
+    for platform, doc in PLATFORMS.items():
+        path = root / doc
+        try:
+            ours = path.is_file() and has_block(path.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            ours = False
+        # The generator writes AGENTS.md always, so that file does not show that anyone uses Codex.
+        ours = ours or (platform == "claude" and is_generated(path))
+        rel = {"claude": SETTINGS, "agents": CODEX_HOOKS_FILE}.get(platform)
+        try:
+            ours = ours or bool(rel and own_hooks(read_json_object(root / rel)))
+        except FileError:
+            pass
+        if ours:
+            found.append(platform)
+    return found
+
+
+def _dump(data: dict) -> str:
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+STARTER = {
+    "rules/00-project.md": "## Project rules\n\nWrite the rules that apply to every task here.\n",
+    "skills/example.md": (
+        '---\nname: example\ndescription: "Use when: say in one line which task needs this skill."\n'
+        "---\n# Example\n\nReplace this with steps that only some tasks need.\n"),
+}
+
+
+def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: bool = False,
+         subagent_model: str | None = None, dry_run: bool = False,
+         skills: list[str] | None = None) -> list[str]:
+    """Set up the repository. `hooks` None keeps the choice that `.frugly.json` holds."""
+    # Read and compute everything first, so an error leaves the repository as it was.
+    path = root / cfg.FILENAME
+    notes: list[str] = []
+    user = read_json_object(path)
+    before = copy.deepcopy(user) if path.is_file() else None
+    if before is None:
+        found = detect_presets(root)
+        user = {"presets": found or list(cfg.DEFAULTS["presets"])}
+        notes.append(f"Toolchains found: {', '.join(found)}." if found else
+                     "No known toolchain found, so every preset is on.")
+    config = cfg.build(root, user)
+    source = root / config["generate"]["source"]
+    if hooks is not None and hooks != config["hooks"]:
+        user["hooks"] = hooks
+    if "gemini" in platforms and (rules or source.exists()) and not config["generate"]["gemini"]:
+        user.setdefault("generate", {})["gemini"] = True
+    config = cfg.build(root, user)
+    writes: list[tuple[Path, str | None]] = [(path, _dump(user))] if user != before else []
+
+    if "claude" in platforms:
+        path = root / SETTINGS
+        old = read_json_object(path)
+        new = _claude_hooks(root, old, config, notes)
+        want = config["compact"]["window"]
+        if new.setdefault("autoCompactWindow", want) != want:
+            notes.append(f"Kept your autoCompactWindow of {new['autoCompactWindow']} "
+                         f"(compact.window is {want}).")
+        if subagent_model:
+            env = new.setdefault("env", {})
+            if not isinstance(env, dict):
+                raise FileError(f"'env' in {SETTINGS} must be an object. Nothing was changed.")
+            if env.setdefault("CLAUDE_CODE_SUBAGENT_MODEL", subagent_model) != subagent_model:
+                notes.append("Kept your CLAUDE_CODE_SUBAGENT_MODEL.")
+        if new != old:
+            writes.append((path, _dump(new)))
+    if "agents" in platforms:
+        path = root / CODEX_HOOKS_FILE
+        old = read_json_object(path)
+        if config["hooks"] and not codex_plugin_enabled():
+            new = add_hooks(old, config["launcher"], codex=True)
+        else:
+            new = strip_hooks(old)
+        if new != old:
+            writes.append((path, _dump(new) if new else None))
+            if new:
+                notes.append("Codex runs a new or changed hook only after you trust it: open Codex here "
+                             "and enter /hooks.")
+
+    planned: list[Path] = []
+    if skills:
+        found, more = starter.plan(config, platforms, skills, rules or source.exists())
+        writes += found
+        notes += more
+        planned = [path for path, _ in found]
+    if rules and not source.exists():
+        writes += [(source / rel, text) for rel, text in STARTER.items()
+                   if not (skills and rel.startswith("skills/"))]
+        notes.append(f"Edit {config['generate']['source']}/, then run: {config.launcher} generate")
+    elif source.exists():
+        notes.append(f"{config['generate']['source']}/ holds the rules. Run: {config.launcher} generate")
+    else:
+        for platform in platforms:
+            path = root / PLATFORMS[platform]
+            text = read_text(path) if path.exists() else ""
+            if not is_generated(path):
+                block = starter.rules_for(config, path.name, planned)
+                writes.append((path, add_block(text, block, str(path))))
+
+    return (describe(apply(writes, dry_run)) or ["nothing to change"]) + notes
+
+
+def _claude_hooks(root: Path, old: dict, config: cfg.Config, notes: list[str]) -> dict:
+    """The settings with the hooks, or without them when something else supplies them."""
+    if not config["hooks"]:
+        return strip_hooks(old)
+    if plugin_enabled(old):
+        notes.append("The frugly plugin is enabled here, so settings hold no hooks.")
+        return strip_hooks(old)
+    if "frugly" in companions.active(root):  # for this user only
+        if not own_hooks(old):
+            notes.append("The frugly plugin is on for you, so the hooks were not added. For people "
+                         f"without the plugin, run: {PLUGIN_OFF}, then init again.")
+            return copy.deepcopy(old)
+        notes.append("The hooks run twice for you, because your frugly plugin is on too. "
+                     f"Run: {PLUGIN_OFF}")
+    return add_hooks(old, config["launcher"])
+
+
+PLUGIN_OFF = "claude plugin disable frugly --scope local"
+
+
+def uninstall(root: Path, dry_run: bool = False) -> list[str]:
+    """Remove the hooks and the rules block. The user's own text and settings stay."""
+    writes: list[tuple[Path, str | None]] = []
+    for rel in (SETTINGS, CODEX_HOOKS_FILE):
+        old = read_json_object(root / rel)
+        new = strip_hooks(old)
+        if new != old:
+            # An empty Codex file held only our hooks. Claude's settings are the user's in any case.
+            writes.append((root / rel, _dump(new) if new or rel == SETTINGS else None))
+    settings = strip_hooks(read_json_object(root / SETTINGS))
+    for name in PLATFORMS.values():
+        doc = root / name
+        if doc.exists() and not is_generated(doc):
+            text = read_text(doc)
+            rest = remove_block(text, str(doc))
+            if rest != text:
+                # Only the block was in it, so this tool created the file. A link is the user's: it stays,
+                # and so does the file it leads to.
+                linked = doc.is_symlink() or len(starter.same_file(root, name)) > 1
+                writes.append((doc, rest if rest.strip("\ufeff \n") or linked else None))
+    skills = starter.untouched(root)
+    writes += [(skill, None) for skill in skills]
+    done = describe(apply(writes, dry_run))
+    if not dry_run:
+        for path in (*skills, root / CODEX_HOOKS_FILE):
+            remove_empty(path.parent, root)
+    left = [cfg.FILENAME] if (root / cfg.FILENAME).exists() else []
+    if "autoCompactWindow" in settings:
+        left.append(f"autoCompactWindow in {SETTINGS}")
+    left += [f"{tree}/{name}" for tree in starter.TREES.values()
+             for name in (*starter.STARTERS, *starter.OPTIONAL)
+             if (root / tree / name / "SKILL.md").is_file() and root / tree / name / "SKILL.md" not in skills
+             and not is_generated(root / tree / name / "SKILL.md")]
+    changed = (cfg.FILENAME, SETTINGS, CODEX_HOOKS_FILE, *PLATFORMS.values())
+    left += [path.relative_to(root).as_posix() for rel in changed
+             for path in sorted((root / rel).parent.glob(f"{Path(rel).name}*.bak"))]
+    note = [f"Left in place; remove by hand if you do not want it: {', '.join(left)}"] if left else []
+    return (done or ["nothing to remove"]) + note
+
+
+def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
+    """Check the setup. Exit status 1 when something is wrong; for a warning only with `strict`."""
+    lines: list[str] = []
+
+    def report(level: str, text: str) -> None:
+        lines.append(f"{level}: {text}")
+
+    def settings_of(rel: str, level: str = "error") -> dict:
+        try:
+            return read_json_object(root / rel)
+        except FileError as exc:
+            report(level, str(exc))
+            return {}
+
+    try:
+        config = cfg.load(root)
+        report("ok", f"configuration, presets {', '.join(config['presets']) or 'none'}")
+    except cfg.ConfigError as exc:
+        report("error", f"{cfg.FILENAME}: {exc}. The hooks use the defaults until you fix it.")
+        config = cfg.build(root, {})
+    missing = [name for name in detect_presets(root) if name not in config["presets"]]
+    if missing:
+        report("note", f"the repository also has {', '.join(missing)}. Add it to presets in {cfg.FILENAME}, "
+                       f"unless you left it out on purpose")
+    if config["launcher"] and not (root / config["launcher"]).is_file():
+        report("error", f"launcher {config['launcher']} does not exist, so no hook runs")
+
+    platforms = platforms_here(root)
+    settings = settings_of(SETTINGS)
+    if "claude" in platforms or not platforms or "frugly" in companions.active(root):
+        _check_claude(root, config, settings, settings_of(LOCAL_SETTINGS, "warning"), report)
+    if "agents" in platforms:
+        _check_codex(config, settings_of(CODEX_HOOKS_FILE), report)
+
+    written: set[str] = set()
+    if (root / config["generate"]["source"]).is_dir():
+        written = {"CLAUDE.md", "AGENTS.md", *(["GEMINI.md"] if config["generate"]["gemini"] else [])}
+        try:
+            messages, status = generate(config, check=True)
+            for message in messages:
+                report("error" if status else "ok", message)
+        except (SourceError, FileError) as exc:
+            report("error", str(exc))
+    blocks = 0
+    for name in PLATFORMS.values():
+        if name in written or not (root / name).is_file():
+            continue
+        try:
+            text = read_text(root / name)
+            if not has_block(text):
+                continue
+            blocks += 1
+            if add_block(text, starter.rules_for(config, name), name) == text:
+                report("ok", f"rules block in {name}")
+            else:
+                report("warning", f"the rules block in {name} is changed or from another version. "
+                                  f"Run: {config.launcher} init")
+        except FileError as exc:
+            report("error", str(exc))
+    if not blocks and not written:
+        report("warning", "no rules block in CLAUDE.md, AGENTS.md or GEMINI.md")
+    for level, text in starter.check(config):
+        report(level, text)
+    return lines, int(any(line.startswith(("error:", "warning:") if strict else "error:") for line in lines))
+
+
+def _compare(present: dict[str, list[tuple]], config: cfg.Config, codex: bool) -> tuple[list[str], list[str]]:
+    """(hooks that are there more than once, hooks that are missing or differ)"""
+    wanted = own_hooks({"hooks": _wanted(config["launcher"], codex)})
+    return (sorted(name for name, found in present.items() if len(found) > 1),
+            sorted(name for name in wanted if present.get(name, [None])[0] != wanted[name][0]))
+
+
+def _check_claude(root: Path, config: cfg.Config, settings: dict, local: dict, report) -> None:
+    present, run = own_hooks(settings), f"Run: {config.launcher} init"
+    active = "frugly" in companions.active(root)
+    twice, changed = _compare(present, config, codex=False)
+    if present and plugin_enabled(settings):
+        report("error", f"the hooks run twice: the plugin is enabled and the settings hold them too. {run}")
+    elif present and active:
+        report("error", "the hooks run twice for you: your frugly plugin is on and the project settings "
+                        f"hold them too. Run: {PLUGIN_OFF}")
+    elif active:
+        report("ok", "the plugin supplies the hooks")
+    elif not config["hooks"]:
+        if present:
+            report("warning", f"'hooks' is false in {cfg.FILENAME}, but {SETTINGS} holds them. {run}")
+        else:
+            report("ok", f"the hooks are off in {cfg.FILENAME}")
+    elif twice:
+        report("error", f"these hooks are in {SETTINGS} more than once: {', '.join(twice)}. {run}")
+    elif present and len(present) < len(HOOKS):
+        report("error", f"some hooks are missing from {SETTINGS}. {run}")
+    elif not present:
+        report("warning", f"no hooks in the project settings. {run}. When the plugin supplies them for each "
+                          f"user, or nobody wants them, run it with --no-hooks")
+    elif changed:
+        report("warning", f"hooks changed or from another version: {', '.join(changed)}. {run}")
+    else:
+        report("ok", "all hooks are in the project settings")
+
+    window, want = settings.get("autoCompactWindow"), config["compact"]["window"]
+    if window == want:
+        report("ok", f"autoCompactWindow is {window}")
+    else:
+        report("warning", f"autoCompactWindow is {window or 'not set'} in {SETTINGS}; "
+                          f"compact.window is {want}")
+    # `local` is a personal file, not committed, that wins over the project settings.
+    if local.get("autoCompactWindow", want) != want:
+        report("warning", f"{LOCAL_SETTINGS} overrides autoCompactWindow: {local['autoCompactWindow']}")
+    if settings.get("disableAllHooks") or local.get("disableAllHooks"):
+        report("warning", "disableAllHooks is set, so no hook runs")
+    if own_hooks(local) and (present or active):
+        report("error", f"the hooks run twice: {LOCAL_SETTINGS} holds them too")
+
+
+def _check_codex(config: cfg.Config, settings: dict, report) -> None:
+    present, run = own_hooks(settings), f"Run: {config.launcher} init"
+    twice, changed = _compare(present, config, codex=True)
+    if present and codex_plugin_enabled():
+        report("error", f"the Codex hooks run twice: your plugin is on and {CODEX_HOOKS_FILE} holds them "
+                        f"too. {run}")
+    elif not present:
+        if config["hooks"] and not codex_plugin_enabled():
+            report("note", f"no hooks for Codex. {run}")
+    elif twice:
+        report("error", f"these hooks are in {CODEX_HOOKS_FILE} more than once: {', '.join(twice)}. {run}")
+    elif changed:
+        report("warning", f"Codex hooks changed or from another version: {', '.join(changed)}. {run}")
+    else:
+        report("ok", f"Codex hooks are in {CODEX_HOOKS_FILE}; Codex runs them after you trust them "
+                     f"with /hooks")

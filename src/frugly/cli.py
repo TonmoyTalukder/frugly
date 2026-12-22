@@ -1,0 +1,187 @@
+"""The frugly command."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from . import __version__, gate, trim
+from . import config as cfg
+
+# A hook starts on every command, so `_hook` runs before the imports the other commands need.
+HOOK_NAMES = ("trim", "gate", "idle", "recap")
+
+
+def _hook(name: str) -> int:
+    """Run one hook. An unexpected error must not stop the user's session: status 1 is a
+    non-blocking error for Claude Code, and 2 would block."""
+    try:
+        event = json.load(sys.stdin)
+        if not isinstance(event, dict):
+            return 0
+        config = cfg.load_for_hook(event.get("cwd"))
+        result = None
+        if name == "trim":
+            gate.remember_window(event)
+            result = trim.hook(event, config)
+        elif name == "gate":
+            reason = gate.gate(event, config)
+            if reason:
+                print(reason, file=sys.stderr)
+                return 2
+            if event.get("trigger") == "auto":
+                print(gate.SUMMARY_INSTRUCTIONS)  # becomes instructions for the summary
+        elif name == "idle":
+            result = gate.idle(event, config)
+        elif name == "recap":
+            from .recap import recap
+            result = recap(config, event)
+        if result:
+            json.dump(result, sys.stdout)
+        return 0
+    except Exception as exc:
+        print(f"frugly hook {name}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+
+
+def _parser():
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="frugly", description="Keep coding-agent sessions small.")
+    ap.add_argument("--version", action="version", version=f"frugly {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("init", help="set up this repository")
+    p.add_argument("--platform",
+                   help="comma-separated: claude, agents (AGENTS.md, Codex), gemini, or all; without it, "
+                        "those that are set up here, else claude")
+    p.add_argument("--hooks", action=argparse.BooleanOptionalAction, default=None,
+                   help="put the hooks in the project settings, or keep them out; the choice is remembered")
+    p.add_argument("--rules", action="store_true", help="create a source folder for generated rules")
+    p.add_argument("--skills", nargs="?", const="", metavar="NAMES",
+                   help="add starter skills; NAMES is a comma-separated list or 'all'")
+    p.add_argument("--subagent-model", metavar="MODEL", help="set CLAUDE_CODE_SUBAGENT_MODEL")
+    p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
+
+    p = sub.add_parser("uninstall", help="remove the hooks and the rules block")
+    p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
+
+    p = sub.add_parser("doctor", help="check the setup")
+    p.add_argument("--strict", action="store_true", help="fail on a warning too (for CI)")
+
+    p = sub.add_parser("generate", help="render rules, skills and agents")
+    p.add_argument("--check", action="store_true", help="report drift, write nothing")
+    p.add_argument("--force", action="store_true", help="replace files frugly did not generate")
+
+    sub.add_parser("suggest", help="list optional skills, and skills by others, with when each one fits")
+
+    p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
+    p.add_argument("step", nargs="*")
+    sub.add_parser("release", help="end the hold")
+
+    p = sub.add_parser("measure", help="token use from local Claude Code transcripts")
+    p.add_argument("--split", metavar="YYYY-MM-DD", help="compare before and after this date")
+    p.add_argument("--project", type=Path, action="append", help="a project folder; repeatable")
+    p.add_argument("--all-projects", action="store_true")
+    p.add_argument("--json", action="store_true")
+
+    p = sub.add_parser("hook", help="run by Claude Code")
+    p.add_argument("name", choices=HOOK_NAMES)
+    return ap
+
+
+def _measure(args) -> int:
+    from datetime import datetime
+
+    from . import measure
+
+    base = measure.transcripts_dir()
+    if args.all_projects:
+        folders = [base]
+    else:
+        roots = args.project or [cfg.find_root()]
+        folders = [base / measure.project_folder(r.resolve()) for r in roots]
+    split = None
+    if args.split:
+        try:
+            split = datetime.strptime(args.split, "%Y-%m-%d").astimezone().timestamp()
+        except ValueError:
+            print(f"--split must be YYYY-MM-DD, got {args.split!r}", file=sys.stderr)
+            return 2
+    records = list(measure.calls([f for f in folders if f.is_dir()]).values())
+    if not records:
+        print("no transcripts found for this project", file=sys.stderr)
+        return 1
+    result = measure.report(records, split)
+    print(json.dumps(result, indent=2) if args.json else measure.table(result))
+    if split is not None:
+        print("Different work before and after changes these numbers too.", file=sys.stderr)
+    return 0
+
+
+def _init(args, root: Path) -> list[str]:
+    from . import install, skills
+    from .files import FileError
+
+    if args.platform is None:
+        names = install.platforms_here(root) or ["claude"]
+    else:
+        names = [n.strip() for n in args.platform.split(",") if n.strip()]
+    if names == ["all"]:
+        names = list(install.PLATFORMS)
+    wrong = [n for n in names if n not in install.PLATFORMS]
+    if wrong or not names:
+        raise FileError(f"unknown platform {', '.join(wrong) or '(none)'}; choose from "
+                        f"{', '.join(install.PLATFORMS)} or all")
+    try:
+        chosen = None if args.skills is None else skills.choose(args.skills)
+    except ValueError as exc:
+        raise FileError(str(exc)) from exc
+    lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen)
+    if args.platform is None and "claude" not in names:
+        lines.append(f"Kept to what is set up here: {', '.join(names)}. Add another with --platform.")
+    return lines
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 2 and argv[0] == "hook" and argv[1] in HOOK_NAMES:
+        return _hook(argv[1])
+    if argv[:1] == ["hook"] and not {"-h", "--help"} & set(argv):
+        # Never status 2 from the parser: for a hook that means "block".
+        print(f"frugly hook: choose from {', '.join(HOOK_NAMES)}", file=sys.stderr)
+        return 1
+    args = _parser().parse_args(argv)
+    if args.cmd == "hold":
+        # The gate reads this line back from the transcript, so a hold applies to one session.
+        step = " ".join(args.step).replace("(", "[").replace(")", "]") or "almost done"
+        print(f"{gate.HOLD_SET} ({step}). Automatic compaction waits. "
+              f"Run `{cfg.load_for_hook().launcher} release` at the end.")
+        return 0
+    if args.cmd == "release":
+        print(f"{gate.HOLD_RELEASED}.")
+        return 0
+    if args.cmd == "measure":
+        return _measure(args)
+    from . import install
+    from .files import FileError
+    from .generate import SourceError, generate
+
+    root, status = cfg.find_root(), 0
+    try:
+        if args.cmd == "init":
+            lines = _init(args, root)
+        elif args.cmd == "uninstall":
+            lines = install.uninstall(root, args.dry_run)
+        elif args.cmd == "suggest":
+            from .skills import listing
+            lines = listing(cfg.load(root))
+        elif args.cmd == "doctor":
+            lines, status = install.doctor(root, args.strict)
+        else:
+            lines, status = generate(cfg.load(root), args.check, args.force)
+    except (cfg.ConfigError, FileError, SourceError, OSError, UnicodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print("\n".join(lines))
+    return status

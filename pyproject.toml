@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frugly"
+dynamic = ["version"]
+description = "Token-budget hooks and one-source agent rules for Claude Code, Codex and other coding assistants"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+authors = [{ name = "Tonmoy Talukder" }]
+keywords = ["claude-code", "codex", "ai-agents", "tokens", "hooks", "skills"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# PyPI refuses a package with this classifier. Remove it when RELEASING.md step 1 is done.
+classifiers = ["Private :: Do Not Upload"]
+
+[project.urls]
+Homepage = "https://github.com/TonmoyTalukder/frugly"
+Changelog = "https://github.com/TonmoyTalukder/frugly/blob/main/CHANGELOG.md"
+
+[project.scripts]
+frugly = "frugly.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "frugly.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+frugly = ["templates/*.md"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

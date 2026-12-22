@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Start frugly from a plugin or a clone, with nothing installed."""
+import sys
+from pathlib import Path
+
+if sys.version_info < (3, 10):
+    sys.exit("frugly needs Python 3.10 or later")
+
+sys.dont_write_bytecode = True  # no __pycache__ in a plugin or a repository
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from frugly.cli import main  # noqa: E402
+
+sys.exit(main())
