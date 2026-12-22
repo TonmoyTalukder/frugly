@@ -1,6 +1,4 @@
-![frugly logo](site/assets/logo.svg)
-
-# frugly
+# <img src="site/assets/logo.svg" alt="" width="56" height="56" align="center"> frugly
 
 Keeps coding-agent sessions small. Every model call sends the whole conversation again, so routine
 output and stale context are paid for many times. frugly removes them, and keeps your agent
