@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 import diagrams  # noqa: E402
+
 from frugly import __version__, shell, skills  # noqa: E402
 from frugly.config import DEFAULTS  # noqa: E402
 

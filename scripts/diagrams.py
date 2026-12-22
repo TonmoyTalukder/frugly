@@ -117,7 +117,7 @@ def sequence(name: str) -> str:
     who, steps = SEQUENCES[name]
     place, bottom = [92 + i * 185 for i in range(len(who))], 62 + len(steps) * 44
     out = [f'<path class="life" d="M{x} 40V{bottom}"/><rect class="who" x="{x - 78}" y="4" width="156" height="36" rx="9"/>'
-           f'<text class="t" x="{x}" y="27" text-anchor="middle">{title}</text>' for x, title in zip(place, who)]
+           f'<text class="t" x="{x}" y="27" text-anchor="middle">{title}</text>' for x, title in zip(place, who, strict=True)]
     items = []
     for i, (a, b, text) in enumerate(steps):
         y, text = 74 + i * 44, html.escape(text)
