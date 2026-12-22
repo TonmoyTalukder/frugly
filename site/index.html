@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frugly · keeps coding-agent sessions small</title>
+<meta name="description" content="frugly trims routine output, times compaction and keeps your agent rules in one place, for Claude Code and Codex. Open source, no dependencies, no network calls.">
+<meta name="theme-color" content="#0b1020">
+<link rel="canonical" href="https://tonmoytalukder.github.io/frugly/">
+<meta property="og:title" content="frugly · keeps coding-agent sessions small">
+<meta property="og:description" content="Trims routine output, times compaction and keeps your agent rules in one place, for Claude Code and Codex.">
+<meta property="og:image" content="https://tonmoytalukder.github.io/frugly/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
+<!-- THEME -->
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></g></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 22 12"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M1 6h19M15 1l5 5-5 5"/></symbol>
+</svg>
+<!-- HEADER -->
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-grid">
+    <div>
+      <h1 id="hero-title">Keep your coding agent's sessions small</h1>
+      <p class="lede">Every model call sends the whole conversation again. frugly hides routine output, picks a better moment to compact, and keeps your rules in one place. For Claude Code and Codex.</p>
+      <div class="install" data-tabs>
+        <div class="tabs" role="tablist" aria-label="Install frugly"><button role="tab" id="t-cc" aria-controls="p-cc" aria-selected="true">Claude Code</button><button role="tab" id="t-cx" aria-controls="p-cx" aria-selected="false" tabindex="-1">Codex</button><button role="tab" id="t-px" aria-controls="p-px" aria-selected="false" tabindex="-1">pipx</button><button role="tab" id="t-uv" aria-controls="p-uv" aria-selected="false" tabindex="-1">uv</button></div>
+      <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc"><div class="cmd"><pre><code>claude plugin marketplace add TonmoyTalukder/frugly
+claude plugin install frugly@frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>Needs Claude Code 2.1.275 or later. Start a new session, and the hooks run.</p></div>
+      <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden><div class="cmd"><pre><code>codex plugin marketplace add TonmoyTalukder/frugly
+codex plugin add frugly@frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>Then open Codex and enter <code>/hooks</code> to trust the hooks.</p></div>
+      <div class="panel" role="tabpanel" id="p-px" aria-labelledby="t-px" hidden><div class="cmd"><pre><code>pipx install git+https://github.com/TonmoyTalukder/frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>For every project. Then run <code>frugly init</code> in the project.</p></div>
+      <div class="panel" role="tabpanel" id="p-uv" aria-labelledby="t-uv" hidden><div class="cmd"><pre><code>uv tool install git+https://github.com/TonmoyTalukder/frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>For every project. Then run <code>frugly init</code> in the project.</p></div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="docs/integration.html">Set up a project <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="https://github.com/TonmoyTalukder/frugly"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>View on GitHub</a>
+      </div>
+    </div>
+    <figure class="shot">
+      <div class="window">
+        <div class="window-bar"><span>go test ./...</span>
+          <div class="sides" role="group" aria-label="Which output to show"><button type="button" data-side="raw" aria-pressed="false">What it printed</button><button type="button" data-side="trimmed" aria-pressed="true">What the agent gets</button></div>
+        </div>
+        <div class="trim trimmed" data-trim>
+<pre class="term" tabindex="0" aria-label="Output of go test, before or after trimming"><span class="u">&gt; run the tests, then add the refund email</span>
+
+<span class="b">Bash</span><span class="d">(go test ./...)</span>
+<span class="ln" style="--i:0">ok    shop/internal/account  0.006s</span><span class="ln" style="--i:1">ok    shop/internal/address  0.005s</span><span class="ln" style="--i:2">ok    shop/internal/audit  0.006s</span><span class="ln" style="--i:3">ok    shop/internal/billing  0.016s</span><span class="ln" style="--i:4">ok    shop/internal/cart  0.007s</span><span class="ln" style="--i:5">ok    shop/internal/catalog  0.006s</span><span class="ln" style="--i:6">ok    shop/internal/checkout  0.007s</span><span class="ln" style="--i:7">ok    shop/internal/coupon  0.014s</span><span class="ln" style="--i:8">ok    shop/internal/currency  0.014s</span><span class="ln" style="--i:9">ok    shop/internal/customer  0.010s</span><span class="ln" style="--i:10">ok    shop/internal/delivery  0.013s</span><span class="ln" style="--i:11">ok    shop/internal/discount  0.011s</span><span class="ln" style="--i:12">ok    shop/internal/email  0.013s</span><span class="ln" style="--i:13">ok    shop/internal/export  0.010s</span><span class="ln" style="--i:14">ok    shop/internal/feature  0.008s</span><span class="ln" style="--i:15">ok    shop/internal/geo  0.008s</span><span class="ln" style="--i:16">ok    shop/internal/health  0.012s</span><span class="ln" style="--i:17">ok    shop/internal/image  0.011s</span><span class="ln" style="--i:18">ok    shop/internal/imports  0.006s</span><span class="ln" style="--i:19">ok    shop/internal/inventory  0.008s</span><span class="ln" style="--i:20">ok    shop/internal/invoice  0.010s</span><span class="ln" style="--i:21">ok    shop/internal/locale  0.007s</span><span class="ln" style="--i:22">ok    shop/internal/media  0.007s</span><span class="ln" style="--i:23">ok    shop/internal/notify  0.010s</span><span class="ln" style="--i:24">ok    shop/internal/order  0.009s</span><span class="ln" style="--i:25">ok    shop/internal/payment  0.011s</span><span class="ln" style="--i:26">ok    shop/internal/price  0.011s</span><span class="ln" style="--i:27">ok    shop/internal/product  0.007s</span><span class="ln" style="--i:28">ok    shop/internal/queue  0.008s</span><span class="ln" style="--i:29">ok    shop/internal/refund  0.010s</span><span class="ln" style="--i:30">ok    shop/internal/report  0.007s</span><span class="ln" style="--i:31">ok    shop/internal/review  0.009s</span><span class="ln" style="--i:32">ok    shop/internal/search  0.009s</span><span class="ln" style="--i:33">ok    shop/internal/session  0.007s</span><span class="ln" style="--i:34">ok    shop/internal/shipping  0.007s</span><span class="ln" style="--i:35">ok    shop/internal/stock  0.006s</span><span class="ln" style="--i:36">ok    shop/internal/tax  0.007s</span><span class="ln" style="--i:37">ok    shop/internal/user  0.007s</span><span class="ln" style="--i:38">ok    shop/internal/warehouse  0.003s</span><span class="ln" style="--i:39">ok    shop/internal/webhook  0.003s</span><span class="foot-ln">[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ~/.cache/frugly/outputs/output-8wfjwkd6.txt]</span>
+All 40 packages pass. Next, the refund email.
+
+<span class="b">Read</span><span class="d">(internal/refund/a.go)</span>
+<span class="b">Read</span><span class="d">(internal/email/a.go)</span></pre>
+        </div>
+      </div>
+      <figcaption>Real test output from a demo project, in an example conversation.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section why" id="why" aria-labelledby="why-title">
+  <div class="wrap">
+    <svg viewBox="140 100 744 824" aria-hidden="true"><circle cx="618.7" cy="220.1" r="93.1" fill="#0f62fe"/><circle cx="741.7" cy="371.5" r="87.5" fill="#2a60fb"/><circle cx="771.6" cy="552.8" r="82.6" fill="#445df9"/><circle cx="708.4" cy="714.4" r="78.0" fill="#5f5bf6"/><circle cx="578.2" cy="813.6" r="73.6" fill="#7a58f3"/><circle cx="424.7" cy="827.8" r="69.2" fill="#9857dd"/><circle cx="296.1" cy="761.0" r="64.9" fill="#bb58b2"/><circle cx="230.5" cy="642.2" r="60.7" fill="#de5987"/><circle cx="243.1" cy="516.1" r="56.6" fill="#ff5b5e"/><circle cx="321.3" cy="427.9" r="52.5" fill="#ff694b"/><circle cx="428.3" cy="407.0" r="48.5" fill="#ff7837"/><circle cx="516.8" cy="454.6" r="44.5" fill="#ff8624"/><circle cx="548.0" cy="540.9" r="40.5" fill="#ff8f1f"/><circle cx="512.2" cy="616.1" r="36.6" fill="#ff971f"/><circle cx="439.6" cy="634.4" r="32.7" fill="#ff9e1f"/><circle cx="392.2" cy="587.8" r="28.8" fill="#ffa51f"/></svg>
+    <div>
+      <h2 id="why-title">The same text is paid for at every step</h2>
+      <p>An agent does not remember. Each time it thinks, reads a file or runs a command, the whole conversation goes to the model once more. Forty lines of passing tests from this morning are still being sent this afternoon.</p>
+      <p>frugly works on what is in that conversation. It leaves out what nobody needs to read again, and helps it get smaller at a moment that does not cost you the error you are working on.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="moments" aria-labelledby="moments-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="moments-title">Four moments when it steps in</h2>
+      <p>The rest of the time you do not notice it. It never changes a command, and your own <code>/compact</code> always runs.</p>
+    </div>
+    <div class="moments" data-tabs>
+      <div role="tablist" aria-label="Moments" aria-orientation="vertical">
+        <button role="tab" id="t-fail" aria-controls="p-fail" aria-selected="true"><b>The agent runs your tests</b><span>The routine lines of a passing run are hidden, and the full output is saved to a file. A failing run, like this one, reaches the agent whole.</span></button>
+        <button role="tab" id="t-gate" aria-controls="p-gate" aria-selected="false" tabindex="-1"><b>The context fills up while you debug</b><span>Automatic compaction waits while the latest test, build or lint run is failing, so the error is not summarised away. It never waits until the context is full.</span></button>
+        <button role="tab" id="t-idle" aria-controls="p-idle" aria-selected="false" tabindex="-1"><b>You come back after a break</b><span>When the prompt cache has expired on a large context, the next message is paid for in full. frugly suggests to compact first. Send it again to continue anyway.</span></button>
+        <button role="tab" id="t-recap" aria-controls="p-recap" aria-selected="false" tabindex="-1"><b>The conversation was compacted</b><span>The agent gets the branch, the last commits and the changed files again, so it does not have to look for its place.</span></button>
+      </div>
+      <div class="stage">
+        <div class="window" role="tabpanel" id="p-fail" aria-labelledby="t-fail"><div class="window-bar"><span>go test</span></div><pre class="term"><span class="b">Bash</span><span class="d">(go test ./internal/refund)</span>
+
+<span class="no">--- FAIL: TestPartialRefund (0.00s)
+    refund_test.go:41: got 1200, want 1000
+FAIL
+FAIL    shop/internal/refund    0.004s</span>
+
+<span class="d">Nothing hidden. The agent needs every line of this.</span></pre></div>
+        <div class="window" role="tabpanel" id="p-gate" aria-labelledby="t-gate" hidden><div class="window-bar"><span>Before an automatic compaction</span></div><pre class="term"><span class="d">Context: 312k tokens. The last test run failed.</span>
+<span class="msg">frugly: compaction postponed; the latest test, build or lint run in this session failed. It runs by 700k tokens at the latest.</span>
+<span class="b">Bash</span><span class="d">(go test ./internal/refund)</span>
+<span class="ok">ok      shop/internal/refund    0.004s</span>
+
+<span class="d">The check passes, so compaction runs now.</span></pre></div>
+        <div class="window" role="tabpanel" id="p-idle" aria-labelledby="t-idle" hidden><div class="window-bar"><span>After 1 h 30 min</span></div><pre class="term"><span class="u">&gt; now add the refund email</span>
+<span class="msg">frugly: this session was idle for 1 h 30 min, so its prompt cache has probably expired. Continuing writes all 240k tokens of context to the cache again. Run /compact first, then send your message. To continue without compacting, send it again within 15 minutes.</span>
+<span class="u">&gt; /compact</span></pre></div>
+        <div class="window" role="tabpanel" id="p-recap" aria-labelledby="t-recap" hidden><div class="window-bar"><span>After a compaction</span></div><pre class="term"><span class="b">Repository state after the compaction:</span>
+- Branch: <span class="f">refund-email</span>
+- Last commits: fe94710 Email: add the refund template; b80cee7 Refund: round to cents
+- Uncommitted files: 2
+   M internal/refund/a.go
+  ?? internal/email/refund.go</pre></div>
+        <p class="stage-note">The messages are frugly's own. The project is a demo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="measured" aria-labelledby="measured-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="measured-title">Measure it on your own work</h2>
+      <p>An earlier internal version was measured on one developer's machine, in three projects. Tokens per model call were 47% to 54% lower after it. The work before and after was different, so take that as a hint and not as a promise.</p>
+      <p>This command compares your own sessions before and after a date. It reads the transcripts on your machine and prints totals.</p>
+      <div class="cmd"><pre><code>frugly measure --split 2026-10-03</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+    </div>
+    <div class="scroll"><table class="facts">
+      <caption>Where the saving probably came from</caption>
+      <tbody>
+        <tr><th scope="row">Compacting at 300k tokens, not close to the limit</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
+        <tr><th scope="row">Hiding routine output</th><td><b>Very little there.</b> Of 704 matching runs, it would have shortened 2. That agent piped its test output through <code>tail</code> already.</td></tr>
+        <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section" id="rules" aria-labelledby="rules-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="rules-title">Write a rule once, for every assistant</h2>
+      <p>Keep your rules, skills and agents in one folder. <code>frugly generate</code> writes the files that each assistant reads, with size limits. It does not replace a file that you wrote by hand.</p>
+      <div class="cmd"><pre><code>frugly init --rules
+frugly generate
+frugly generate --check</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+      <p>The last one is for CI: it fails when a generated file differs from its source. <a href="docs/configuration.html">Configuration</a> has the details.</p>
+    </div>
+    <div class="flow" role="img" aria-label="The folder agent-system holds rules, skills and agents. From it, frugly generate writes CLAUDE.md, AGENTS.md, and the skills folders of Claude Code and Codex.">
+      <ul><li>agent-system/rules<small>Rules</small></li><li>agent-system/skills<small>Skills</small></li><li>agent-system/agents<small>Agents</small></li></ul>
+      <svg viewBox="0 0 64 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#8757f2"/><stop offset="1" stop-color="#0f62fe"/></linearGradient></defs><g fill="none" stroke="url(#fg)" stroke-width="2" vector-effect="non-scaling-stroke"><path d="M0 30C40 30 24 24 64 24"/><path d="M0 30C40 30 24 71 64 71"/><path d="M0 95C40 95 24 119 64 119"/><path d="M0 95C40 95 24 166 64 166"/><path d="M0 160C40 160 24 119 64 119"/></g></svg>
+      <ul><li>CLAUDE.md</li><li>AGENTS.md</li><li>.claude/</li><li>.agents/</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="skills" aria-labelledby="skills-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="skills-title">Starter skills: more complete work, not cheaper</h2>
+      <p>Three optional skills tell the agent where to look for each kind of task, what else to update and how to prove it. They also make it ask before a choice that is hard to undo. Five more cover system design, database changes, APIs, access and visual styles.</p>
+      <p>They fit any language: their task table starts empty and is filled in from your own repository.</p>
+      <div class="cmd"><pre><code>frugly init --skills</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+    </div>
+    <div class="scroll"><table class="facts numbers">
+      <caption>Six small tasks in Go, Python, PHP and Java, six runs each</caption>
+      <thead><tr><th scope="col">Claude Sonnet, December 2026</th><th scope="col">Without</th><th scope="col">With</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Runs with nothing missing</th><td>28 of 36</td><td><b>36 of 36</b></td></tr>
+        <tr><th scope="row">Tokens</th><td>207,000</td><td>215,000</td></tr>
+        <tr><th scope="row">Cost</th><td>$0.088</td><td>$0.097</td></tr>
+        <tr><th scope="row">Time</th><td>22 s</td><td>29 s</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="section" id="fit" aria-labelledby="fit-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="fit-title">Fits the project you have</h2>
+      <p><code>frugly init</code> finds the toolchains in every folder and learns which commands are checks. Your own commands take one line in <code>.frugly.json</code>.</p>
+      <div class="scroll" style="margin-top:26px"><table class="facts">
+        <thead><tr><th scope="col">Toolchain</th><th scope="col">Knows its checks</th><th scope="col">Hides routine output</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Go, Node, Python, Rust</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">Java, .NET, Ruby, PHP, Make</th><td>Yes</td><td>With a pattern you add</td></tr>
+          <tr><th scope="row">Docker</th><td>No checks of its own</td><td>Container logs</td></tr>
+          <tr><th scope="row">Anything else</th><td>What you add</td><td>What you add</td></tr>
+        </tbody>
+      </table></div>
+      <p><a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p>
+    </div>
+    <div>
+      <h2>Good to know before you start</h2>
+      <ul class="plain">
+        <li><b>Nothing leaves your machine.</b> No network calls and no usage data. <a href="https://github.com/TonmoyTalukder/frugly#privacy">What each hook reads and keeps</a></li>
+        <li><b>It is early.</b> This is version <!-- VERSION -->, installed from GitHub.</li>
+        <li><b>Linux and macOS.</b> It needs Python 3.10 or later and Git. Windows is not tested.</li>
+        <li><b>Codex gets less.</b> The idle rule and the recap work there. Hiding output and delaying compaction do not.</li>
+        <li><b>Easy to remove.</b> <code>frugly uninstall</code> takes the hooks and the rules out of a project again.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="docs" aria-labelledby="docs-title">
+  <div class="wrap">
+    <div class="section-head"><h2 id="docs-title">Documentation</h2></div>
+    <!-- DOCS-LIST -->
+  </div>
+</section>
+
+</main>
+<!-- FOOTER -->
+<script src="site.js" defer></script>
+</body>
+</html>
