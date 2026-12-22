@@ -4,11 +4,13 @@ description: "Use when setting up, checking or changing frugly in a repository, 
 ---
 # frugly
 
-The plugin puts the `frugly` command on the PATH.
+The plugin puts the `frugly` command on the PATH of this session. In the user's own terminal it works after
+`frugly init` or `frugly link`.
 
 | Need | Command |
 |---|---|
 | Set up a repository | `frugly init --dry-run`, show the user the changes, then `frugly init` |
+| Make the command work in the user's own terminal | `frugly link` |
 | Add starter skills | `frugly init --skills`, then the user runs `/frugly-setup` |
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
 | Check the setup | `frugly doctor` |

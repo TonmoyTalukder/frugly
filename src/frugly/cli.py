@@ -64,7 +64,11 @@ def _parser():
     p.add_argument("--skills", nargs="?", const="", metavar="NAMES",
                    help="add starter skills; NAMES is a comma-separated list or 'all'")
     p.add_argument("--subagent-model", metavar="MODEL", help="set CLAUDE_CODE_SUBAGENT_MODEL")
+    p.add_argument("--no-link", action="store_true",
+                   help="as a Claude Code plugin: do not add the command to your own terminal")
     p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
+
+    sub.add_parser("link", help="as a Claude Code plugin: add the command to your own terminal")
 
     p = sub.add_parser("uninstall", help="remove the hooks and the rules block")
     p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
@@ -159,6 +163,9 @@ def _init(args, root: Path) -> list[str]:
     lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen)
     if args.platform is None and "claude" not in names:
         lines.append(f"Kept to what is set up here: {', '.join(names)}. Add another with --platform.")
+    if not args.no_link:
+        from . import terminal
+        lines += terminal.link(args.dry_run)
     return lines
 
 
@@ -182,6 +189,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "measure":
         return _measure(args)
+    if args.cmd == "link":
+        from . import terminal
+        print("\n".join(terminal.link() or ["nothing to do: your terminal has frugly, or this is no plugin"]))
+        return 0
     if args.cmd == "note":
         return _note(" ".join(args.text))
     if args.cmd == "findings":

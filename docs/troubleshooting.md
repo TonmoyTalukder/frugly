@@ -4,7 +4,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 
 | Problem | Fix |
 |---|---|
-| `frugly: command not found` | Run `pipx ensurepath` or `uv tool update-shell`, then open a new terminal. As a Claude Code plugin, the command is only there for the agent |
+| `frugly: command not found` | Run `pipx ensurepath` or `uv tool update-shell`, then open a new terminal. With the Claude Code plugin, the command is only in its sessions at first: ask Claude Code to run `frugly link`. See [installation](installation.md#the-command-in-your-own-terminal) |
 | Nothing happens in a session | Start a new session: hooks load at the start. Check that `frugly --version` works in the terminal you start the assistant from; without the command, the hooks do nothing. An app that you start from the desktop can have another `PATH`: [a copy in the repository](installation.md#a-copy-in-the-repository) does not depend on it |
 | Nothing happens in Codex | Open Codex in the project and enter `/hooks` to trust the hooks. Do it again after each change to them. The gate and the trim are [not available there](integration.md#what-each-assistant-gets) |
 | *"the hooks run twice"* | The plugin and the project settings both supply them. Run `frugly init`, or turn the plugin off for this project with the command that `doctor` prints |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.2 - 2026-12-22
+
+- With the Claude Code plugin, `frugly init` also adds the command to your own terminal, as a link in `~/.local/bin`.
+  Before, the command worked only inside Claude Code. `frugly link` does it without `init`, and `init --no-link`
+  leaves it out.
+- The README is short now. The details are in `docs/`.
+
 ## 0.1.0-beta.1 - 2026-12-22
 
 The first public beta, on GitHub only. Settings and commands can still change before 0.1.0.

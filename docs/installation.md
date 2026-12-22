@@ -16,7 +16,7 @@ Installing gives you the command. It changes no project until you run `frugly in
 | Method | Choose it when | The hooks run for |
 |---|---|---|
 | [pipx or uv](#pipx-or-uv) | You want the command in every project | Everyone who has the command |
-| [Claude Code plugin](#claude-code-plugin) | You use Claude Code only and want no separate command | Everyone who has the plugin |
+| [Claude Code plugin](#claude-code-plugin) | You use Claude Code only. The [terminal command](#the-command-in-your-own-terminal) comes with the first `init` | Everyone who has the plugin |
 | [Codex plugin](#codex-plugin) | The same, for Codex | Everyone who has the plugin and trusts its hooks |
 | [A copy in the repository](#a-copy-in-the-repository) | A team or CI must work with nothing to install | Everyone who clones the repository |
 | [From a local copy](#from-a-local-copy) | You change its code | You |
@@ -37,7 +37,7 @@ uv tool install git+https://github.com/TonmoyTalukder/frugly
 These commands install the newest state of `main`. For exactly this beta, add its tag:
 
 ```bash
-pipx install git+https://github.com/TonmoyTalukder/frugly@v0.1.0-beta.1
+pipx install git+https://github.com/TonmoyTalukder/frugly@v0.1.0-beta.2
 ```
 
 Check it:
@@ -67,14 +67,31 @@ claude plugin install frugly@frugly
 
 Add `--scope project` to the second command to turn it on for everyone who works in that repository.
 
-The plugin supplies the hooks, a skill, and the `frugly` command for the agent. The command is not in
-your own terminal. To write the rules and the configuration of a project, ask in a session:
+The plugin supplies the hooks, a skill, and the `frugly` command for the agent. To write the rules and the
+configuration of a project, ask in a session:
 
 ```text
 Set up frugly in this repository. Show me the dry run first.
 ```
 
 `init` sees that the plugin is installed and puts no second copy of the hooks in the project settings.
+
+### The command in your own terminal
+
+Claude Code gives the command of a plugin to its own sessions only. So right after the installation, your terminal
+answers `command not found: frugly`. The first `frugly init` in a session fixes that: it adds a link in `~/.local/bin`
+and tells you. `init --no-link` leaves it out.
+
+To add it without `init`, ask Claude Code to run `frugly link`, or run this yourself:
+
+```bash
+mkdir -p ~/.local/bin && ln -s ~/.claude/plugins/marketplaces/frugly/bin/frugly ~/.local/bin/frugly
+```
+
+`~/.local/bin` must be on your `PATH`. The link stays correct after an update of the plugin. An existing `frugly`
+command, such as the one from pipx, is not replaced.
+
+### For one session
 
 To try the plugin for one session, without installing it:
 
@@ -91,7 +108,8 @@ codex plugin marketplace add TonmoyTalukder/frugly
 codex plugin add frugly@frugly
 ```
 
-Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do.
+Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do. For the command in your own
+terminal, [install it with pipx or uv](#pipx-or-uv) too.
 
 Without the plugin, `frugly init --platform agents` writes the same hooks to `.codex/hooks.json`.
 
@@ -184,4 +202,5 @@ leaves in place, such as `.frugly.json`, the backups and the folder `.frugly` wi
 
 Then remove the tool: `pipx uninstall frugly`, `uv tool uninstall frugly`,
 `claude plugin uninstall frugly@frugly` or `codex plugin remove frugly@frugly`.
+With the Claude Code plugin, delete the link in your terminal too: `rm ~/.local/bin/frugly`.
 Saved outputs in `~/.cache/frugly` are safe to delete.
