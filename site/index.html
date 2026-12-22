@@ -165,21 +165,22 @@ frugly generate --check</code></pre><button class="copy" type="button"><svg clas
 <section class="section soft" id="skills" aria-labelledby="skills-title">
   <div class="wrap split">
     <div>
-      <h2 id="skills-title">Starter skills: more complete work, not cheaper</h2>
-      <p>Three optional skills tell the agent where to look for each kind of task, what else to update and how to prove it. They also make it ask before a choice that is hard to undo. Five more cover system design, database changes, APIs, access and visual styles.</p>
+      <h2 id="skills-title">Optional skills, for more complete work</h2>
+      <p>These are an extra, and off until you add them. Three starter skills tell the agent where to look for each kind of task, what else to update and how to prove it. They also make it ask before a choice that is hard to undo. Five more cover system design, database changes, APIs, access and visual styles.</p>
       <p>They fit any language: their task table starts empty and is filled in from your own repository.</p>
       <div class="cmd"><pre><code>frugly init --skills</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
     </div>
     <div class="scroll"><table class="facts numbers">
-      <caption>Six small tasks in Go, Python, PHP and Java, six runs each</caption>
-      <thead><tr><th scope="col">Claude Sonnet, December 2026</th><th scope="col">Without</th><th scope="col">With</th></tr></thead>
+      <caption>What the agent left out, in 36 runs each</caption>
+      <thead><tr><td></td><th scope="col">Skills off</th><th scope="col">Skills on</th></tr></thead>
       <tbody>
+        <tr><th scope="row">The regression test</th><td>6 runs</td><td><b>Never</b></td></tr>
+        <tr><th scope="row">The README entry</th><td>2 runs</td><td><b>Never</b></td></tr>
         <tr><th scope="row">Runs with nothing missing</th><td>28 of 36</td><td><b>36 of 36</b></td></tr>
-        <tr><th scope="row">Tokens</th><td>207,000</td><td>215,000</td></tr>
-        <tr><th scope="row">Cost</th><td>$0.088</td><td>$0.097</td></tr>
-        <tr><th scope="row">Time</th><td>22 s</td><td>29 s</td></tr>
       </tbody>
-    </table></div>
+    </table>
+    <p class="small">Six small tasks in Go, Python, PHP and Java, six runs each, with Claude Sonnet in December 2026. This compares the skills only. It is not a test of the token saving above.</p>
+    <p class="small"><b>What the skills cost:</b> on average 4% more tokens, about one cent and 7 seconds more per run. If you only want smaller sessions, leave them out.</p></div>
   </div>
 </section>
 

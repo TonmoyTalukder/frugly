@@ -141,15 +141,16 @@ The table then names them only in the rows where they help. `frugly suggest` pri
 
 ### What they change
 
-The numbers are for the starter skills alone. They make work more complete, not cheaper. Six small tasks in Go, Python, PHP and Java projects, six
-runs each with and without the skills (Claude Sonnet, December 2026):
+This compares the optional starter skills only, off and on. It is not a test of frugly's token saving, which is
+[below](#does-it-save-tokens). The skills make work more complete, at a small extra cost. Six small tasks in Go, Python,
+PHP and Java projects, six runs each (Claude Sonnet, December 2026):
 
-| | Without | With |
+| | Skills off | Skills on |
 |---|---|---|
 | Runs with nothing missing | 28 of 36 | 36 of 36 |
-| Tokens | 207,000 | 215,000 (+4%) |
-| Cost | $0.088 | $0.097 (+11%) |
-| Time | 22 s | 29 s |
+| Tokens per run, on average | 207,000 | 215,000 (+4%) |
+| Cost per run | $0.088 | $0.097 (+11%) |
+| Time per run | 22 s | 29 s |
 
 The code worked in both groups wherever it could run. What was missing was a regression test in one
 task (6 runs) and a README entry in another (2 runs). In three more requests that left a choice open

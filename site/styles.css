@@ -247,11 +247,13 @@ kbd {
 .facts caption { text-align: left; padding: 0 0 12px; color: var(--ink); font-weight: 600; }
 .facts th, .facts td { text-align: left; vertical-align: top; padding: 13px 16px 13px 0; border-top: 1px solid var(--line); color: var(--ink-2); font-weight: 400; }
 .facts tbody th { color: var(--ink); font-weight: 500; }
-.facts thead th { border-top: 0; padding-top: 0; color: var(--ink-3); font-size: 0.88rem; }
+.facts thead :is(th, td) { border-top: 0; padding-top: 0; color: var(--ink-3); font-size: 0.88rem; }
 .facts tr > :last-child { padding-right: 0; }
 .numbers td { white-space: nowrap; }
 .facts td b { color: var(--ink); font-weight: 600; }
 .scroll { overflow-x: auto; }
+.split p.small { margin-top: 14px; font-size: 0.93rem; }
+.split p.small b { color: var(--ink); font-weight: 600; }
 
 .flow { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); align-items: center; }
 .flow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
