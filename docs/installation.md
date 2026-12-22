@@ -158,6 +158,10 @@ With the link, a change in the folder is active at once. `~/.local/bin` must be 
 | Codex plugin | `codex plugin marketplace upgrade`, then `codex plugin add frugly@frugly` |
 | A copy in the repository | Copy it again |
 
+Restart Claude Code after an update of its plugin. It updates only when the version number is a new one, so a
+change without a release does not arrive. For a plugin that you installed with `--scope project`, add the same
+option to `claude plugin update`.
+
 Then run `frugly doctor` in each project. When it says that the hooks or the rules are from another
 version, run `frugly init`. The [changelog](../CHANGELOG.md) lists what changed.
 

@@ -11,7 +11,7 @@
 
 ## Each release
 
-1. Change `__version__` in `src/frugly/__init__.py`. Run `python3 scripts/sync_plugin.py`.
+1. Claude Code updates the plugin only when the version changes. So change `__version__` in `src/frugly/__init__.py`. Run `python3 scripts/sync_plugin.py`.
 2. Add the version to `CHANGELOG.md`.
 3. Commit, push, and wait for CI.
 4. Create a GitHub Release with the tag `vX.Y.Z`. The workflow checks the licence, the version and
