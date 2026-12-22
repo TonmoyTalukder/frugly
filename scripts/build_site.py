@@ -8,6 +8,7 @@ A link to a page or a heading that does not exist stops the build.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -264,6 +265,16 @@ def doc_page(sprite: str, name: str, title: str, about: str, body: str, contents
 """
 
 
+def stamp(out: Path) -> None:
+    """Browsers keep the style and the script for ten minutes. A name that changes with the content
+    keeps a new page from being shown with an old style."""
+    for name in ("styles.css", "site.js"):
+        version = hashlib.sha256((out / name).read_bytes()).hexdigest()[:10]
+        for page in out.rglob("*.html"):
+            text = page.read_text(encoding="utf-8")
+            page.write_text(text.replace(f'{name}"', f'{name}?v={version}"'), encoding="utf-8")
+
+
 def check(out: Path) -> None:
     """Every link inside the site leads somewhere."""
     pages = {page: page.read_text(encoding="utf-8") for page in out.rglob("*.html")}
@@ -274,6 +285,7 @@ def check(out: Path) -> None:
             if re.match(r"[a-z]+:", href):
                 continue
             path, _, anchor = html.unescape(href).partition("#")
+            path = path.partition("?")[0]
             target = (page.parent / path).resolve() if path else page.resolve()
             target = target / "index.html" if target.is_dir() else target
             if not target.exists() or (anchor and anchor not in ids.get(target, ())):
@@ -318,6 +330,7 @@ def main() -> None:
             page = page.replace(f"<!-- {mark} -->", text)
         (out / f"{name}.html").write_text(page, encoding="utf-8")
     (out / "search.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
+    stamp(out)
     check(out)
     print(f"built {out}: {len(DOCS) + 4} pages, {len(index)} search entries")
 
