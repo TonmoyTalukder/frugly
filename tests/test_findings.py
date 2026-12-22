@@ -8,7 +8,6 @@ import subprocess
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from pathlib import Path
 from unittest import mock
 
 from helpers import TempCase, Transcript
