@@ -1,0 +1,213 @@
+# frugly
+
+Keeps coding-agent sessions small. Every model call sends the whole conversation again, so routine
+output and stale context are paid for many times. frugly removes them, and keeps your agent
+rules in one place.
+
+> **Version 0.1.0, early.** It is installed from GitHub; there is no PyPI package yet.
+
+| Part | What it does |
+|---|---|
+| **Compaction gate** | Automatic compaction waits while a test, build or lint run is failing, also when its output went through `tail` or `grep`, or while the agent is almost done. It never waits until the context is full |
+| **Output trim** | Hides passing-test, lint and log noise after a command ran. Saves the full output to a file |
+| **Idle rule** | After the prompt cache expired on a large context, suggests `/compact` before the next message |
+| **Recap** | After a compaction, gives the agent the branch, commits and changed files again. In Codex, the failing check too |
+| **Generator** | Renders one source of rules, skills and agents for Claude Code and Codex, with size limits |
+| **Starter skills** | Optional. A task table that sends the agent to the right files, checks and skills, filled in from your repository |
+| **Measure** | Compares token use before and after a date, from the transcripts on your machine |
+
+It is plain Python 3.10+ with no dependencies, and makes no network calls.
+
+## Install
+
+You need Python 3.10 or later and Git, on Linux or macOS. **1. Install it**, in one of these ways:
+
+| For | Command |
+|---|---|
+| You, in every project | `pipx install git+https://github.com/TonmoyTalukder/frugly` |
+| The same, with uv | `uv tool install git+https://github.com/TonmoyTalukder/frugly` |
+| Claude Code only, as a plugin | `/plugin install frugly --marketplace TonmoyTalukder/frugly` |
+| A whole team, with nothing to install | [Put a copy in the repository](docs/installation.md#a-copy-in-the-repository) |
+
+**2. Set up a project.** The first command only shows the changes:
+
+```bash
+cd your-project
+frugly init --dry-run
+frugly init
+frugly doctor
+```
+
+**3. Start a new session** of your assistant in the project. The hooks run from then on.
+
+`init` finds the toolchains in every folder of the project and writes `.frugly.json`, the hooks in
+`.claude/settings.json`, and a marked rules block in `CLAUDE.md`. Your other settings and text stay, and
+each changed file gets a backup. `frugly uninstall` takes the hooks and the rules out again.
+
+[Installation](docs/installation.md) has every method, updating and removing.
+[Integration](docs/integration.md) shows how to fit it to a Go, Next.js, Java, Python, Laravel or any other
+project, a monorepo, CI and a team.
+
+## Documentation
+
+| Page | What is in it |
+|---|---|
+| [Installation](docs/installation.md) | Every install method, a copy in the repository, updating, removing |
+| [Integration](docs/integration.md) | Adding it to a project, by toolchain; monorepos, containers, CI, teams |
+| [Configuration](docs/configuration.md) | Every key of `.frugly.json`, trim profiles, starter skills, the generator |
+| [Troubleshooting](docs/troubleshooting.md) | Common problems and fixes |
+| [Security](SECURITY.md) | What it can do on your machine, and what limits it |
+| [Contributing](CONTRIBUTING.md) | Tests and rules for a change |
+
+## What each assistant gets
+
+| | Rules | Skills and agents | Hooks |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md` | yes | yes |
+| Codex | `AGENTS.md` | yes | idle rule and recap |
+| Other tools that read `AGENTS.md` | `AGENTS.md` | no | no |
+| Gemini CLI | `GEMINI.md` | no | no |
+
+Choose with `frugly init --platform claude,agents,gemini`. Without `--platform`, `init` keeps to what
+is set up already, or starts with Claude Code.
+
+For Codex, `init` writes `.codex/hooks.json`. Codex runs a new or changed hook only after you trust it:
+open Codex in the repository and enter `/hooks`. Two parts stay out on purpose:
+
+- **The gate.** When a hook stops a compaction, Codex ends the whole turn. So compaction runs, and the
+  recap then names the check that was failing, with the end of its output.
+- **The output trim.** A Codex hook can only reject an output, not shorten it.
+
+## Toolchains
+
+Presets: `go`, `node`, `python`, `rust`, `make` (and `just`), `java` (Gradle, Maven), `dotnet`, `ruby`,
+`php` and `docker`. Each one tells the gate which commands are checks and what a failure looks like.
+`go`, `node`, `python`, `rust` and `docker` trim output too. Add your own commands in
+`.frugly.json`; see [configuration](docs/configuration.md).
+
+## One source for rules
+
+```bash
+frugly init --rules     # creates agent-system/
+frugly generate         # writes CLAUDE.md, AGENTS.md, skills and agents
+frugly generate --check # for CI: fails when a generated file differs
+```
+
+`generate` does not replace a file you wrote by hand unless you add `--force`, and then it keeps a backup.
+A file that holds only the rules block of `init` counts as its own. It stops at a value in the source that
+it cannot read, and names the keys that only Claude Code gets and those that nothing uses.
+
+## Starter skills
+
+```bash
+frugly init --skills
+```
+
+This adds three short skills, for any language and framework:
+
+| Skill | What it does |
+|---|---|
+| `change-workflow` | The entry point for an edit. Its table says, for each kind of task, where to look, what else to update and how to prove it |
+| `ask-first` | Asks about choices that are hard to undo before any code is written |
+| `project-notes` | A place for lessons and decisions that the code does not show. It starts empty |
+
+Five more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
+all of them with `--skills all`:
+
+| Skill | For |
+|---|---|
+| `spec-and-plan` | Designing a system, and work that needs a written spec or plan |
+| `database-changes` | Tables, migrations, seed data, and lists that must not run a query per row |
+| `api-changes` | Routes, fields, errors and events that other code depends on |
+| `access-and-security` | Who may do what, on which records; sign-in, files, exports |
+| `design-styles` | Ten visual styles, from skeuomorphism to spatial UI: where each fits, and what goes wrong |
+
+The table starts empty, because a general one would say nothing about your project. Run
+`/frugly-setup` in Claude Code. It reads your CI configuration, build files and git history, shows
+you a draft, and saves it only when you agree. Claude Code then asks for permission to write in `.claude/`. `frugly doctor` warns when the table names a file or
+a skill that no longer exists. See [configuration](docs/configuration.md#starter-skills).
+
+### Skills by others
+
+`/frugly-setup` names the optional skills that fit, and looks at whether a well-known skill or plugin fits the project, such as
+`frontend-design` for a project with its own screens. It suggests at
+most two, with the reason, the licence and the install command. You install them; frugly never does.
+The table then names them only in the rows where they help. `frugly suggest` prints the list, and
+[configuration](docs/configuration.md#skills-by-others) explains it.
+
+### What they change
+
+The numbers are for the starter skills alone. They make work more complete, not cheaper. Six small tasks in Go, Python, PHP and Java projects, six
+runs each with and without the skills (Claude Sonnet, December 2026):
+
+| | Without | With |
+|---|---|---|
+| Runs with nothing missing | 28 of 36 | 36 of 36 |
+| Tokens | 207,000 | 215,000 (+4%) |
+| Cost | $0.088 | $0.097 (+11%) |
+| Time | 22 s | 29 s |
+
+The code worked in both groups wherever it could run. What was missing was a regression test in one
+task (6 runs) and a README entry in another (2 runs). In three more requests that left a choice open
+that is hard to undo, the agent with the skills asked first each time, and the one without them never
+did. The projects were small, three of them were made for this test, and the PHP and Java code could
+not be run. Codex was not tested.
+
+The optional skills were tested on one small order system, written once in Python and once in JavaScript, and
+on pages in all ten styles. For the order system, both sides had the starter skills. Each number is the runs that
+got it right:
+
+| Skill | What was checked | Sonnet without | Sonnet with | Haiku without | Haiku with |
+|---|---|---|---|---|---|
+| `database-changes` | A new unique rule works on old data with duplicates | 0 of 6 | 6 of 6 | 0 of 10 | 5 of 10 |
+| `database-changes` | A changed list gets a test that counts its queries | 0 of 8 | 5 of 8 | 0 of 6 | 2 of 4 |
+| `api-changes` | A replaced field stays for old clients | 6 of 6 | 6 of 6 | 2 of 6 | 6 of 6 |
+| `access-and-security` | Names cannot become formulas in an export | 7 of 8 | 8 of 8 | 0 of 8 | 6 of 6 |
+| `design-styles` | A switch that is off can be seen | 15 of 20 | 19 of 20 | | |
+
+In 12 blind comparisons of design documents, the one written with the design section of `spec-and-plan` won each
+time. The judges were asked about limits, failure and alternatives, which that section also asks for.
+
+`api-changes` and `access-and-security` made almost no difference for Sonnet: it passed nearly all of those checks
+alone. They help a smaller model, such as one that you use for subagents. The optional skills raised the cost of a
+Sonnet run by about a fifth. Two rules in `database-changes` were sharpened after these runs showed misses. With the
+present text, all 6 runs on old data and all 6 runs on a changed list got it right.
+
+## Does it save tokens?
+
+Measure it on your own work:
+
+```bash
+frugly measure --split 2026-10-03
+```
+
+An earlier internal version was measured this way on one developer's machine, in three projects.
+Tokens per model call were 47% to 54% lower after it. The work before and after was different, and a
+closer look at the same sessions shows where the effect probably came from:
+
+- **Compacting at 300k tokens** instead of close to the window. This is one Claude Code setting,
+  `autoCompactWindow`, which `init` writes. The gate makes it safe to use while you debug.
+- **Not the output trim.** Agents often pipe test output through `tail` already. Of 704 matching
+  runs from before the trim, it would have shortened 2.
+- **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%
+  of the tool text that is sent again. The option `limit.max_chars` exists, but it is off.
+
+## Limits
+
+- Claude Code lets a hook replace the output of a successful command only. A failing test run
+  reaches the agent whole.
+- Behind a pipe the exit status is lost, so the gate reads the output. For a tool it does not know, it
+  looks for general signs of a failure or a pass. When it finds neither, the result before that one
+  still counts. If your tool has an unusual format, add its pattern to `failures`.
+- Codex does not say how long its prompt cache lasts. The idle rule uses 30 minutes, taken from a small
+  number of pauses in past sessions. Set `idle.seconds` to change it.
+- The Codex hooks were tested with Codex 0.147 and a stand-in for the model, not with a paid session.
+- claude.ai and Cowork do not install plugins that have a `bin/` folder.
+- Windows is not tested.
+
+Ideas that are not built yet are in [docs/todo.md](docs/todo.md).
+
+## License
+
+frugly is licensed under the [Apache License, Version 2.0](LICENSE); see [NOTICE](NOTICE). It is an
+independent project, not affiliated with Anthropic, OpenAI or Google.

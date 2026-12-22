@@ -1,0 +1,178 @@
+# Installation
+
+> There is no PyPI package yet, so `pipx install frugly` does not work. Use the commands on this page.
+
+## What you need
+
+- Python 3.10 or later. Check with `python3 --version`. There are no other packages to install.
+- Git.
+- Linux or macOS. Windows is not tested.
+- [Claude Code](https://code.claude.com/docs), Codex, or another assistant that reads `AGENTS.md` or `GEMINI.md`.
+
+Installing gives you the command. It changes no project until you run `frugly init` there.
+
+## Which method
+
+| Method | Choose it when | The hooks run for |
+|---|---|---|
+| [pipx or uv](#pipx-or-uv) | You want the command in every project | Everyone who has the command |
+| [Claude Code plugin](#claude-code-plugin) | You use Claude Code only and want no separate command | Everyone who has the plugin |
+| [Codex plugin](#codex-plugin) | The same, for Codex | Everyone who has the plugin and trusts its hooks |
+| [A copy in the repository](#a-copy-in-the-repository) | A team or CI must work with nothing to install | Everyone who clones the repository |
+| [From a local copy](#from-a-local-copy) | You change its code | You |
+
+Use one source for the hooks in a project: the plugin, or the project settings. With both, they run twice.
+`frugly doctor` reports that.
+
+## pipx or uv
+
+```bash
+pipx install git+https://github.com/TonmoyTalukder/frugly
+```
+
+```bash
+uv tool install git+https://github.com/TonmoyTalukder/frugly
+```
+
+Check it:
+
+```bash
+frugly --version
+```
+
+When the command is not found, run `pipx ensurepath` or `uv tool update-shell`, then open a new terminal.
+
+Now [set up a project](integration.md).
+
+## Claude Code plugin
+
+In Claude Code 2.1.275 or later:
+
+```text
+/plugin install frugly --marketplace TonmoyTalukder/frugly
+```
+
+Or in a terminal:
+
+```bash
+claude plugin marketplace add TonmoyTalukder/frugly
+claude plugin install frugly@frugly
+```
+
+Add `--scope project` to the second command to turn it on for everyone who works in that repository.
+
+The plugin supplies the hooks, a skill, and the `frugly` command for the agent. The command is not in
+your own terminal. To write the rules and the configuration of a project, ask in a session:
+
+```text
+Set up frugly in this repository. Show me the dry run first.
+```
+
+`init` sees that the plugin is installed and puts no second copy of the hooks in the project settings.
+
+To try the plugin for one session, without installing it:
+
+```bash
+claude --plugin-dir /path/to/frugly
+```
+
+claude.ai and Cowork do not install plugins that have a `bin/` folder.
+
+## Codex plugin
+
+```bash
+codex plugin marketplace add TonmoyTalukder/frugly
+codex plugin add frugly@frugly
+```
+
+Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do.
+
+Without the plugin, `frugly init --platform agents` writes the same hooks to `.codex/hooks.json`.
+
+## A copy in the repository
+
+Nobody has to install anything: the hooks start the copy with the `python3` on the machine. This is the
+surest method for a team and for CI.
+
+1. In your project, copy the tool:
+
+   ```bash
+   git clone --depth 1 https://github.com/TonmoyTalukder/frugly /tmp/frugly
+   mkdir -p tools/frugly
+   cp -r /tmp/frugly/{bin,src,LICENSE,NOTICE} tools/frugly/
+   ```
+
+2. Let it find the toolchains:
+
+   ```bash
+   python3 tools/frugly/bin/frugly init
+   ```
+
+3. Add the path of the copy to `.frugly.json`:
+
+   ```json
+   {
+     "launcher": "tools/frugly/bin/frugly",
+     "presets": ["node", "php"]
+   }
+   ```
+
+   Keep the `presets` that `init` found.
+
+4. Run `init` again. The hooks and the rules now use the copy:
+
+   ```bash
+   python3 tools/frugly/bin/frugly init
+   python3 tools/frugly/bin/frugly doctor --strict
+   ```
+
+5. Commit `tools/frugly/` and the [files that `init` wrote](integration.md#3-commit-the-files).
+
+Do not edit the copy. To update it, copy the four items again and run step 4.
+
+## From a local copy
+
+With a clone or a folder on your machine, any of these works:
+
+```bash
+pipx install /path/to/frugly
+```
+
+```bash
+ln -s /path/to/frugly/bin/frugly ~/.local/bin/frugly
+```
+
+```bash
+claude --plugin-dir /path/to/frugly
+```
+
+With the link, a change in the folder is active at once. `~/.local/bin` must be on your `PATH`.
+
+## Update
+
+| Method | Command |
+|---|---|
+| pipx | `pipx install --force git+https://github.com/TonmoyTalukder/frugly` |
+| uv | `uv tool install --force git+https://github.com/TonmoyTalukder/frugly` |
+| Claude Code plugin | `claude plugin marketplace update frugly`, then `claude plugin update frugly@frugly` |
+| Codex plugin | `codex plugin marketplace upgrade`, then `codex plugin add frugly@frugly` |
+| A copy in the repository | Copy it again |
+
+Then run `frugly doctor` in each project. When it says that the hooks or the rules are from another
+version, run `frugly init`. The [changelog](../CHANGELOG.md) lists what changed.
+
+## Remove
+
+First take it out of each project, while you still have the command:
+
+```bash
+frugly uninstall --dry-run
+frugly uninstall
+```
+
+This removes the hooks, the rules block, and the starter skills that you did not change. It names what it
+leaves in place, such as `.frugly.json` and the backups. Files that `generate` wrote stay too.
+
+Then remove the tool: `pipx uninstall frugly`, `uv tool uninstall frugly`,
+`claude plugin uninstall frugly@frugly` or `codex plugin remove frugly@frugly`.
+Saved outputs in `~/.cache/frugly` are safe to delete.

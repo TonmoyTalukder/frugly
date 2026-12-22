@@ -1,0 +1,40 @@
+# Changelog
+
+## 0.1.0 - not released
+
+First version as a package. Compared with the internal scripts it replaces:
+
+- The compaction limit follows the model's context window, and one model call is never blocked twice.
+  Before, a failing test on a 200k model could block compaction until a request failed.
+- The output trim runs after the command. Before, it rewrote the command, so a `cd` was lost and
+  permission rules saw a different command.
+- Trimmed output is saved in full, and log trimming knows many more kinds of fault.
+- Text that only mentions a test command, such as a commit message, no longer counts as a run.
+- Descriptions in generated files are quoted, so they are valid YAML.
+- The generator does not replace hand-written files, and deletes only its own.
+- One configuration file with presets replaces a copy of the scripts in each repository.
+- New: `init`, `uninstall`, `doctor`, `measure`, and Claude Code and Codex plugin manifests.
+- A repository can hold its own copy of the tool (`launcher`), and `doctor --strict` fails on a warning.
+- The gate reads failures from the output too. An agent pipes most test runs through `tail`, and the
+  exit status is then that of `tail`. In 446 past sessions this raised the failures it sees from 277 to 2,907.
+- New presets: `make`, `java`, `dotnet`, `ruby` and `php`. `node` knows Playwright, Cypress, Turborepo, Nx and Deno.
+- `init` keeps Windows line endings and a byte order mark.
+- `doctor` finds outdated rules, changed hooks and a personal settings file that overrides the project.
+- `init --skills` adds starter skills for any language and framework, with a setup skill that fills in
+  the task table from the repository. `doctor` checks the table.
+- Five optional starter skills: `spec-and-plan`, `database-changes`, `api-changes`, `access-and-security` and
+  `design-styles`. `suggest` lists them with when each one fits.
+- `suggest` lists skills and plugins by others that fit some projects. The setup skill suggests at most two.
+  The task table can name a skill from a plugin, and `doctor` warns when superpowers and `change-workflow`
+  are both on.
+- Codex gets the idle rule and the recap, in `.codex/hooks.json` or with the plugin.
+- The idle rule reads the lifetime of the prompt cache from the session.
+- The gate reads results of tools it does not know, and keeps the earlier result when it cannot tell.
+- Naming a tool, such as `cat pytest.ini`, is not a run. A command that was refused is not a result.
+- The log trim keeps whole Go, Python, Java and JavaScript traces, and never cuts another command's output.
+- A damaged marker, a file that is not UTF-8 or a failed write stops `init`, `uninstall` and `generate`
+  before anything changes. Backups are numbered, and `generate --force` makes them too.
+- `generate` hands limits such as `disallowedTools` on to Claude Code, and names a key that nothing uses.
+- `init` finds toolchains in every folder, and works when `CLAUDE.md` or a skills folder is a link.
+- The licence is Apache 2.0.
+- `limit.max_chars` can cut long file reads. It is off by default.

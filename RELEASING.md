@@ -1,0 +1,18 @@
+# Releasing
+
+## Before the first release
+
+1. **Confirm the rights:** everyone with a right in the code agrees to the Apache License 2.0. Then remove
+   the `Private :: Do Not Upload` classifier from `pyproject.toml`; PyPI refuses the package until then.
+2. **Check** that the name `frugly` is still free on PyPI.
+3. **Set up trusted publishing** on PyPI for the workflow `publish.yml` and the environment `pypi`.
+4. **Update the notes** in `README.md` and `docs/installation.md` that there is no PyPI package.
+5. **Enable** private vulnerability reporting on GitHub.
+
+## Each release
+
+1. Change `__version__` in `src/frugly/__init__.py`. Run `python3 scripts/sync_plugin.py`.
+2. Add the version to `CHANGELOG.md`.
+3. Commit, push, and wait for CI.
+4. Create a GitHub Release with the tag `vX.Y.Z`. The workflow checks the licence, the version and
+   the tests, then publishes.
