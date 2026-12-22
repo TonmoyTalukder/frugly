@@ -23,8 +23,12 @@ def outputs() -> dict:
     author = {"name": "Tonmoy Talukder"}
     plugin = {"name": "frugly", "version": __version__, "description": TEXT,
               "author": author, "repository": REPOSITORY, "license": "Apache-2.0", "skills": "./skills/"}
+    listing = {  # shown in Anthropic's plugin directory; Codex does not know these keys
+        "homepage": REPOSITORY, "documentationUrl": f"{REPOSITORY}/blob/main/docs/README.md",
+        "supportUrl": f"{REPOSITORY}/issues", "privacyPolicyUrl": f"{REPOSITORY}#privacy",
+        "keywords": ["tokens", "context", "compaction", "hooks", "skills"]}
     return {
-        ".claude-plugin/plugin.json": plugin,
+        ".claude-plugin/plugin.json": dict(plugin, **listing),
         # Without a `hooks` key, Codex would run hooks/hooks.json, which is for Claude Code.
         ".codex-plugin/plugin.json": dict(plugin, hooks="./hooks/codex.json"),
         ".claude-plugin/marketplace.json": {

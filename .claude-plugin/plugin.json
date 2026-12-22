@@ -7,5 +7,16 @@
   },
   "repository": "https://github.com/TonmoyTalukder/frugly",
   "license": "Apache-2.0",
-  "skills": "./skills/"
+  "skills": "./skills/",
+  "homepage": "https://github.com/TonmoyTalukder/frugly",
+  "documentationUrl": "https://github.com/TonmoyTalukder/frugly/blob/main/docs/README.md",
+  "supportUrl": "https://github.com/TonmoyTalukder/frugly/issues",
+  "privacyPolicyUrl": "https://github.com/TonmoyTalukder/frugly#privacy",
+  "keywords": [
+    "tokens",
+    "context",
+    "compaction",
+    "hooks",
+    "skills"
+  ]
 }
