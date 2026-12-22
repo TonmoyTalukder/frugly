@@ -99,6 +99,11 @@ def flow() -> str:
             f"{_wide()}{_narrow()}<figcaption aria-live=\"polite\">{texts}</figcaption></figure>")
 
 
+def still() -> str:
+    """The same drawing without buttons, for a home page without JavaScript."""
+    return f'<figure class="fig flow-map">{_wide()}{_narrow()}</figure>'
+
+
 # (from, to, text), or (at, None, text) for something that happens in one place
 SEQUENCES = {
     "trim": (["Agent", "Claude Code", "frugly", "Your disk"], [
