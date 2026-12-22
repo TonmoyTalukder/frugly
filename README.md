@@ -4,7 +4,8 @@ Keeps coding-agent sessions small. Every model call sends the whole conversation
 output and stale context are paid for many times. frugly removes them, and keeps your agent
 rules in one place.
 
-> **Version 0.1.0, early.** It is installed from GitHub; there is no PyPI package yet.
+> **Beta: version 0.1.0-beta.1.** It is installed from GitHub; there is no PyPI package yet. Settings and commands can
+> still change. Please [report what goes wrong](https://github.com/TonmoyTalukder/frugly/issues).
 
 | Part | What it does |
 |---|---|

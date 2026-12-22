@@ -1,4 +1,4 @@
-# Publishes to PyPI when a GitHub Release is published. It uses trusted publishing, so there is
+# Publishes to PyPI when a GitHub Release is published. A pre-release, such as a beta, stays on GitHub. It uses trusted publishing, so there is
 # no token to store. Set it up once: see RELEASING.md.
 name: publish
 
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   pypi:
+    if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

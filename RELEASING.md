@@ -1,6 +1,6 @@
 # Releasing
 
-## Before the first release
+## Before the first release on PyPI
 
 1. **Confirm the rights:** everyone with a right in the code agrees to the Apache License 2.0. Then remove
    the `Private :: Do Not Upload` classifier from `pyproject.toml`; PyPI refuses the package until then.
@@ -27,4 +27,7 @@ The directory takes the icon only at the first submission. It checks each later 
 2. Add the version to `CHANGELOG.md`.
 3. Commit, push, and wait for CI.
 4. Create a GitHub Release with the tag `vX.Y.Z`. The workflow checks the licence, the version and
-   the tests, then publishes.
+   the tests, then publishes to PyPI.
+
+A beta has a version such as `0.1.0-beta.1`. Mark its GitHub Release as a **pre-release**: then nothing goes to
+PyPI. Change the version in `README.md`, `docs/installation.md` and `docs/integration.md` too.

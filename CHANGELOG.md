@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.0 - not released
+## 0.1.0-beta.1 - 2026-12-22
+
+The first public beta, on GitHub only. Settings and commands can still change before 0.1.0.
 
 First version as a package. Compared with the internal scripts it replaces:
 

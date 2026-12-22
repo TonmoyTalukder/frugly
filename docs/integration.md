@@ -246,7 +246,7 @@ When you use the generator with [pre-commit](https://pre-commit.com), this check
 ```yaml
 repos:
   - repo: https://github.com/TonmoyTalukder/frugly
-    rev: main  # use a tag when there is a release
+    rev: v0.1.0-beta.1
     hooks:
       - id: frugly-generate
 ```
