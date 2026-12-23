@@ -432,6 +432,18 @@ class Measure(TempCase):
         self.assertEqual(result["after"]["tokens_per_call"], 300_010)
         self.assertIn("300,010", measure.table(result))
 
+    def test_the_main_thread_and_the_subagents_are_apart(self):
+        def record(size, side, written):
+            return {"when": 1, "side": side, "session": "s", "input_tokens": 0, "output_tokens": 0,
+                    "cache_read_input_tokens": size - written, "cache_creation_input_tokens": written}
+        result = measure.summarise([record(200_000, False, 1000), record(100_000, True, 5000),
+                                    record(60_000, True, 0)])
+        self.assertEqual((result["main_calls"], result["subagent_calls"]), (1, 2))
+        self.assertEqual((result["context_mean"], result["subagent_context_mean"]), (200_000, 80_000))
+        self.assertEqual(result["writes_per_call"], 2000)
+        self.assertEqual(measure.summarise([])["subagent_context_mean"], 0)
+        self.assertIn("80,000", measure.table({"all": result}))
+
 
 if __name__ == "__main__":
     unittest.main()

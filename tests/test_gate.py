@@ -258,6 +258,11 @@ class NeverTooLong(GateCase):
     def test_a_context_over_200k_shows_a_large_window(self):
         self.assertIsNotNone(self.failing(context=300_000).gate())
 
+    def test_a_subagent_never_waits(self):
+        self.failing()  # in the main thread, whose transcript the event names
+        self.assertIsNone(self.gate(agent_id="a1"))
+        self.assertIsNotNone(self.gate())  # and it leaves no trace in the state of the main thread
+
     def test_the_ceiling(self):
         self.assertIsNone(self.failing(context=700_000).gate())
 

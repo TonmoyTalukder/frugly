@@ -6,6 +6,8 @@ Automatic compaction is postponed in two cases:
     cannot be read, such as an unknown tool behind a pipe, does not change what is known;
   * almost done: Claude ran `frugly hold "<step>"`.
 
+A subagent always compacts at once.
+
 It must never be postponed so long that a request no longer fits. Three rules ensure that:
 
   1. never at or above the ceiling, nor above 92% of the model's context window;
@@ -209,6 +211,11 @@ def gate(event: dict, config: Config, folder: Path | None = None, now: float | N
         return None  # the user's own /compact always runs
     if transcript.is_codex(event.get("transcript_path")):
         return None  # Codex ends the whole turn when a hook stops the compaction
+    if event.get("agent_id"):
+        # The event names the transcript of the main thread, so its size and its checks say nothing about the
+        # subagent. Waiting on them could fill the subagent's context.
+        findings.add(config, "gate", "compaction ran in a subagent: it never waits there")
+        return None
     try:
         state = analyse(transcript.read(event["transcript_path"]), config)
     except (OSError, KeyError, TypeError):

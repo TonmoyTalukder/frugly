@@ -62,13 +62,19 @@ def _add(found: dict[str, dict], line: str, session: str) -> None:
 def summarise(records: list[dict]) -> dict:
     total = {field: sum(r[field] for r in records) for field in FIELDS}
     main = sorted(context_size(r) for r in records if not r["side"])
+    side = [context_size(r) for r in records if r["side"]]
     return {
         "calls": len(records),
+        "main_calls": len(main),
+        "subagent_calls": len(side),
         "sessions": len({r["session"] for r in records}),
         "days": len({datetime.fromtimestamp(r["when"], timezone.utc).date() for r in records}),
+        "context_mean": sum(main) // len(main) if main else 0,
+        "subagent_context_mean": sum(side) // len(side) if side else 0,
         "context_median": main[len(main) // 2] if main else 0,
         "context_p90": main[int(len(main) * 0.9)] if main else 0,
         "tokens_per_call": sum(total.values()) // len(records) if records else 0,
+        "writes_per_call": total["cache_creation_input_tokens"] // len(records) if records else 0,
         **total,
     }
 
@@ -81,9 +87,11 @@ def report(records: list[dict], split: float | None) -> dict[str, dict]:
 
 
 ROWS = (
-    ("calls", "Model calls"), ("sessions", "Sessions"), ("days", "Active days"),
-    ("tokens_per_call", "Tokens per call"), ("context_median", "Median context, main thread"),
-    ("context_p90", "90th percentile context"), ("input_tokens", "Uncached input"),
+    ("calls", "Model calls"), ("main_calls", "  main thread"), ("subagent_calls", "  subagents"),
+    ("sessions", "Sessions"), ("days", "Active days"), ("tokens_per_call", "Tokens per call"),
+    ("writes_per_call", "Cache writes per call"), ("context_mean", "Average context, main thread"),
+    ("subagent_context_mean", "Average context, subagents"), ("context_median", "Median context, main thread"),
+    ("context_p90", "90th percentile, main thread"), ("input_tokens", "Uncached input"),
     ("cache_read_input_tokens", "Cache reads"), ("cache_creation_input_tokens", "Cache writes"),
     ("output_tokens", "Output"),
 )
