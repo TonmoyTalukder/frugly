@@ -87,11 +87,14 @@ def reuse(event: dict, config: Config, now: float | None = None, folder: Path | 
     if running or context < rule["min_context"] or now - when <= lifetime:
         return None
     session = f"{event.get('session_id') or ''}-agents"
-    state = gate.load_state(session, folder)
-    if state.get(name) == when:  # sent again: the agent chose the old one
+    with gate.lock_state(session, folder):  # an agent can send several messages in one step
+        state = gate.load_state(session, folder)
+        again = state.get(name) == when
+        saved = again or gate.save_state(session, dict(state, **{name: when}), folder)
+    if again:  # the agent chose the old one
         findings.add(config, "reuse", f"the message was sent again, at {findings.size(context)}")
         return None
-    if not gate.save_state(session, dict(state, **{name: when}), folder):
+    if not saved:
         return None  # without the record it would hold every message
     minutes = int((now - when) // 60)
     findings.add(config, "reuse", f"a message to a subagent was held at {findings.size(context)}, after {minutes} min")

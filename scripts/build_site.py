@@ -426,6 +426,8 @@ def check(out: Path) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 2 or any(arg.startswith("-") for arg in sys.argv[1:]):
+        sys.exit("usage: python3 scripts/build_site.py [FOLDER]   (without FOLDER: _site)")
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve()
     if out.exists() and not (out / "search.json").exists():
         sys.exit(f"{out} exists and was not built by this script")

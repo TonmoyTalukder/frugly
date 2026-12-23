@@ -120,6 +120,32 @@ def find_root(start: str | os.PathLike | None = None) -> Path:
     return here
 
 
+def main_checkout(root: Path) -> Path:
+    """The main checkout, when `root` is a Git worktree. Else `root`."""
+    link = root / ".git"
+    try:
+        if link.is_file():
+            tree = Path(link.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
+            if tree.is_absolute() and tree.parent.name == "worktrees" and tree.parents[1].name == ".git":
+                return tree.parents[2]
+    except (OSError, UnicodeError):
+        pass
+    return root
+
+
+def _of_the_session(start: str | os.PathLike | None) -> str | os.PathLike | None:
+    """Where a hook looks for the settings. The agent can go into another repository inside the project, such as a
+    submodule. The session, its hooks and its rules are still those of the project where it started, so its settings
+    count too, unless that repository has its own. A session that starts in there does not take them, and a worktree
+    is a checkout of its own."""
+    session = os.environ.get("CLAUDE_PROJECT_DIR")
+    if not start or not session:
+        return start
+    here, project = find_root(start), find_root(session)
+    inside = project in here.parents and (project / FILENAME).is_file()
+    return project if inside and not (here / FILENAME).is_file() and main_checkout(here) == here else start
+
+
 def _wrong(message: str, skipped: list[str] | None) -> None:
     """A mistake in the file. A command stops at it. A hook notes it in `skipped` and goes on with the rest."""
     if skipped is None:
@@ -213,6 +239,12 @@ def build(root: Path, user: dict, skipped: list[str] | None = None) -> Config:
         _wrong(f"unknown preset(s) {unknown}; choose from {sorted(PRESETS)}", skipped)
         data["presets"] = [p for p in data["presets"] if p in PRESETS]
 
+    if data["engineers"] != DEFAULTS["engineers"]:
+        from .team import usable  # not at the top: a hook starts on every command, and most projects have the default
+        data["engineers"], error = usable(data["engineers"])
+        if error:
+            _wrong(error, skipped)
+
     def each(make, items) -> list:
         made = []
         for i, item in enumerate(items):
@@ -252,6 +284,7 @@ def load_for_hook(start: str | os.PathLike | None = None) -> Config:
     """The same, but a hook must not break a session: a value it cannot use gets its default, and a file that is not
     JSON gives all the defaults. So a project can have a setting that an older frugly does not know.
     `frugly doctor` reports the error."""
+    start = _of_the_session(start)
     try:
         return load(start, [])
     except Exception:

@@ -22,7 +22,11 @@ def _with_update(event: dict, config, result: dict | None) -> dict | None:
     if (script or prompt.lstrip().startswith("/") or any(m in prompt for m in gate.AUTOMATED)
             or transcript.is_codex(path)):
         return result
-    text = updates.notice(config)
+    try:
+        text = updates.notice(config)
+    except Exception as exc:  # what the other parts found for this message is worth more
+        findings.error(config, "idle", exc)
+        return result
     if not text:
         return result
     more = ((result or {}).get("hookSpecificOutput") or {}).get("additionalContext")

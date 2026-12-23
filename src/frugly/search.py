@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import findings
 from .config import Config, cache_dir
-from .gate import AUTOMATED, load_state, save_state
+from .gate import AUTOMATED, load_state, lock_state, locked, save_state
 from .shell import commands
 from .transcript import is_codex
 
@@ -407,6 +407,11 @@ def decide(data: dict) -> dict:
 
 def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool = False) -> None:
     """After each search: move the limit, and change between the map and the graph when the other one is cheaper."""
+    with locked(lambda: _limit_file(config.root)):  # two sessions can end a search at once
+        _learn_from(config, case, now, mapped)
+
+
+def _learn_from(config: Config, case: dict | None, now: str, mapped: bool) -> None:
     data = load_limit(config)
     cost = min(case["steps"] * STEP_TOKENS + case["chars"] // 4, 25 * STEP_TOKENS) if case else 0
     free = mapped and config["search"]["mode"] == "auto"
@@ -436,7 +441,7 @@ def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool =
         path = _limit_file(config.root)
         spare = path.with_suffix(f".{os.getpid()}")
         spare.write_text(json.dumps(after), encoding="utf-8")
-        os.replace(spare, path)  # two sessions can end a search at once
+        os.replace(spare, path)
     except OSError:
         pass
 
@@ -496,14 +501,15 @@ def new_message(event: dict, config: Config) -> dict | None:
     if not _on(config):
         return None
     key = _key(event)
-    state = load_state(key)
-    _end(state, config)
     prompt = str(event.get("prompt") or "")
-    state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
     person = not prompt.lstrip().startswith("/") and not any(m in prompt for m in AUTOMATED)
-    rows = _new_rows(config, state) if person else []
-    pages = _new_pages(config, state, prompt) if person else []
-    save_state(key, state)
+    with lock_state(key):
+        state = load_state(key)
+        _end(state, config)
+        state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
+        rows = _new_rows(config, state) if person else []
+        pages = _new_pages(config, state, prompt) if person else []
+        save_state(key, state)
     if not (rows or pages) or is_codex(event.get("transcript_path")):  # not tested there
         return None
     lines = [f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it "
@@ -539,10 +545,11 @@ def _new_rows(config: Config, state: dict) -> list[str]:
 def forget(event: dict) -> None:
     """After a compaction the agent has to open its files again."""
     key = _key(event)
-    state = load_state(key)
-    if state.pop("ranges", None) or state.get("given"):
-        state.pop("given", None)
-        save_state(key, state)
+    with lock_state(key):
+        state = load_state(key)
+        if state.pop("ranges", None) or state.get("given"):
+            state.pop("given", None)
+            save_state(key, state)
 
 
 def _end(state: dict, config: Config) -> None:
@@ -585,7 +592,12 @@ def hook(event: dict, config: Config, now: float | None = None, chance: int | No
     seen = [(found, call) for found, call in seen if found[0] is not None]
     if not seen and not opened:
         return None
-    now = time.time() if now is None else now
+    with lock_state(_key(event)):
+        return _step(event, config, opened, seen, time.time() if now is None else now, chance)
+
+
+def _step(event: dict, config: Config, opened: bool, seen: list[tuple], now: float, chance: int | None) -> dict | None:
+    """One step of the agent that searched, or opened the map."""
     key = _key(event)
     state = load_state(key)
     if opened:

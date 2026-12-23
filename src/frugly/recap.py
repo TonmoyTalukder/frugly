@@ -61,9 +61,8 @@ def _log(event: dict, config: Config, files: int | None) -> None:
     from . import findings, gate
 
     session, by_hand = str(event.get("session_id") or ""), ""
-    memory = gate.load_state(session)
-    if memory.pop("waiting_since", None):  # the gate ends its own wait, so this was /compact
-        gate.save_state(session, memory)
+    if gate.load_state(session).get("waiting_since"):  # the gate ends its own wait, so this was /compact
+        gate.update_state(session, drop=("waiting_since",))
         by_hand = " by hand, while the gate waited"
     count = "an unknown number of" if files is None else files
     findings.add(config, "recap", f"after a compaction{by_hand}, with {count} uncommitted files")

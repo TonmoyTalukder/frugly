@@ -264,6 +264,10 @@ frugly init
 
 Then start the assistant in that folder when you work on that part.
 
+**Another Git repository inside the project,** such as a submodule: when Claude Code started in the outer project and goes into it, the
+settings of the outer project still count, unless the inner one has its own `.frugly.json`. A session that starts in the inner
+repository does not take them. Codex does not tell a hook where the session started, so there the inner repository has the defaults.
+
 ## Rules and skills
 
 `init` adds short rules about saving tokens. Two more parts are optional.

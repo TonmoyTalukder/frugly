@@ -26,7 +26,9 @@ returns a short report. `frugly init` adds the ones that your project needs. Wha
 
 So an API gets no `frontend-engineer`, and a frontend no `backend-engineer`. A full-stack project gets both.
 
-- **Your own subagents win.** With a `go-backend-engineer` of yours, you get no `backend-engineer` beside it.
+- **Your own subagents win.** With a `go-backend-engineer` of yours, you get no `backend-engineer` beside it, and with a
+  `code-reviewer` no `pr-reviewer`. An agent in your own `~/.claude/agents/` counts too, because one of the project with the same name would
+  hide it. It only stops `init` from adding ours. It removes none that is there for the others in the project.
 - **`init` says what it found,** and `frugly init --dry-run` shows it before anything is written.
 - **It can be wrong,** because it does not read your code. Then change it:
 
@@ -44,6 +46,7 @@ frugly set engineers default                       # by the project again
 
 The files go to `.claude/agents/`, and with `--platform claude,agents` also to `.codex/agents/`. When the
 [generator source](configuration.md#generator-source) exists, or with `--rules`, they go there once and `frugly generate` writes both.
+Each one is then a line in `CLAUDE.md`. When that file would get longer than `generate.root_line_cap`, `init` adds no new engineers and says so.
 
 **Your project generates its subagents?** When a file in `.claude/agents/` or `.codex/agents/` has a banner such as `GENERATED FILE`,
 frugly writes nothing into that folder, because your generator would not know the new files. `init` names the engineers that fit, and
@@ -65,10 +68,14 @@ In our test `database-engineer` got its skill in 4 of 4 runs. In a small review 
 
 An [automatic update](installation.md#automatic-updates) brings the new engineers to your computer, and changes no project. At your first message in
 a project, the agent does what you asked, then tells you in one line what is new and asks whether to run `frugly init`. It asks once for each
-version. We leave this to you because the files belong to everybody in the project.
+version, and all worktrees of a repository count as one project. We leave this to you because the files belong to everybody in the project.
 
 `init` then adds new engineers that fit, brings newer text into those that nobody changed, and removes unchanged ones that do not fit any more. **What
-you changed stays.** The last line of each file shows frugly which ones those are. A frugly that is older than the one of your colleague changes nothing.
+you changed stays.** The last line of each file shows frugly which ones those are. When the engineers are from a newer
+frugly, an older one leaves them, the rules and the hooks as they are, and asks you to update. It knows this from the engineers, so not in a project without
+them. When the setting names an engineer that your frugly does not know, commands stop with an error and change nothing, and the hooks ignore that name.
+
+With [a copy in the repository](installation.md#a-copy-in-the-repository), replace that copy first. `init` and `doctor` say so when it is older.
 
 The question comes in Claude Code only. In Codex, run `frugly init` yourself after an [update](installation.md#update).
 

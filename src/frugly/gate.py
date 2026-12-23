@@ -20,10 +20,12 @@ Every failure to read or write state lets compaction run.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from . import builtin, findings, transcript
@@ -87,6 +89,41 @@ def save_state(session: str, state: dict, folder: Path | None = None) -> bool:
     return True
 
 
+@contextlib.contextmanager
+def locked(file: Callable[[], Path]):
+    """One process at a time for a file that is read, changed and written again. Hooks of one session can run at the
+    same moment, and without this the last one would undo what the others wrote. A hook must not hang or fail here:
+    after two seconds, or where this lock does not exist, it goes on without."""
+    lock = None
+    with contextlib.suppress(ImportError, OSError):
+        import fcntl
+        lock = open(f"{file()}.lock", "a")
+        os.utime(lock.fileno())  # `save_state` deletes what nobody used for a week
+        for _ in range(200):
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(0.01)
+    try:
+        yield
+    finally:
+        if lock:
+            lock.close()  # this ends the lock, and so does the end of the process
+
+
+def lock_state(session: str, folder: Path | None = None):
+    """For a hook that reads the state, decides, and saves all of it."""
+    return locked(lambda: _state_file(session, folder))
+
+
+def update_state(session: str, folder: Path | None = None, drop: tuple[str, ...] = (), **new) -> bool:
+    """Change these keys only, in the state as it is now. Another hook can have changed the others."""
+    with lock_state(session, folder):
+        state = {key: value for key, value in load_state(session, folder).items() if key not in drop}
+        return save_state(session, {**state, **new}, folder)
+
+
 def window_in(event: dict) -> int | None:
     """The model's context window, when this Claude Code version sends it to hooks."""
     size = (event.get("context_window") or {}).get("context_window_size")
@@ -97,9 +134,8 @@ def remember_window(event: dict, folder: Path | None = None) -> None:
     """Tool hooks receive the window; PreCompact may not. Keep it for the gate."""
     size, session = window_in(event), str(event.get("session_id") or "")
     if size and session and not event.get("agent_id"):  # a subagent can use another model
-        state = load_state(session, folder)
-        if state.get("window") != size:
-            save_state(session, dict(state, window=size), folder)
+        if load_state(session, folder).get("window") != size:
+            update_state(session, folder, window=size)
 
 
 # --- the gate ---------------------------------------------------------------------------
@@ -245,16 +281,14 @@ def gate(event: dict, config: Config, folder: Path | None = None, now: float | N
             why = "there was no model call yet"
         elif memory.get("blocked_call") == state["last_call"]:
             why = "it was asked twice for one model call"
-        elif not save_state(session, dict(memory, blocked_call=state["last_call"],
-                                          waiting_since=since or now), folder):
+        elif not update_state(session, folder, blocked_call=state["last_call"], waiting_since=since or now):
             why = "the state could not be saved"  # without the record, rule 3 cannot hold
     size = findings.size(state["context"])
     if why:
         waited = ""
         if since:
             waited = f" after it waited {max(0, int((now - since) // 60))} min"
-            memory.pop("waiting_since")
-            save_state(session, memory, folder)
+            update_state(session, folder, drop=("waiting_since",))
         findings.add(config, "gate", f"compaction ran at {size}{waited}: {why}")
         return None
     cause = _evidence(state["failure"], config) if state["debugging"] else "a hold"
@@ -299,7 +333,7 @@ def stage(event: dict, config: Config, command: str, output: str, folder: Path |
     if state["hold"] or (done == "commit" and state["debugging"]):
         return None
     announced = _announced(config.root)
-    if not (announced or done == "commit") or not save_state(session, dict(memory, stage=[done, context]), folder):
+    if not (announced or done == "commit") or not update_state(session, folder, stage=[done, context]):
         return None
     findings.add(config, "stage", f"advice at {findings.size(context)}, after a {done}")
     news = (f"frugly: this session holds {context // 1000}k tokens, and "
@@ -346,9 +380,8 @@ def idle(event: dict, config: Config, now: float | None = None,
     session = str(event.get("session_id") or "")
     state = load_state(session, folder)
     mark = state.get("clocks")  # at the message before this one
-    state["clocks"] = [now, awake]
     if session:
-        save_state(session, state, folder)
+        update_state(session, folder, clocks=[now, awake])
     prompt = str(event.get("prompt") or "")
     if prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED):
         return None
@@ -380,7 +413,7 @@ def idle(event: dict, config: Config, now: float | None = None,
             entries, last, context, lifetime, config, window_in(event) or state.get("window")):
         findings.add(config, "idle", f"left to Claude Code, at {findings.size(context)}")
         return None
-    if not save_state(session, dict(state, idle_held=now), folder):
+    if not update_state(session, folder, idle_held=now):
         return None
     minutes = int((now - when) // 60)
     findings.add(config, "idle", f"a message was held at {findings.size(context)}, after {minutes} min")

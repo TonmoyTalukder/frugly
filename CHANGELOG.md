@@ -9,6 +9,18 @@
 - `frugly show CLAUDE.md` prints the rules, and `frugly show debugger` an engineer, for that source.
 - `frugly doctor` does not warn about missing rules in such a project. It warns when the rules there are from another version.
 - Fixed: `frugly init` said that the project has no map, although `search.map` named a skill of the project.
+- Fixed: an engineer in `.frugly.json` that this version does not know stopped `init`, `doctor` and `suggest` with a traceback, and `frugly set` wrote
+  half of a change. Now commands give a clear error and write nothing, the hooks ignore the name, and `doctor` shows it.
+- Fixed: [the message after an update](docs/engineers.md#after-an-update-of-frugly) was lost after an error, came again in each worktree, and said that `init` brings an
+  engineer when it removes one. In a project with an older copy of frugly inside, it now says to replace that copy first.
+- Fixed: a `code-reviewer` of yours did not stop our `pr-reviewer`, and your own agents in `~/.claude/agents/` were not looked at.
+- Fixed, with the generator: `init` added engineers that made `CLAUDE.md` too long for `generate`, an engineer from before the source stayed
+  after you left it out, and `uninstall` did not name the source and the generated files that it leaves.
+- Fixed: an older frugly wrote its older rules over those of a newer one.
+- Fixed: in a submodule or another repository inside the project, the hooks used the defaults instead of the settings of the project. And in a
+  session that starts in a folder below the settings, the help in long searches did not start. Run `frugly init` once, because
+  that hook changed.
+- Fixed: two hooks of one session at the same moment could undo what the other one wrote. So a message to an old subagent could be held twice.
 
 ## 0.1.0-beta.6 - 2026-12-23
 

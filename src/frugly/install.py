@@ -12,11 +12,11 @@ import os
 import re
 from pathlib import Path
 
-from . import banner, companions, findings, project, team
+from . import __version__, banner, companions, findings, project, team
 from . import config as cfg
 from . import skills as starter
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
-from .generate import SourceError, generate, is_generated
+from .generate import GENERATED_IN, SourceError, generate, is_generated, render
 from .presets import MARKERS
 from .rules import END, START, add_block, has_block, remove_block
 
@@ -53,7 +53,10 @@ PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
 CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
 # This one runs after every step. So it looks at the settings before it starts Python: a project that was not set
 # up, or that turned it off, does not wait for it.
-SEARCH_GUARD = ("""f="${CLAUDE_PROJECT_DIR:-.}/.frugly.json"; [ -f "$f" ] || exit 0; """
+# A session can start in a folder below the settings, so it looks upwards, as far as the repository goes. Only words of
+# the shell itself, so it starts no other program. The last test ends the loop at the top of the disk.
+SEARCH_GUARD = ("""d="${CLAUDE_PROJECT_DIR:-$PWD}"; while [ ! -f "$d/.frugly.json" ] && [ ! -e "$d/.git" ] && """
+                """[ "$d" != "${d%/*}" ]; do d="${d%/*}"; done; f="$d/.frugly.json"; [ -f "$f" ] || exit 0; """
                 """! grep -Eq '"mode": *"off"' "$f" || exit 0; """)
 
 
@@ -216,11 +219,21 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         user.setdefault("generate", {})["gemini"] = True
     config = cfg.build(root, user)
     writes: list[tuple[Path, str | None]] = [(path, _dump(user))] if user != before else []
+    later = team.newer(root)
+    if later:
+        notes.append(f"This project was set up by frugly {later}, and yours is {__version__}. So the engineers, rules "
+                     "and hooks that are here stay as they are. Update frugly to change them.")
+    copy_version = team.old_copy(config)
+    if copy_version:
+        notes.append(f"The copy of frugly in this project, {config.launcher}, is version {copy_version}, and this is "
+                     f"{__version__}. Replace the copy too: {COPY}." + ("" if team.fits_copy(config) else
+                     " Until then you get no new engineers, because the copy does not know the command that they use."))
 
     if "claude" in platforms:
         path = root / SETTINGS
         old = read_json_object(path)
-        new = _claude_hooks(root, old, config, notes)
+        new = copy.deepcopy(old) if later and config["hooks"] and own_hooks(old) else \
+            _claude_hooks(root, old, config, notes)
         want = config["compact"]["window"]
         if new.setdefault("autoCompactWindow", want) != want:
             notes.append(f"Kept your autoCompactWindow of {new['autoCompactWindow']} "
@@ -237,7 +250,9 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
     if "agents" in platforms:
         path = root / CODEX_HOOKS_FILE
         old = read_json_object(path)
-        if config["hooks"] and not codex_plugin_enabled():
+        if later and config["hooks"] and own_hooks(old):
+            new = old
+        elif config["hooks"] and not codex_plugin_enabled():
             new = add_hooks(old, config["launcher"], codex=True)
         else:
             new = strip_hooks(old)
@@ -253,7 +268,7 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         writes += found
         notes += more
         planned = [path for path, _ in found]
-    crew, more = team.plan(config, platforms, rules or source.exists())
+    crew, more = _crew(config, platforms, rules or source.exists())
     writes += crew
     notes += more
     if rules and not source.exists():
@@ -272,7 +287,7 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
                 if path.resolve() not in told:
                     notes += _for_the_source(config, path.name, text, line, planned, dict(crew))
                 told.add(path.resolve())
-            elif not is_generated(path):
+            elif not is_generated(path) and not (later and has_block(text)):
                 block = starter.rules_for(config, path.name, planned, crew=dict(crew))
                 writes.append((path, add_block(text, block, str(path))))
 
@@ -291,6 +306,28 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         notes.append(f"This project has no map yet: a table that names the files to open for each kind of task. "
                      f"To add it, run: {config.launcher} init --skills")
     return (changes or ["nothing to change"]) + notes
+
+
+def _crew(config: cfg.Config, platforms: list[str], source: bool) -> tuple[list, list[str]]:
+    """The plan for the engineers. With the generator, each one is a line in CLAUDE.md, and that file has a limit: new
+    ones that do not fit stay out, because `generate` would refuse all of it."""
+    crew, notes = team.plan(config, platforms, source)
+    new = [path for path, text in crew if text is not None and not path.exists()]
+    if not new or not source:
+        return crew, notes
+    try:
+        render(config)
+    except (SourceError, FileError):
+        return crew, notes  # there is no source yet, or `generate` fails without them too, and says why
+    try:
+        render(config, dict(crew))
+    except SourceError as exc:
+        names = ", ".join(path.stem for path in new)
+        return [(path, text) for path, text in crew if path not in new], [
+            f"No new engineers: {names}. With them, {exc} You can also allow more lines, with: {config.launcher} set "
+            f"generate.root_line_cap NUMBER. Then run init again. For fewer engineers: {config.launcher} set engineers "
+            "NAME,NAME"]
+    return crew, notes
 
 
 def _rules_state(config: cfg.Config, text: str, planned: list[Path] = (), crew: dict | None = None) -> str:
@@ -341,6 +378,7 @@ def _claude_hooks(root: Path, old: dict, config: cfg.Config, notes: list[str]) -
     return add_hooks(old, config["launcher"])
 
 
+COPY = "https://tonmoytalukder.github.io/frugly/docs/installation.html#a-copy-in-the-repository"
 PLUGIN_OFF = "claude plugin disable frugly --scope local"
 
 
@@ -377,6 +415,7 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
     left = [cfg.FILENAME] if (root / cfg.FILENAME).exists() else []
     if findings.folder_for(root).is_dir():
         left.append(f"{findings.FOLDER}/")
+    left += _from_the_generator(root)
     if "autoCompactWindow" in settings:
         left.append(f"autoCompactWindow in {SETTINGS}")
     left += [f"{tree}/{name}" for tree in starter.TREES.values()
@@ -394,6 +433,21 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
     if left:
         note.append(f"Left in place; remove by hand if you do not want it: {', '.join(left)}")
     return (done or ["nothing to remove"]) + note
+
+
+def _from_the_generator(root: Path) -> list[str]:
+    """The source of the generator and what it wrote. The source is the user's text, so `uninstall` only names it."""
+    try:
+        source = cfg.load(root, [])["generate"]["source"]
+    except cfg.ConfigError:
+        source = cfg.DEFAULTS["generate"]["source"]
+    made = [path for folder in GENERATED_IN for path in (root / folder).rglob("*")
+            if path.suffix in (".md", ".toml") and path.is_file() and is_generated(path)]
+    places = [*(name for name in PLATFORMS.values() if is_generated(root / name)),
+              *(f"{folder}/" for folder in GENERATED_IN if any((root / folder) in path.parents for path in made))]
+    here = (root / source).is_dir() and (places or (root / cfg.FILENAME).is_file())
+    return [*([f"{source}/, the source of the generator"] if here else []),
+            *([f"what `generate` wrote in {', '.join(places)}"] if places else [])]
 
 
 def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
@@ -428,12 +482,20 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
     if config["launcher"] and not (root / config["launcher"]).is_file():
         report("error", f"launcher {config['launcher']} does not exist, so no hook runs")
 
+    later = team.newer(root)
+    if later:
+        report("warning", f"this project was set up by frugly {later}, and yours is {__version__}. Update frugly")
+    copy_version = team.old_copy(config)
+    if copy_version:
+        report("warning", f"the copy of frugly in this project, {config.launcher}, is version {copy_version}, and this "
+                          f"is {__version__}. Replace the copy: {COPY}")
+
     platforms = platforms_here(root)
     settings = settings_of(SETTINGS)
     if "claude" in platforms or not platforms or "frugly" in companions.active(root):
         _check_claude(root, config, settings, settings_of(LOCAL_SETTINGS, "warning"), report)
     if "agents" in platforms:
-        _check_codex(config, settings_of(CODEX_HOOKS_FILE), report)
+        _check_codex(root, config, settings_of(CODEX_HOOKS_FILE), report)
 
     written: set[str] = set()
     if (root / config["generate"]["source"]).is_dir():
@@ -451,6 +513,10 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
             continue
         try:
             text = read_text(root / name)
+            if later and has_block(text):
+                blocks += 1
+                report("ok", f"rules block in {name}, from the newer frugly")
+                continue
             if banner.foreign(root / name):
                 state = _rules_state(config, text)
                 blocks += state != "missing" or name in used
@@ -480,7 +546,7 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
         report("ok", f"findings are logged in {findings.path_for(config)}")
     for level, text in starter.check(config):
         report(level, text)
-    writes, _ = team.plan(config, platforms, (root / config["generate"]["source"]).is_dir())
+    writes, _ = _crew(config, platforms, (root / config["generate"]["source"]).is_dir())
     if writes:
         names = ", ".join(sorted({path.stem for path, _ in writes}))
         report("note", f"the engineers do not match this project or this version: {names}. Run: {config.launcher} init")
@@ -520,7 +586,7 @@ def _check_claude(root: Path, config: cfg.Config, settings: dict, local: dict, r
     elif not present:
         report("warning", f"no hooks in the project settings. {run}. When the plugin supplies them for each "
                           f"user, or nobody wants them, run it with --no-hooks")
-    elif changed:
+    elif changed and not team.newer(root):
         report("warning", f"hooks changed or from another version: {', '.join(changed)}. {run}")
     else:
         report("ok", "all hooks are in the project settings")
@@ -547,7 +613,7 @@ def _check_claude(root: Path, config: cfg.Config, settings: dict, local: dict, r
         report("error", f"the hooks run twice: {LOCAL_SETTINGS} holds them too")
 
 
-def _check_codex(config: cfg.Config, settings: dict, report) -> None:
+def _check_codex(root: Path, config: cfg.Config, settings: dict, report) -> None:
     present, run = own_hooks(settings), f"Run: {config.launcher} init"
     twice, changed = _compare(present, config, codex=True)
     if present and codex_plugin_enabled():
@@ -558,7 +624,7 @@ def _check_codex(config: cfg.Config, settings: dict, report) -> None:
             report("note", f"no hooks for Codex. {run}")
     elif twice:
         report("error", f"these hooks are in {CODEX_HOOKS_FILE} more than once: {', '.join(twice)}. {run}")
-    elif changed:
+    elif changed and not team.newer(root):
         report("warning", f"Codex hooks changed or from another version: {', '.join(changed)}. {run}")
     else:
         report("ok", f"Codex hooks are in {CODEX_HOOKS_FILE}; Codex runs them after you trust them "

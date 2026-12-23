@@ -8,6 +8,7 @@ somebody changed from an older one of its own.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from pathlib import Path
 
@@ -80,6 +81,7 @@ SAME = {
     "reliability-engineer": {"reliability", "sre"}, "maintenance-engineer": {"maintenance", "refactorer"},
     "release-engineer": {"release"}, "technical-writer": {"writer", "documentation", "docs"},
 }
+REVIEW, CODE = {"reviewer", "review", "auditor"}, {"code", "pull", "merge", "diff", "change", "changes"}
 CLAUDE, CODEX = ".claude/agents", ".codex/agents"
 
 
@@ -136,17 +138,32 @@ def for_codex(name: str, launcher: str = "frugly") -> str:
                    "# frugly:engineer {} {}\n")
 
 
-def choose(value: str, root: Path | None = None) -> tuple[list[str], list[str]]:
+def _words(value: str) -> list[str]:
+    return [w.strip() for w in value.split(",") if w.strip()] or ["auto"]
+
+
+def usable(value: str) -> tuple[str, str]:
+    """The part of the setting `engineers` that this version can use, and what is wrong with the rest, or nothing."""
+    words = _words(value)
+    wrong = [w for w in words if w not in ("auto", "all", "off") and w.removeprefix("-") not in ROLES]
+    if wrong:
+        good = ",".join(w for w in words if w not in wrong)
+        return usable(good)[0], (f"'engineers' names {', '.join(wrong)}, which this frugly does not know. Update "
+                                 "frugly, or choose others: frugly set engineers auto")
+    if "off" in words and len(words) > 1:
+        return "auto", "'engineers' has 'off' together with other words, and it stands alone"
+    return value or "auto", ""
+
+
+def choose(value: str, root: Path | None = None, here: set[str] | None = None) -> tuple[list[str], list[str]]:
     """The engineers of the setting `engineers`, and what to say about the choice.
 
     `auto` is those that the project needs. `all`, `off` and a list of names are what they say. `auto,NAME,-NAME` adds
-    one and leaves one out."""
-    words = [w.strip() for w in value.split(",") if w.strip()] or ["auto"]
-    wrong = [w for w in words if w not in ("auto", "all", "off") and w.removeprefix("-") not in ROLES]
-    if wrong:
-        raise ValueError(f"unknown engineer {', '.join(wrong)}; choose from auto, all, off, {', '.join(ROLES)}")
-    if "off" in words and len(words) > 1:
-        raise ValueError("engineers: 'off' stands alone")
+    one and leaves one out. `here` are the engineers that the project has already."""
+    words = _words(value)
+    error = usable(value)[1]
+    if error:
+        raise ValueError(f"{error}. Choose from auto, all, off, {', '.join(ROLES)}")
     if words == ["off"] or root is None:
         return [], []
     out = {w[1:] for w in words if w.startswith("-")}
@@ -156,7 +173,8 @@ def choose(value: str, root: Path | None = None) -> tuple[list[str], list[str]]:
         named = set(ROLES)
     elif "auto" in words or not named:
         kinds = project.kinds(root)
-        own = _own(root)
+        own, personal, not_added = _own(root), _personal(), []
+        here = _here(root) if here is None else here
         for name in ROLES:
             if name in named | out or not (name in ALWAYS or set(NEEDS[name]) & set(kinds)):
                 continue
@@ -164,8 +182,17 @@ def choose(value: str, root: Path | None = None) -> tuple[list[str], list[str]]:
             if same:
                 notes.append(f"You have your own {name}." if name in same else
                              f"No {name}, because you have {same[0]}.")
+                continue
+            # The files of a project belong to everybody. So what one person has at home adds nothing, and takes
+            # nothing away that is here for the others.
+            same = [] if name in here else [o for o in personal if o == name or _same_job(name, o)]
+            if same:
+                not_added.append(name if name in same else f"{name} (you have {same[0]})")
             else:
                 named.add(name)
+        if not_added:
+            notes.append(f"Not added, because you have your own for all your projects: {', '.join(not_added)}. To add "
+                         f"one for everybody here: frugly set engineers auto,{not_added[0].split()[0]}")
         seen = ", ".join(KINDS[k] for k in kinds) or "nothing that says more about it"
         crew = ", ".join(name for name in ROLES if name in named - out)
         notes.insert(0, f"Engineers for this project, which has {seen}: {crew or 'none'}.")
@@ -175,6 +202,9 @@ def choose(value: str, root: Path | None = None) -> tuple[list[str], list[str]]:
 def _same_job(name: str, own: str) -> bool:
     """Whether a subagent of the project does the job of our `name`. A backend-debugger is a debugger."""
     words = set(re.split(r"[^a-z0-9]+", own.lower()))
+    others = set().union(*(jobs for role, jobs in SAME.items() if role != name))
+    if name == "pr-reviewer" and words & REVIEW and not words & others and (words & CODE or words <= REVIEW):
+        return True  # a code-reviewer, but not a security-code-reviewer
     for job in ({"reviewer", "review", "auditor"}, SAME["debugger"], SAME["test-engineer"]):
         if words & job:
             ours = "reviewer" in name if "reviewer" in job else SAME[name] is job
@@ -185,8 +215,38 @@ def _same_job(name: str, own: str) -> bool:
 def _own(root: Path) -> list[str]:
     """The subagents of the project that are not ours."""
     return sorted({path.stem for folder, end in ((CLAUDE, "md"), (CODEX, "toml"))
-                   for path in (root / folder).glob(f"*.{end}")
+                   for path in (root / folder).rglob(f"*.{end}")
                    if "frugly:engineer" not in _text(path)})
+
+
+def _personal() -> list[str]:
+    """The subagents that this user has in every project. One of the project with the same name would hide theirs."""
+    claude = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return sorted({path.stem for folder, end in ((claude, "md"), (codex, "toml"))
+                   for path in (folder / "agents").rglob(f"*.{end}")})
+
+
+def _here(root: Path) -> set[str]:
+    return {name for name in ROLES for path in (root / CLAUDE / f"{name}.md", root / CODEX / f"{name}.toml")
+            if path.is_file()}
+
+
+def old_copy(config: Config) -> str:
+    """The version of the copy of frugly inside this repository, when that is older than the one that runs now."""
+    if not config["launcher"]:
+        return ""
+    match = re.search(r'^__version__ = "([^"]+)"', _text(_copy(config) / "__init__.py"), re.M)
+    return match[1] if match and _order(match[1]) < _order(__version__) else ""
+
+
+def fits_copy(config: Config) -> bool:
+    """Whether the copy knows the command that the engineers run. It came with them."""
+    return not old_copy(config) or (_copy(config) / "team.py").is_file()
+
+
+def _copy(config: Config) -> Path:
+    return (config.root / config.launcher).resolve().parents[1] / "src" / "frugly"
 
 
 def _text(path: Path) -> str:
@@ -214,13 +274,12 @@ def plan(config: Config, platforms: list[str], source: bool) -> tuple[list, list
     project's own generator writes: then the notes say what to add to its source."""
     if not {"claude", "agents"} & set(platforms):
         return [], []
-    later = newer(config.root)
-    if later:
-        return [], [f"The engineers here are from frugly {later}, and yours is {__version__}. Update it to change "
-                    "them."]
-    names, notes = choose(config["engineers"], config.root)
+    if newer(config.root) or not fits_copy(config):  # `init` says so
+        return [], []
+    here = _here(config.root) | {name for name in ROLES if source_path(config, name).is_file()}
+    names, notes = choose(config["engineers"], config.root, here)
     writes, kept, added = [], [], False
-    closed = {} if source else generated(config.root)
+    closed = generated(config.root)
     missing: dict[Path, list[str]] = {}
     for name in ROLES:
         for path, text in files(config, platforms, name, source):
@@ -237,6 +296,9 @@ def plan(config: Config, platforms: list[str], source: bool) -> tuple[list, list
                     kept.append(path.relative_to(config.root).as_posix())
             elif old is not None and is_ours(old):
                 writes.append((path, None))
+        if source and name not in names:  # from before the source existed: `generate` does not know these
+            writes += [(path, None) for path, _ in files(config, ["claude", "agents"], name, False)
+                       if path.parent not in closed and path.is_file() and is_ours(read_text(path))]
     if not writes and not missing:
         return [], []
     for folder, absent in missing.items():

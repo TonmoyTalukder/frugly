@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .config import FILENAME, Config
+from .config import FILENAME, Config, main_checkout
 
 FOLDER, NAME = ".frugly", "findings.md"
 TITLE = "# frugly findings"
@@ -61,15 +61,7 @@ frugly adds rows at the end. Add your own with `{{launcher}} note "what happened
 
 def folder_for(root: Path) -> Path:
     """`.frugly` in the project. A worktree is removed after its task, so its rows go to the main checkout."""
-    link = root / ".git"
-    try:
-        if link.is_file():
-            tree = Path(link.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
-            if tree.is_absolute() and tree.parent.name == "worktrees" and tree.parents[1].name == ".git":
-                root = tree.parents[2]
-    except (OSError, UnicodeError):
-        pass
-    return root / FOLDER
+    return main_checkout(root) / FOLDER
 
 
 def path_for(config: Config) -> Path:

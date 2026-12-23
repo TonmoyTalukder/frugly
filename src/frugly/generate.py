@@ -102,10 +102,14 @@ def split_frontmatter(text: str, origin: Path) -> tuple[dict, str]:
     return meta, text[end + 5:]
 
 
-def _read(folder: Path, cap: int | None) -> dict[str, tuple[dict, str]]:
+def _read(folder: Path, cap: int | None, planned: dict[Path, str | None] | None = None) -> dict[str, tuple[dict, str]]:
     items = {}
-    for path in sorted(folder.glob("*.md")):
-        meta, body = split_frontmatter(read_text(path), path)
+    planned = {path: text for path, text in (planned or {}).items() if path.parent == folder}
+    for path in sorted({*folder.glob("*.md"), *planned}):
+        text = planned[path] if path in planned else read_text(path)
+        if text is None:
+            continue
+        meta, body = split_frontmatter(text, path)
         if meta.get("name") != path.stem or not NAME.match(path.stem):
             raise SourceError(f"{path}: 'name' must be kebab-case and match the filename")
         description = meta.get("description")
@@ -189,15 +193,16 @@ def _lines(text: str) -> int:
     return len(text.splitlines())
 
 
-def render(config: Config) -> dict[str, str]:
-    """Every generated file, by its path relative to the repository root."""
+def render(config: Config, planned: dict[Path, str | None] | None = None) -> dict[str, str]:
+    """Every generated file, by its path relative to the repository root. `planned` holds agents that are not written
+    yet, and None for one that goes."""
     options = config["generate"]
     source = config.root / options["source"]
     if not source.is_dir():
         raise SourceError(f"no source folder {source}. Run: frugly init --rules")
     skills = _read(source / "skills", options["description_char_cap"])
     topics = _topics(source / "skills", skills)
-    agents = _read(source / "agents", None)
+    agents = _read(source / "agents", None, planned)
     rules = [read_text(p).strip() for p in sorted((source / "rules").glob("*.md"))]
     rules = [r for r in rules if r]
     if not rules:
@@ -254,7 +259,8 @@ def render(config: Config) -> dict[str, str]:
     for doc in ("CLAUDE.md", "AGENTS.md", *(["GEMINI.md"] if options["gemini"] else [])):
         # Gemini has no skills folder here, so only a file that others read too can name the entry skill.
         entry = ENTRY in skills and doc != "GEMINI.md"
-        parts = [*rules, *([rules_for(config, doc, entry=entry).strip()] if options["token_rules"] else [])]
+        ours = [rules_for(config, doc, entry=entry, crew=planned).strip()] if options["token_rules"] else []
+        parts = [*rules, *ours]
         text = f"# {options['title']}\n\n{note}\n" + "\n\n---\n\n".join(parts) + "\n" + tail
         if _lines(text) > options["root_line_cap"]:
             raise SourceError(f"{doc} would be {_lines(text)} lines, over the cap of "

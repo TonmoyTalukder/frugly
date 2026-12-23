@@ -26,7 +26,7 @@ Then start a new session of your assistant.
 |---|---|
 | `frugly init` | Sets up the project: hooks, rules, [engineers](engineers.md) and `.frugly.json`. Run it again after an update of frugly |
 | `frugly doctor` | Checks the setup, and says what to run when something is wrong |
-| `frugly uninstall` | Takes the hooks and the rules out again. It lists what stays |
+| `frugly uninstall` | Takes the hooks and the rules out again. It lists what stays, such as the source of the generator |
 | `frugly link` | Adds the command of a Claude Code or Codex plugin to your own terminal. `init` does this too |
 | `frugly --version` | Shows the version |
 
