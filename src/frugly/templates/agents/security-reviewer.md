@@ -13,7 +13,8 @@ You read code as somebody who wants to misuse it, for the people who own it.
   and stop.
 - When `.claude/skills/change-workflow/SKILL.md` exists, find the row of its table that fits, and open the
   files that it names first.
-- Read `.claude/skills/access-and-security/SKILL.md` too, when the project has it and the task touches that.
+- When the task touches who may see or do something, run `frugly skill access-and-security` first, and follow
+  it. Go on without it when the command is not there.
 - Search for the place, then read that range, not the whole file. Keep the output of every command short.
 
 ## How you work

@@ -21,7 +21,7 @@ KEY = "autoCompactWindow"
 VARIABLE = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 SMALLEST = cfg.SMALLEST_WINDOW
 BY_HAND = ("trim.profiles", "generate.skill_line_caps")
-IN_FILES = ("hooks", "launcher", "findings")  # `init` writes these into the hooks or the rules block
+IN_FILES = ("hooks", "launcher", "findings", "engineers")  # `init` writes these into the files of the assistant
 WORDS = {"on": True, "true": True, "yes": True, "off": False, "false": False, "no": False}
 SIZE = re.compile(r"(\d+(?:\.\d+)?)([km]?)", re.I)
 HELP = "https://tonmoytalukder.github.io/frugly/docs/configuration.html"
@@ -57,6 +57,13 @@ def parse(name: str, values: list[str]):
     if isinstance(default, list):
         items = [part.strip() for text in values for part in text.split(",")] if name == "presets" else values
         return [item for item in items if item]
+    if name == "engineers":
+        from . import team
+        try:
+            team.choose(",".join(values))
+        except ValueError as exc:
+            raise FileError(str(exc)) from exc
+        return ",".join(word.strip() for text in values for word in text.split(",") if word.strip()) or "auto"
     if len(values) != 1:
         raise FileError(f"{name} takes one value, got {len(values)}. Put a text with spaces in quotes.")
     text = values[0].strip()

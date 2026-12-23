@@ -151,16 +151,24 @@ same job cost $0.0452 in a Haiku session:
 | | Built-in | Engineer |
 |---|---|---|
 | Starts with | 26,000 tokens | 7,000 |
-| **Review of a change with 5 planted faults:** tokens of the subagent | 175,000 | 72,000 (−59%) |
-| Cost of the whole session | $0.0096 | $0.0088 (−8%) |
+| **Review of a change with 5 planted faults:** tokens of the subagent | 175,000 | 53,000 (−70%) |
+| Cost of the whole session | $0.0096 | $0.0079 (−18%) |
 | Faults found | 5 of 5, each time | 5 of 5, each time |
-| **A new route, checked by 6 hidden tests:** tokens of the subagent | 176,000 | 69,000 (−60%) |
-| Cost of the whole session | $0.0095 | $0.0075 (−21%) |
+| **A new route, checked by 6 hidden tests:** tokens of the subagent | 176,000 | 78,000 (−56%) |
+| Cost of the whole session | $0.0095 | $0.0073 (−23%) |
 | Tests passed | 5 of 6, each time | 5 of 6, each time |
 | Said that the sixth case is still open | 1 of 4 runs | 4 of 4 |
 
 The sixth case: a cancelled order could still be paid, which the task did not mention. The line about it in `backend-engineer` was written
 after we saw that, so this row is no independent proof.
+
+**When the right one is missing.** In an earlier try, frugly did not see that this project has a server, so there was no `backend-engineer`. The agent
+then took the built-in subagent, and needed 207,000 tokens.
+
+**With a skill.** Four times each, `database-engineer` had to make the email of a customer unique, once with [the command for skills](engineers.md#they-use-our-skills)
+and once without it. With the command, it loaded `database-changes` in all four runs. The result was the same in all eight: the rule works, and the
+report says that old duplicates must be cleaned first. The session cost 11% more. So in this task the skill did not help. What skills change is
+[measured by itself](#what-the-skills-change).
 
 **Picking.** We gave Haiku 20 tasks that name no role, and it chose the right one of the twenty in 58 of 60 cases. The two others gave a wrong total to
 `data-engineer` instead of `debugger`.

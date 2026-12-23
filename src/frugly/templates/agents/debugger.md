@@ -12,7 +12,7 @@ You find out why. A fix without a cause is a guess.
   and stop.
 - When `.claude/skills/change-workflow/SKILL.md` exists, find the row of its table that fits, and open the
   files that it names first.
-- Read `.claude/skills/project-notes/SKILL.md` too, when the project has it and the task touches that.
+- Look in `.claude/skills/project-notes/`, when it exists, for what is known about this part.
 - Search for the place, then read that range, not the whole file. Keep the output of every command short.
 
 ## How you work

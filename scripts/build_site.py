@@ -37,7 +37,7 @@ DOCS = [
     ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
     ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
-    ("engineers", "docs/engineers.md", "Engineers", "Twenty subagents for a software team: how to add them, who picks them, "
+    ("engineers", "docs/engineers.md", "Engineers", "The subagents that your project gets: which ones, their skills, "
      "and several at once"),
     ("subagents", "docs/subagents.md", "Subagents", "What they cost, how to make them start smaller, and when an old one is "
      "used again"),
@@ -236,6 +236,30 @@ LABELS = {"product-analyst": "Turns a wish into criteria", "software-architect":
           "release-engineer": "A release without fear", "technical-writer": "Docs that match the code"}
 
 
+# the projects of the home page: what they are, and the files that show it
+PROJECTS = (("Full stack", "server web database devops git", "api/go.mod, web/package.json, migrations/"),
+            ("Backend", "server database devops git", "go.mod, migrations/, Dockerfile"),
+            ("Frontend", "web git", "package.json with React, Vue or another"),
+            ("Mobile app", "mobile releases git", "pubspec.yaml, CHANGELOG.md"),
+            ("Command line tool", "systems releases docs git", "Cargo.toml, CHANGELOG.md, docs/"),
+            ("Data and AI", "data ai git", "requirements.txt, notebooks"))
+
+
+def team_board() -> str:
+    """Which engineers a project gets, by the same table that `init` uses."""
+    crews = [[name for name in team.ROLES if name in team.ALWAYS or set(team.NEEDS[name]) & set(kinds.split())]
+             for _, kinds, _ in PROJECTS]
+    picks = "".join(f'<button type="button" aria-pressed="{str(not i).lower()}" data-crew="{i}" data-files="{files}">'
+                    f'{label}</button>' for i, (label, _, files) in enumerate(PROJECTS))
+    tiles = "".join(
+        f'<li{" class=on" if name in crews[0] else ""} data-in="{" ".join(str(i) for i, c in enumerate(crews) if name in c)}"'
+        f' style="--i:{n}"><a href="engineers.html#{name}"><b>{name}</b><span>{LABELS[name]}</span></a></li>'
+        for n, name in enumerate(team.ROLES))
+    return (f'<div class="team-board" data-team><div class="team-picks" role="group" aria-label="Kind of project">{picks}</div>'
+            f'<p class="team-says" aria-live="polite"><b data-count>{len(crews[0])}</b> of {len(team.ROLES)} engineers. '
+            f'frugly sees <span data-files>{PROJECTS[0][2]}</span></p><ul class="crew">{tiles}</ul></div>')
+
+
 def team_page(page: str) -> tuple[str, list[dict]]:
     """Every role, from its own file: nothing on this page is written twice."""
     render_ = MarkdownIt("commonmark").render
@@ -252,7 +276,7 @@ def team_page(page: str) -> tuple[str, list[dict]]:
             model = "of your session" if "model: inherit" in head else "Sonnet"
             tabs += (f'<button role="tab" id="tab-{name}" aria-controls="{name}" aria-selected="{str(first).lower()}"'
                      f'{"" if first else TABINDEX}><b>{name}</b><span>{LABELS[name]}</span></button>')
-            command = (f'<div class="cmd"><pre><code>frugly init --agents <span class="nb">{name}</span></code></pre>'
+            command = (f'<div class="cmd"><pre><code>frugly set engineers <span class="nb">auto,{name}</span></code></pre>'
                        f'<button class="copy" type="button">{icon("copy", " copy-icon")}{icon("check", " done-icon")}'
                        '<span>Copy</span></button></div>')
             full = re.sub(r"<(/?)h[23]>", r"<\1h4>", render_(body))
@@ -262,7 +286,7 @@ def team_page(page: str) -> tuple[str, list[dict]]:
                       f'<div class="role-back"><h3>What you get back</h3>{back}<p class="role-facts"><span>'
                       f'{"Only reads" if reads else "Reads and edits"}</span><span>Model: {model}</span></p></div></div>'
                       f'<div class="use"><div><h3>When the assistant picks it</h3><p>{html.escape(when)}</p></div>'
-                      f'<div><h3>Add it</h3>{command}<p>Fits when: {html.escape(fits)}.</p></div></div>'
+                      f'<div><h3>When your project gets it</h3><p>{html.escape(fits[0].upper() + fits[1:])}. To add it by hand:</p>{command}</div></div>'
                       f'<details class="full"><summary>Read the full text</summary><div class="doc">{full}</div></details>'
                       '</section>')
             index.append({"p": "Engineers", "s": f"{name}: {LABELS[name]}", "u": f"engineers.html#{name}",
@@ -424,7 +448,7 @@ def main() -> None:
     (out / "docs/index.html").write_text(
         doc_page(sprite, "index", "Documentation", about, f"<p>{about}</p>{doc_list('')}"), encoding="utf-8")
     for mark, text in {"THEME": THEME, "HEADER": header(""), "FOOTER": footer(""), "VERSION": __version__,
-                       "FILM-STILL": diagrams.still(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
+                       "FILM-STILL": diagrams.still(), "TEAM-BOARD": team_board(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
         if f"<!-- {mark} -->" not in home:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)

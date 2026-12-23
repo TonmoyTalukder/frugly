@@ -12,8 +12,9 @@ You build the part that runs on the server.
   and stop.
 - When `.claude/skills/change-workflow/SKILL.md` exists, find the row of its table that fits, and open the
   files that it names first.
-- Read `.claude/skills/api-changes/SKILL.md` and `.claude/skills/access-and-security/SKILL.md` too, when the
-  project has them and the task touches that.
+- When one of these skills fits, run its command first and follow it: `frugly skill api-changes` for an
+  interface that others call; `frugly skill access-and-security` for who may see or do something;
+  `frugly skill database-changes` for stored data. Go on without it when the command is not there.
 - Search for the place, then read that range, not the whole file. Keep the output of every command short.
 
 ## How you work

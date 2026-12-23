@@ -21,7 +21,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **End of a stage** | After a commit or a passing check in a large session, tells you what is cheaper: [`/compact` or a new session](docs/configuration.md#the-end-of-a-stage) |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
-| **Engineers** | Optional: [twenty subagents](docs/engineers.md) for the roles of a software team, from `software-architect` to `pr-reviewer`. The assistant picks one when a task needs it, and each starts small |
+| **Engineers** | Your project gets [its own team](docs/engineers.md): subagents with one job each, from `software-architect` to `pr-reviewer`. `init` adds the ones that fit the project, and the assistant starts one only when a task needs it. In small tests they used 63% fewer tokens than the built-in subagent |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
 
 Codex gets the idle rule and the recap, but [not the gate and the trim](docs/integration.md#what-each-assistant-gets).
@@ -44,7 +44,7 @@ For Codex, there is [a plugin too](docs/installation.md#codex-plugin).
 The Claude Code plugin's command works inside Claude Code only, until `init` adds it to your own terminal. So with the plugin, ask
 Claude Code to do the first setup: *"Set up frugly in this repository. Show me the dry run first."*
 
-**2. Set up a project.** The first command only shows the changes:
+**2. Set up a project.** It also adds the [engineers](docs/engineers.md) that fit. The first command only shows the changes:
 
 ```bash
 frugly init --dry-run

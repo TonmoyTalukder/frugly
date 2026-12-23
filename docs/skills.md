@@ -1,6 +1,6 @@
 # Skills
 
-Skills are optional. A skill is a set of steps that an agent loads only when a task needs it.
+Skills are optional. The [engineers](engineers.md#they-use-our-skills) can use them without adding them. A skill is a set of steps that an agent loads only when a task needs it.
 
 ## Starter skills
 

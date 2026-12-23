@@ -46,6 +46,7 @@ DEFAULTS: dict = {
     "checks": [],
     "failures": [],
     "recap": {"plan_paths": ["docs/plan/", "docs/spec/"]},
+    "engineers": "auto",    # the subagents that `init` adds: auto, all, off, or names; auto,-NAME leaves one out
     "findings": True,       # log what frugly did in .frugly/findings.md, for people who want to share it
     "generate": {
         "source": "agent-system",
@@ -146,6 +147,8 @@ def _error(name: str, value, want) -> str:
         return f"'search.mode' must be one of {', '.join(SEARCH_MODES)}"
     if name == "search.map" and not re.fullmatch(r"[\w-]+", value):
         return "'search.map' must be the name of a skill in this project"
+    if name == "engineers" and not re.fullmatch(r"-?[a-z-]+(?: *, *-?[a-z-]+)*", value):
+        return "'engineers' must be auto, all, off, or names with commas"
     if name == "compact.window" and not value:
         return "'compact.window' must be more than 0"
     return ""

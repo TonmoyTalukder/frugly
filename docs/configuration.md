@@ -27,6 +27,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.5 or
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
 | Choose [how the agent finds code](search.md#map-or-graph): `auto`, `map`, `graph` or `off` | `frugly set search.mode map` |
 | Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again | `frugly set subagents.warn off` |
+| Leave out an [engineer](engineers.md), or add one | `frugly set engineers auto,-product-analyst,ai-engineer` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
 | Choose the toolchains | `frugly set presets go,node` |
 | Add your own checks; this replaces the list | `frugly set checks '\bmake verify\b' '\bflake8\b'` |
@@ -107,6 +108,7 @@ its answer with this advice. It comes again only when the session has grown by 5
 | `idle.seconds` | `0` | Prompt cache lifetime. `0` reads it from the session: 1 hour or 5 minutes in Claude Code, and 30 minutes for Codex, which does not report it |
 | `idle.min_context` | `150000` | No message below this context size |
 | `idle.resend_seconds` | `900` | The same session can send again within this time |
+| `engineers` | `auto` | Which [engineers](engineers.md#which-ones-your-project-gets) `init` adds: `auto` by the project, `all`, `off`, or names with commas. `auto,NAME,-NAME` adds one and leaves one out |
 | `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone |
 | `subagents.min_context` | `150000` | Not for a subagent with a smaller context |
 | `search.mode` | `"auto"` | How the agent finds code: `map`, `graph`, `off`, or `auto`, which [chooses](search.md#map-or-graph) by the size of the code and what searches cost |

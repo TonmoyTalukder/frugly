@@ -1,40 +1,78 @@
 # Engineers
 
 Twenty subagents, one for each role in a software team, in any language and framework. Each has one job, starts small, and
-returns a short report. They are optional. What each one does, with its full text:
+returns a short report. `frugly init` adds the ones that your project needs. What each one does, with its full text:
 <https://tonmoytalukder.github.io/frugly/engineers.html>.
 
-## Add them
+## Which ones your project gets
+
+`frugly init` looks at the names of your files and at your lists of packages, such as `go.mod` or `package.json`:
+
+| Your project has | Engineers |
+|---|---|
+| Any code | `software-architect`, `test-engineer`, `debugger` |
+| Git | `pr-reviewer` |
+| A server | `backend-engineer`, `security-reviewer`, `performance-engineer`, `reliability-engineer` |
+| Screens in a browser | `frontend-engineer`, `ui-ux-engineer`, `product-analyst`, `security-reviewer` |
+| A mobile app | `mobile-engineer`, `ui-ux-engineer`, `product-analyst`, `security-reviewer` |
+| Migrations, or a package for a database | `database-engineer`, `performance-engineer` |
+| Data jobs or notebooks | `data-engineer`, `performance-engineer` |
+| A package for AI models | `ai-engineer` |
+| A command line tool or a library | `systems-engineer` |
+| Containers, CI or infrastructure | `devops-engineer` |
+| A changelog, or a workflow for releases | `release-engineer` |
+| A folder with documentation | `technical-writer` |
+| 200 code files or more | `maintenance-engineer` |
+
+So an API gets no `frontend-engineer`, and a frontend no `backend-engineer`. A full-stack project gets both.
+
+- **Your own subagents win.** With a `go-backend-engineer` of yours, you get no `backend-engineer` beside it.
+- **`init` says what it found,** and `frugly init --dry-run` shows it before anything is written.
+- **It can be wrong,** because it does not read your code. Then change it:
 
 ```bash
-frugly suggest                                         # the list, and when each one fits
-frugly init --agents                                   # software-architect, test-engineer, debugger, pr-reviewer
-frugly init --agents backend-engineer,ui-ux-engineer   # the ones that fit your project
-frugly init --agents all                               # all twenty
+frugly suggest                                     # the whole list; * marks the ones for this project
+frugly set engineers auto,ai-engineer              # one more
+frugly set engineers auto,-product-analyst         # one less
+frugly set engineers debugger,pr-reviewer          # only these
+frugly set engineers all                           # all twenty
+frugly set engineers off                           # none
+frugly set engineers default                       # by the project again
 ```
 
-They go to `.claude/agents/`, and with `--platform claude,agents` also to `.codex/agents/`. When the
-[generator source](configuration.md#generator-source) exists, or with `--rules`, they go there once and `frugly generate` writes both. A file that
-exists already is never replaced. `frugly uninstall` removes the ones that you did not change.
+`frugly init --agents <the same words>` does this during the setup. The choice is in `.frugly.json`, so everybody in the project has it.
 
-| Plan | Build | Check and care |
-|---|---|---|
-| `product-analyst` | `backend-engineer` | `test-engineer` |
-| `software-architect` | `frontend-engineer` | `debugger` |
-| `ui-ux-engineer` | `mobile-engineer` | `pr-reviewer` |
-| | `database-engineer` | `security-reviewer` |
-| | `data-engineer` | `performance-engineer` |
-| | `ai-engineer` | `reliability-engineer` |
-| | `systems-engineer` | `maintenance-engineer` |
-| | `devops-engineer` | `release-engineer` |
-| | | `technical-writer` |
+The files go to `.claude/agents/`, and with `--platform claude,agents` also to `.codex/agents/`. When the
+[generator source](configuration.md#generator-source) exists, or with `--rules`, they go there once and `frugly generate` writes both.
+
+## They use our skills
+
+An engineer knows which [skill](skills.md) belongs to its work: `database-engineer` takes `database-changes`, and `ui-ux-engineer` takes
+`design-styles`. When the task fits, it runs `frugly skill database-changes` and follows that.
+
+**You do not have to add the skill first.** The command prints the version of your project when there is one, and else ours. Nothing is added
+to the project, so no other session pays for it. `change-workflow` and `project-notes` hold what only your project knows, so engineers use
+them when you have [added](skills.md) them.
+
+In our test `database-engineer` got its skill in 4 of 4 runs. In a small review and a small new route, the engineers decided that they needed none.
+
+## After an update of frugly
+
+An [automatic update](installation.md#automatic-updates) brings the new engineers to your computer, and changes no project. At your first message in
+a project, the agent does what you asked, then tells you in one line what is new and asks whether to run `frugly init`. It asks once for each
+version. We leave this to you because the files belong to everybody in the project.
+
+`init` then adds new engineers that fit, brings newer text into those that nobody changed, and removes unchanged ones that do not fit any more. **What
+you changed stays.** The last line of each file shows frugly which ones those are. A frugly that is older than the one of your colleague changes nothing.
+
+The question comes in Claude Code only. In Codex, run `frugly init` yourself after an [update](installation.md#update).
 
 ## Who picks them
 
 The assistant does, when a task needs one. You can also ask: "let the security-reviewer look at this".
 
 - **Nothing loads before it is needed.** A session sees one line for each engineer that is installed, about 40 tokens. The full text
-  loads only in the subagent that starts. So install the ones that you use, and not all twenty by habit.
+  loads only in the subagent that starts. That is why a project gets the ones that it needs, and not all twenty.
 - **A rule in `CLAUDE.md`** says when an engineer is worth it, and what goes into the brief: the goal, the known paths, what must
   not change, and the command that proves it. A small change stays with the main agent, because a subagent starts from zero.
 
@@ -70,13 +108,13 @@ change it, edit the `model` line in the file: `inherit` is the model of your ses
 
 ## Change one
 
-The files are yours. Add what your project needs, and keep them short. Two things are worth adding:
+The files are yours: frugly never writes over a change. Add what your project needs, and keep them short. Two things are worth adding:
 
 - **A browser tool** for `ui-ux-engineer`, so that it can look at the screen, such as `mcp__playwright` in its `tools` line.
 - **Your own rules** that only this role needs. What everybody needs belongs in `CLAUDE.md`.
 
 ## What we measured
 
-The [numbers](measurements.md#the-engineers) in short: less than half of the tokens of the built-in subagent, with results that were as good. These were
-small jobs with Claude Haiku. Only `pr-reviewer` and `backend-engineer` were tested in work. The files for Codex are checked for their form, and
+The [numbers](measurements.md#the-engineers) in short: 63% fewer tokens than the built-in subagent, with results that were as good. These were
+small jobs with Claude Haiku. Only `pr-reviewer`, `backend-engineer` and `database-engineer` were tested in work. The files for Codex are checked for their form, and
 were not tried in Codex.

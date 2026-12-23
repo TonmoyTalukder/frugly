@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-- [Engineers](docs/engineers.md): twenty optional subagents for the roles of a software team, in any language, from `software-architect` and
-  `ui-ux-engineer` to `pr-reviewer`. `frugly init --agents` adds four, `--agents all` or `--agents NAME,NAME` others. The assistant picks one
-  when a task needs it. In a small test they needed 60% fewer tokens than the built-in subagent, with results that were as good.
+- [Engineers](docs/engineers.md): twenty subagents for the roles of a software team, in any language, from `software-architect` and
+  `ui-ux-engineer` to `pr-reviewer`. `frugly init` adds the ones that [fit the project](docs/engineers.md#which-ones-your-project-gets): no frontend engineer for
+  an API, no reviewer without Git, and none beside a subagent of yours with the same job. `frugly set engineers` changes the choice, and `off` turns it
+  off. The assistant starts one when a task needs it. In small tests they needed 63% fewer tokens than the built-in subagent, with
+  results that were as good.
+- `frugly skill NAME` prints a skill that the project did not add. [The engineers use it](docs/engineers.md#they-use-our-skills).
+- [After an update](docs/engineers.md#after-an-update-of-frugly), the agent tells you once in each project what is new for it, and asks whether to run `frugly init`.
 - With engineers in a project, `CLAUDE.md` gets a rule for when to use one, and for several at once without reading the same text again.
 - Fixed: [the choice before an old subagent is used again](docs/subagents.md#before-an-old-one-is-used-again) came in only 57 of 141 cases. Claude
   Code keeps copies of old messages in its transcripts, and frugly took the tools in them for running ones.

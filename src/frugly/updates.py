@@ -7,6 +7,7 @@ another question. So `init` names the command, and never turns it on by itself. 
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -85,6 +86,36 @@ def set_to(on: bool) -> list[str]:
         return [*done, "Automatic updates are off."]
     return [*done, "Automatic updates are on. Claude Code looks for a new version in the background during a "
             "session. It runs from your next start of Claude Code, or after /reload-plugins.", *_blocked()]
+
+
+def notice(config) -> str:
+    """After an update: what `init` would change in this project. Once for each version and project, and only words:
+    the files belong to everybody in the project, so a person decides."""
+    from . import __version__, install, team
+    from .config import FILENAME, cache_dir
+
+    if not (config.root / FILENAME).is_file():
+        return ""
+    seen = cache_dir("projects") / hashlib.sha256(str(config.root).encode()).hexdigest()[:16]
+    if seen.is_file() and seen.read_text(encoding="utf-8") == __version__:
+        return ""
+    seen.write_text(__version__, encoding="utf-8")
+    platforms = install.platforms_here(config.root)
+    if not platforms or team.newer(config.root):
+        return ""
+    paths = [Path(line.split(": ", 1)[1]) for line in install.init(config.root, platforms, dry_run=True)
+             if line.startswith("would ")]
+    crew = sorted({p.stem for p in paths if p.parent.name == "agents"})
+    rest = sorted({p.relative_to(config.root).as_posix() for p in paths
+                   if p.parent.name not in ("agents", ".frugly") and p.is_relative_to(config.root)})
+    parts = [*([f"{len(crew)} engineers, which are subagents that fit this project ({', '.join(crew)})"]
+               if crew else []),
+             *([f"the newer text in {', '.join(rest)}"] if rest else [])]
+    if not parts:
+        return ""
+    return (f"frugly: version {__version__} is here, and this project still has the setup of an earlier one. "
+            f"`{config.launcher} init` would bring {' and '.join(parts)}. First do what the user asked. Then tell them "
+            "this in one line, and ask whether you should run it. frugly says this once.")
 
 
 def status() -> list[str]:

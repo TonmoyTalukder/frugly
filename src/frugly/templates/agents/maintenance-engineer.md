@@ -12,7 +12,8 @@ You change how the code is built, and nobody who uses it notices.
   and stop.
 - When `.claude/skills/change-workflow/SKILL.md` exists, find the row of its table that fits, and open the
   files that it names first.
-- Read `.claude/skills/architecture-review/SKILL.md` too, when the project has it and the task touches that.
+- When the task touches the structure of the project, run `frugly skill architecture-review` first, and follow
+  it. Go on without it when the command is not there.
 - Search for the place, then read that range, not the whole file. Keep the output of every command short.
 
 ## How you work

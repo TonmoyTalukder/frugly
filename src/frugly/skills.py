@@ -56,6 +56,17 @@ def text_of(name: str, config: Config, source: bool) -> str:
     return text
 
 
+def show(name: str, config: Config) -> str:
+    """The text of a skill for `frugly skill`: the project's own when it has one, else ours. So an engineer can use a
+    skill that nobody added, and no session pays for its description."""
+    for path in (*(skill_path(config, tree, name) for tree in TREES.values()), source_path(config, name)):
+        if path.is_file():
+            return path.read_text(encoding="utf-8", errors="replace")
+    if name not in OPTIONAL and name != "ask-first":  # the others are empty until a project fills them
+        raise ValueError(f"no skill {name!r} here; choose from {', '.join(['ask-first', *OPTIONAL])}")
+    return text_of(name, config, False)
+
+
 def choose(value: str) -> list[str]:
     """The skills of `--skills [NAMES]`: nothing is the usual set, `all` adds the optional ones."""
     known = [*STARTERS, *OPTIONAL]
@@ -124,11 +135,12 @@ def has_entry(root: Path, doc: str, planned: list[Path] = ()) -> bool:
     return any(path.is_file() or path in planned for path in paths)
 
 
-def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = False) -> str:
+def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = False,
+              crew: dict[Path, str | None] | None = None) -> str:
     """The rules for `doc`. The hooks that some rules need run in Claude Code only."""
     return budget_rules(config.launcher, entry or has_entry(config.root, doc, planned),
                         hooks="CLAUDE.md" in same_file(config.root, doc), findings=config["findings"],
-                        team=team.is_here(config, same_file(config.root, doc), planned))
+                        team=team.is_here(config, same_file(config.root, doc), crew))
 
 
 def listing(config: Config) -> list[str]:

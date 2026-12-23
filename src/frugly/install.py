@@ -10,10 +10,9 @@ import fnmatch
 import json
 import os
 import re
-import subprocess
 from pathlib import Path
 
-from . import companions, findings, team
+from . import companions, findings, project, team
 from . import config as cfg
 from . import skills as starter
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
@@ -56,7 +55,6 @@ CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT
 # up, or that turned it off, does not wait for it.
 SEARCH_GUARD = ("""f="${CLAUDE_PROJECT_DIR:-.}/.frugly.json"; [ -f "$f" ] || exit 0; """
                 """! grep -Eq '"mode": *"off"' "$f" || exit 0; """)
-IGNORED_FOLDERS = {"node_modules", "vendor", "third_party", "testdata", "dist", "build", "target", "venv"}
 
 
 def hook_groups(command: str, hooks: tuple = HOOKS) -> dict[str, list[dict]]:
@@ -156,27 +154,8 @@ def plugin_enabled(settings: dict) -> bool:
         on and str(name).split("@")[0] == "frugly" for name, on in plugins.items())
 
 
-def _file_names(root: Path) -> set[str]:
-    """The names of the project's files in every folder, without installed packages."""
-    try:
-        run = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "-co", "--exclude-standard"],
-                             capture_output=True, encoding="utf-8", errors="replace", timeout=20, check=False)
-        if run.returncode == 0 and run.stdout:
-            paths = [Path(p) for p in run.stdout.split("\0") if p]
-            return {p.name for p in paths if not IGNORED_FOLDERS & set(p.parts[:-1])}
-    except (OSError, subprocess.SubprocessError):
-        pass
-    names: set[str] = set()
-    for folder, inside, files in os.walk(root):
-        inside[:] = [d for d in inside if d not in IGNORED_FOLDERS and not d.startswith(".")]
-        names.update(files)
-        if len(Path(folder).relative_to(root).parts) >= 5:
-            inside.clear()
-    return names
-
-
 def detect_presets(root: Path) -> list[str]:
-    names = _file_names(root)
+    names = {path.rsplit("/", 1)[-1] for path in project.files(root)}
     return [preset for preset, marks in MARKERS.items() if any(fnmatch.filter(names, m) for m in marks)]
 
 
@@ -215,7 +194,7 @@ STARTER = {
 
 def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: bool = False,
          subagent_model: str | None = None, dry_run: bool = False,
-         skills: list[str] | None = None, agents: list[str] | None = None) -> list[str]:
+         skills: list[str] | None = None, engineers: str | None = None) -> list[str]:
     """Set up the repository. `hooks` None keeps the choice that `.frugly.json` holds."""
     # Read and compute everything first, so an error leaves the repository as it was.
     path = root / cfg.FILENAME
@@ -231,6 +210,8 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
     source = root / config["generate"]["source"]
     if hooks is not None and hooks != config["hooks"]:
         user["hooks"] = hooks
+    if engineers is not None and engineers != config["engineers"]:
+        user["engineers"] = engineers
     if "gemini" in platforms and (rules or source.exists()) and not config["generate"]["gemini"]:
         user.setdefault("generate", {})["gemini"] = True
     config = cfg.build(root, user)
@@ -272,11 +253,9 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         writes += found
         notes += more
         planned = [path for path, _ in found]
-    if agents:
-        found, more = team.plan(config, platforms, agents, rules or source.exists())
-        writes += found
-        notes += more
-        planned += [path for path, _ in found]
+    crew, more = team.plan(config, platforms, rules or source.exists())
+    writes += crew
+    notes += more
     if rules and not source.exists():
         writes += [(source / rel, text) for rel, text in STARTER.items()
                    if not (skills and rel.startswith("skills/"))]
@@ -288,7 +267,7 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
             path = root / PLATFORMS[platform]
             text = read_text(path) if path.exists() else ""
             if not is_generated(path):
-                block = starter.rules_for(config, path.name, planned)
+                block = starter.rules_for(config, path.name, planned, crew=dict(crew))
                 writes.append((path, add_block(text, block, str(path))))
 
     log = findings.path_for(config)
@@ -299,6 +278,9 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
                      f"this machine, and Git ignores it. To turn it off, run: "
                      f"{config.launcher} set findings off")
     changes = describe(apply(writes, dry_run))
+    if not dry_run:
+        for path in {path.parent for path, text in crew if text is None}:
+            remove_empty(path, root)
     if changes and not skills and not any((root / tree / starter.ENTRY).is_dir() for tree in starter.TREES.values()):
         notes.append(f"This project has no map yet: a table that names the files to open for each kind of task. "
                      f"To add it, run: {config.launcher} init --skills")
@@ -440,6 +422,10 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
         report("ok", f"findings are logged in {findings.path_for(config)}")
     for level, text in starter.check(config):
         report(level, text)
+    writes, _ = team.plan(config, platforms, (root / config["generate"]["source"]).is_dir())
+    if writes:
+        names = ", ".join(sorted({path.stem for path, _ in writes}))
+        report("note", f"the engineers do not match this project or this version: {names}. Run: {config.launcher} init")
     if "claude" in platforms or "frugly" in companions.active(root):
         from . import search
         report("ok", search.about(config)[0])

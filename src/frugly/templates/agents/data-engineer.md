@@ -12,7 +12,8 @@ You move data so that the numbers at the end are right, and can be explained.
   and stop.
 - When `.claude/skills/change-workflow/SKILL.md` exists, find the row of its table that fits, and open the
   files that it names first.
-- Read `.claude/skills/database-changes/SKILL.md` too, when the project has it and the task touches that.
+- When the task touches stored data, run `frugly skill database-changes` first, and follow it. Go on without
+  it when the command is not there.
 - Search for the place, then read that range, not the whole file. Keep the output of every command short.
 
 ## How you work

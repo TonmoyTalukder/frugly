@@ -23,7 +23,7 @@
 <main id="main" class="wrap skills-page">
   <header class="skills-head">
     <h1>A software team for your assistant</h1>
-    <p>Twenty engineers with one job each, for any language and framework. Your assistant picks one when a task needs it. Each starts with about 7,000 tokens, where the built-in subagent started with 26,000, and returns a short report.</p>
+    <p>Twenty engineers with one job each, for any language and framework. <code>frugly init</code> adds the ones that your project needs, and your assistant starts one when a task needs it. Each starts with about 7,000 tokens, where the built-in subagent needs 26,000, and returns a short report.</p>
   </header>
 
   <div class="skills" data-skills>
@@ -36,9 +36,13 @@
   </div>
 
   <section class="skills-more">
+    <h2>Skills that you do not have to add</h2>
+    <p>Each engineer knows which skill belongs to its work. When the task fits, it gets the text with <code>frugly skill</code>, also when your project did not add that skill. <a href="docs/engineers.html#they-use-our-skills">How it works</a></p>
+  </section>
+  <section class="skills-more">
     <h2>Several at the same time</h2>
     <p>The same engineer can run several times beside itself. The assistant splits the work by files, starts them together, and gives each the facts that all of them need. So they do not read the same text again: in a small test that took 47% fewer tokens, with the same result. <a href="docs/engineers.html#several-at-the-same-time">How it works</a></p>
-    <p>Small jobs with Claude Haiku, December 2026. Only <code>pr-reviewer</code> and <code>backend-engineer</code> were tested in work. <a href="docs/measurements.html#the-engineers">All the numbers</a></p>
+    <p>Small jobs with Claude Haiku, December 2026. Only <code>pr-reviewer</code>, <code>backend-engineer</code> and <code>database-engineer</code> were tested in work. <a href="docs/measurements.html#the-engineers">All the numbers</a></p>
   </section>
 </main>
 <!-- FOOTER -->

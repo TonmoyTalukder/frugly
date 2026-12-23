@@ -41,7 +41,7 @@
   <div class="hero-grid">
     <div>
       <h1 id="hero-title" data-clear><span class="sr">Keep your coding agent's sessions small</span><span class="type" data-type aria-hidden="true">Keep your coding agent's sessions <span class="word on"><span class="ghost">small</span><span class="live">small</span></span></span></h1>
-      <p class="lede" data-clear><span class="wide">Every model call sends the whole conversation again. </span>frugly hides routine output, picks a better moment to compact, and keeps your rules in one place. For Claude Code and Codex.</p>
+      <p class="lede" data-clear><span class="wide">Every model call sends the whole conversation again. </span>frugly hides routine output, picks a better moment to compact, and gives your project <a href="#engineers">its own engineers</a>. For Claude Code and Codex.</p>
       <div class="install" data-tabs>
         <div class="tabs" role="tablist" aria-label="Install frugly"><button role="tab" id="t-cc" aria-controls="p-cc" aria-selected="true">Claude Code</button><button role="tab" id="t-cx" aria-controls="p-cx" aria-selected="false" tabindex="-1">Codex</button><button role="tab" id="t-px" aria-controls="p-px" aria-selected="false" tabindex="-1">pipx</button><button role="tab" id="t-uv" aria-controls="p-uv" aria-selected="false" tabindex="-1">uv</button></div>
       <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc"><div class="cmd"><pre><code>claude plugin marketplace add TonmoyTalukder/frugly
@@ -222,6 +222,26 @@ All 40 packages pass. Next, the refund email.
   </div>
 </section>
 
+<section class="section team" id="engineers" aria-labelledby="engineers-title">
+  <div class="wrap">
+    <div class="team-head">
+      <h2 id="engineers-title">Your project gets its own engineers</h2>
+      <p>Twenty subagents, each with one job. <code>frugly init</code> looks at your project and adds the ones that it needs: no frontend engineer for an API, no reviewer without Git. Your assistant starts one only when a task needs it.</p>
+    </div>
+    <!-- TEAM-BOARD -->
+    <ul class="team-facts">
+      <li><b>7,000</b><span>tokens at the start. The built-in subagent needs 26,000</span></li>
+      <li><b>63% fewer</b><span>tokens for the same review and the same new route, with results that were as good</span></li>
+      <li><b>47% fewer</b><span>tokens when several work at once, because they split the work by files</span></li>
+      <li><b>No setup</b><span>for skills. An engineer gets the skill for its task from frugly, also when your project did not add it</span></li>
+    </ul>
+    <div class="team-foot">
+      <a class="btn btn-primary" href="engineers.html">Meet the engineers <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p class="source">Small jobs with Claude Haiku, December 2026. <a href="docs/measurements.html#the-engineers">All the numbers</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="skills" aria-labelledby="skills-title">
   <div class="wrap">
     <div class="section-head wide">
@@ -255,11 +275,6 @@ All 40 packages pass. Next, the refund email.
         </ul>
       </aside>
     </div>
-    <div class="team-strip">
-      <div><h3>And a team of twenty engineers</h3>
-      <p>Subagents with one job each, from <code>software-architect</code> to <code>pr-reviewer</code>. Your assistant picks one when a task needs it. In a small test they used 60% fewer tokens than the built-in subagent, with results that were as good.</p></div>
-      <a class="btn btn-primary" href="engineers.html">Meet the engineers <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </div>
     <p class="source">Claude Sonnet, small test projects, December 2026. <code>change-workflow</code> was tested together with the other two starter skills. <a href="docs/measurements.html#what-the-skills-change">All the numbers, also for Haiku</a></p>
   </div>
 </section>
@@ -279,6 +294,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
         <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
         <tr><th scope="row">An old subagent gets a message</th><td data-label="Claude Code"><div>Writes its whole context again</div></td><td class="ours" data-label="With frugly"><div>Asks the main agent once: a new one, or send again</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
+        <tr><th scope="row">A task goes to a subagent</th><td data-label="Claude Code"><div>The built-in one starts with 26,000 tokens</div></td><td class="ours" data-label="With frugly"><div>An engineer for that job starts with 7,000</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#engineers">Your engineers</a></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>Gets the exact files from a map, and in a large project the exact lines from a graph</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Nine skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
@@ -341,7 +357,8 @@ All 40 packages pass. Next, the refund email.
     <table class="facts stack">
       <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
       <tbody>
-        <tr><th scope="row"><code>frugly init</code></th><td>Sets up the project. <code>--dry-run</code> only shows the changes</td></tr>
+        <tr><th scope="row"><code>frugly init</code></th><td>Sets up the project, with the engineers that it needs. <code>--dry-run</code> only shows the changes</td></tr>
+        <tr><th scope="row"><code>frugly set engineers auto,-NAME</code></th><td>Leaves one engineer out. <code>auto,NAME</code> adds one</td></tr>
         <tr><th scope="row"><code>frugly doctor</code></th><td>Checks the setup, and says what to run when something is wrong</td></tr>
         <tr><th scope="row"><code>frugly set</code></th><td>Shows every setting. <code>frugly set findings off</code> changes one</td></tr>
         <tr><th scope="row"><code>frugly compact-window 250k</code></th><td>Changes when Claude Code compacts. The default is 300k</td></tr>
@@ -364,6 +381,8 @@ All 40 packages pass. Next, the refund email.
       <details><summary>Does anything leave my machine?</summary><p>No. frugly makes no network calls and sends no usage data. If you turn on automatic updates, Claude Code downloads new versions from GitHub. <a href="docs/privacy.html">What each hook reads and keeps</a></p></details>
       <details><summary>Can it read PDFs, Word files, images and videos?</summary><p>Yes, when you ask for it. <code>frugly graph --add docs/spec.pdf</code> reads a file once, and then the agent gets only the page it needs. In a small test, an answer from a PDF cost half as much. Some kinds need a free program such as <code>pdftotext</code>, or a short description by your agent. <a href="docs/documents.html">What each kind needs</a></p></details>
       <details><summary>Should I compact after each part of the work?</summary><p>Only when the session is above 200,000 tokens and you go on with the same task. For a new task, a new session is cheaper. Below 150,000, just go on. After a commit or a passing check in a large session, frugly reminds you. <a href="docs/configuration.html#the-end-of-a-stage">The end of a stage</a></p></details>
+      <details><summary>Do twenty engineers make every session larger?</summary><p>No. A project gets only the ones that fit, and a session sees one line of about 40 tokens for each. The full text loads in the subagent that starts. <code>frugly set engineers off</code> removes them. <a href="docs/engineers.html">Engineers</a></p></details>
+      <details><summary>What happens to my projects after an update?</summary><p>Nothing by itself. At your first message in a project, the agent tells you in one line what is new for it, and asks whether to run <code>frugly init</code>. What you changed stays. <a href="docs/engineers.html#after-an-update-of-frugly">After an update</a></p></details>
       <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the idle rule and the recap work. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
       <details><summary>Which systems and languages does it support?</summary><p>Linux and macOS, with Python 3.10 or later and Git. Windows is not tested. It knows the checks of Go, Node, Python, Rust, Java, .NET, Ruby, PHP and Make, and hides routine output for the first four. You can add your own. <a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p></details>
       <details><summary>Is it ready for daily work?</summary><p>It is a beta, version <!-- VERSION -->. Settings and commands can still change. Each project keeps a <a href="docs/beta.html">file with findings</a> that you can share to help.</p></details>

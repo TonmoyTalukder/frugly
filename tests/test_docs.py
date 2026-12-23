@@ -82,9 +82,11 @@ class Docs(unittest.TestCase):
         found = set()
         for page in [*PAGES, *sorted((ROOT / "site").glob("*.html")), ROOT / "skills/frugly/SKILL.md"]:
             text = page.read_text(encoding="utf-8")
-            found |= set(re.findall(r"frugly set ([a-z_]+(?:\.[a-z_]+)?) ([\w.,]+)", text))
+            found |= set(re.findall(r"frugly set ([a-z_]+(?:\.[a-z_]+)?) ([\w.,-]+)", text))
         self.assertGreater(len(found), 6)
         for name, value in found:
+            if "NAME" in value:  # stands for a name
+                continue
             with self.subTest(name=name, value=value):
                 self.assertIn(name, settings.names())
                 if value != "default":

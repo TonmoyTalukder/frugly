@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,23 @@ from . import config as cfg
 
 # A hook starts on every command, so `_hook` runs before the imports the other commands need.
 HOOK_NAMES = ("trim", "gate", "idle", "recap", "search", "reuse")
+
+
+def _with_update(event: dict, config, result: dict | None) -> dict | None:
+    """After an update of frugly, the first message of a person in a project also brings what is new for it."""
+    from . import transcript, updates
+
+    path, prompt = event.get("transcript_path"), str(event.get("prompt") or "")
+    script = os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk")  # nobody reads along
+    if (script or prompt.lstrip().startswith("/") or any(m in prompt for m in gate.AUTOMATED)
+            or transcript.is_codex(path)):
+        return result
+    text = updates.notice(config)
+    if not text:
+        return result
+    more = ((result or {}).get("hookSpecificOutput") or {}).get("additionalContext")
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                   "additionalContext": f"{more}\n{text}" if more else text}}
 
 
 def _hook(name: str) -> int:
@@ -37,6 +55,7 @@ def _hook(name: str) -> int:
             if not result:
                 from . import search
                 result = search.new_message(event, config)
+                result = _with_update(event, config, result)
         elif name == "search":
             from . import search
             result = search.hook(event, config)
@@ -76,8 +95,9 @@ def _parser():
     p.add_argument("--rules", action="store_true", help="create a source folder for generated rules")
     p.add_argument("--skills", nargs="?", const="", metavar="NAMES",
                    help="add starter skills; NAMES is a comma-separated list or 'all'")
-    p.add_argument("--agents", nargs="?", const="", metavar="NAMES",
-                   help="add subagents for the roles of a software team; NAMES is a comma-separated list or 'all'")
+    p.add_argument("--agents", nargs="?", const="auto", metavar="NAMES",
+                   help="which engineers (subagents) this project gets: auto, all, off, or names; "
+                        "auto,-NAME leaves one out; the choice is remembered")
     p.add_argument("--subagent-model", metavar="MODEL", help="set CLAUDE_CODE_SUBAGENT_MODEL")
     p.add_argument("--no-link", action="store_true",
                    help="as a plugin: do not add the command to your own terminal")
@@ -108,6 +128,9 @@ def _parser():
     p.add_argument("--force", action="store_true", help="replace files frugly did not generate")
 
     sub.add_parser("suggest", help="list optional skills and subagents, and skills by others, with when each one fits")
+
+    p = sub.add_parser("skill", help="print a skill, also one that this project did not add")
+    p.add_argument("name", help="such as database-changes; frugly suggest lists them")
 
     p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
     p.add_argument("step", nargs="*")
@@ -277,10 +300,12 @@ def _init(args, root: Path) -> list[str]:
                         f"{', '.join(install.PLATFORMS)} or all")
     try:
         chosen = None if args.skills is None else skills.choose(args.skills)
-        roles = None if args.agents is None else team.choose(args.agents)
+        if args.agents is not None:
+            team.choose(args.agents)
     except ValueError as exc:
         raise FileError(str(exc)) from exc
-    lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen, roles)
+    lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen,
+                         None if args.agents is None else args.agents or "auto")
     if args.platform is None and "claude" not in names:
         lines.append(f"Kept to what is set up here: {', '.join(names)}. Add another with --platform.")
     if not args.no_link:
@@ -340,6 +365,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "suggest":
             from .skills import listing
             lines = listing(cfg.load(root))
+        elif args.cmd == "skill":
+            from .skills import show
+            try:
+                lines = [show(args.name, cfg.load_for_hook()).rstrip("\n")]
+            except ValueError as exc:
+                raise FileError(str(exc)) from exc
         elif args.cmd == "set":
             from . import settings
             if args.values:

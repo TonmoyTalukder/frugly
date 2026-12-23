@@ -150,6 +150,40 @@
     }
   }
 
+  // The engineers: choose a kind of project, and its team lights up. It goes through the kinds once when it comes
+  // into view, and stops as soon as somebody points at it or uses it.
+  const board = document.querySelector("[data-team]");
+  if (board) {
+    const picks = [...board.querySelectorAll("[data-crew]")], crew = [...board.querySelectorAll("[data-in]")];
+    const count = board.querySelector("[data-count]"), files = board.querySelector(".team-says [data-files]");
+    const says = board.querySelector(".team-says");
+    let tour = 0;
+    const pick = (button) => {
+      for (const p of picks) p.setAttribute("aria-pressed", p === button);
+      let n = 0;
+      for (const c of crew) {
+        const on = c.dataset.in.split(" ").includes(button.dataset.crew);
+        c.classList.toggle("on", on);
+        n += on;
+      }
+      count.textContent = n;
+      files.textContent = button.dataset.files;
+    };
+    const stop = () => { clearInterval(tour); says.setAttribute("aria-live", "polite"); };
+    says.removeAttribute("aria-live");
+    for (const p of picks) p.addEventListener("click", () => { stop(); pick(p); });
+    for (const type of ["pointerenter", "focusin", "touchstart"]) board.addEventListener(type, stop, { passive: true });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        let i = 0;
+        tour = setInterval(() => { i += 1; pick(picks[i % picks.length]); if (i >= picks.length) stop(); }, 1700);
+      }, { threshold: 0.45 });
+      seen.observe(board);
+    }
+  }
+
   // The headline types "... sessions huge", selects the last word and writes "small" over it. The
   // output next to it folds at the same moment. The whole text keeps its place from the start, so
   // no line moves; a screen reader gets the finished sentence.

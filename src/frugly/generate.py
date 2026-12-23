@@ -17,6 +17,7 @@ import json
 import re
 from pathlib import Path
 
+from . import team
 from .config import Config
 from .files import FileError, apply, read_text, remove_empty
 from .rules import remove_block
@@ -285,11 +286,12 @@ def is_generated(path: Path) -> bool:
 
 
 def _replaceable(path: Path) -> bool:
-    """Generated, or a file that holds nothing but the rules block of `init`."""
+    """Generated, or a file that `init` wrote and nobody changed: an engineer, or nothing but the rules block."""
     if is_generated(path):
         return True
     try:
-        return path.name in DOCS and not remove_block(read_text(path)).strip()
+        text = read_text(path)
+        return team.is_ours(text) or (path.name in DOCS and not remove_block(text).strip())
     except FileError:
         return False
 

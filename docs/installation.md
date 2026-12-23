@@ -214,8 +214,8 @@ It then looks for a new version in the background during a session, and uses it 
 Restart Claude Code after an update of its plugin. It updates only when the version number is a new one, so a
 change without a release does not arrive.
 
-Then run `frugly doctor` in each project. When it says that the hooks or the rules are from another
-version, run `frugly init`. The [changelog](../CHANGELOG.md) lists what changed.
+Then each project needs `frugly init` once, for new rules and [engineers](engineers.md#after-an-update-of-frugly). In Claude Code, the agent
+asks you at your first message in that project. `frugly doctor` says it too. The [changelog](../CHANGELOG.md) lists what changed.
 
 ## Remove
 

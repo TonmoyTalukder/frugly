@@ -10,6 +10,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 | Before automatic compaction | The transcript of the session | The size of the context window, which model call it postponed, and since when |
 | When you send a message | The message, the transcript, the map, and the text of documents that you added | When it last suggested `/compact`, which rows and pages it gave, the time of the message, and how long the computer had been awake |
 | After each step of the agent, in a project with a `.frugly.json` | What it searched for and read | Names, paths and line numbers from that, and some words of your last message, to know what the search is about. No code. For 7 days |
+| After an update, once for each project | The names of the files, and the lists of packages, such as `package.json` | Which version it told you about |
 | Before a message to a subagent | The receiver, and the end of the transcript of that subagent | Which subagent it warned about, and the time of its latest call |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
 

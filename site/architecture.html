@@ -242,6 +242,7 @@ email. Some files are changed.</pre></div>
     <div><dt>Not chosen</dt><dd>Always a new one. In 160 real cases, that was cheaper only when it needed fewer than about 12 look-ups.</dd></div>
     <div><dt>The price</dt><dd>One more step of the main agent. So it happens only from 150,000 tokens, once for each pause.</dd></div>
   </dl>
+  <p><strong>Your project gets its own engineers.</strong> <code>frugly init</code> looks at the names of your files and at your lists of packages, and adds the subagents that fit: no <code>frontend-engineer</code> for an API. A session sees one line for each, and the rest loads only in the one that starts. It asks <code>frugly skill</code> for the skill that its task needs. <a href="docs/engineers.html">Engineers</a></p>
   <p>The start matters too. A subagent whose file has no <code>tools</code> line loads every tool and the list of all skills: 34,000 tokens in our test, and 5,000 with the basic tools only. <code>frugly agents</code> shows what yours cost, and can write that line. <a href="docs/subagents.html">Subagents</a></p>
   </section>
 
@@ -308,7 +309,7 @@ email. Some files are changed.</pre></div>
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>documents.py</code></p></div>
-    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
+    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
@@ -664,6 +665,8 @@ search(step):
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/presets.py"><code>presets.py</code></a></td><td>What frugly knows about each toolchain</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/recap.py"><code>recap.py</code></a></td><td>The state of the repository after a compaction</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/agents.py"><code>agents.py</code></a></td><td>The choice before an old subagent is used again, and what subagents cost</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/project.py"><code>project.py</code></a></td><td>What kind of project this is, with the file that shows it</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/team.py"><code>team.py</code></a></td><td>Which engineers a project gets, and which of their files somebody changed</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/findings.py"><code>findings.py</code></a></td><td>The findings file, and what may be in it</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/codex.py"><code>codex.py</code></a></td><td>The adapter for Codex</td></tr>
     </tbody>
