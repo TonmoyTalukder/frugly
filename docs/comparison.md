@@ -15,7 +15,7 @@ Newer versions of Claude Code do some of this work themselves. This table says w
 | You come back after a break | From 200k tokens it compacts by itself after about an hour, if the computer stayed awake and the session has the one-hour prompt cache | From 150k tokens it holds your message once and suggests `/compact`. It stays quiet when Claude Code compacts by itself | **Small** in Claude Code, **new** in Codex |
 | After a compaction | The agent gets a summary, `CLAUDE.md` and a fresh Git status | The agent gets the branch, the last commits, the changed files and your changed plan files | **About the same** |
 | An old subagent gets a new message | It is sent. After five minutes its cache is gone, and the whole context is written again | It is held once, and the main agent chooses: a new subagent, or send it again | **New** |
-| The agent looks for code | It searches for names and reads files | The same search, and a [graph of the code](search.md) that you and the agent can ask. The optional skills add a table: where to start for each kind of task | **New**, as a command. By itself it did not lower the tokens in our test |
+| The agent looks for code | It searches for names and reads files | [A map and a graph](search.md). One skill names the exact files for each kind of task. In a large project, or when searches get long, frugly also asks a graph of the code by itself | **New**. The graph alone did not lower the tokens in our test |
 | The work is complete at the end | It depends on your prompt and your own skills | [Optional skills](skills.md) for tests, stored data, access, interfaces and design. With the starter skills 36 of 36 test runs had nothing missing, without them 28 of 36 | **New**, at about 4% more tokens for the starter skills |
 | One set of rules for two assistants | It reads `AGENTS.md` when the project has no `CLAUDE.md` | It writes both from one source, with size limits, and skills and agents too | **New** when you use skills or agents in both |
 | Seeing whether it helped | `/usage` shows what you use now | `frugly measure` compares your sessions before and after a date | **New** |
@@ -34,11 +34,11 @@ All three can save tokens, but they solve different problems.
 
 | | frugly | [RTK](https://github.com/rtk-ai/rtk) | [Graphify](https://github.com/Graphify-Labs/graphify) |
 |---|---|---|---|
-| Pick it when | Your sessions get long, and you debug in them | Your agent runs many commands with long output | Your agent has to find its way in a large codebase |
+| Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want to ask questions across code, documents, images and videos |
 | What it works on | The conversation: when it is compacted, and what stays in it | The output of commands | How the agent finds code |
 | Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
-| How the agent finds code | Normal search. [A graph of the code](#how-the-agent-finds-code) when you ask it, or as an option when a search gets long | Normal search, with shorter output | **It asks a graph of the code** |
+| How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. In a large codebase a graph helps too,** by itself | Normal search, with shorter output | **It asks a graph of the code** |
 | Skills for complete work | **Nine, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |
 | Assistants | Claude Code, and Codex in part | **18** | **More than 20** |
@@ -57,13 +57,14 @@ All three can save tokens, but they solve different problems.
 | | How it works | What it costs |
 |---|---|---|
 | **Claude Code by itself** | It searches for a name, opens the files that come up, and repeats that | Nothing to build. A long search stays in the conversation |
-| **frugly** | The agent searches as usual. `frugly graph` answers where a name is defined, what uses it and what a change reaches. As an [option](search.md#help-in-a-long-search), frugly asks the graph by itself after five look-ups in a row, and gives the agent up to four exact places with their lines | Nothing, until you use it. The first build takes seconds. The option adds about 0.1 seconds to each step, and is for Claude Code only |
+| **frugly** | The agent loads one skill. Its table is a map: it names the exact files for this kind of task. In a large codebase, or when searches cost many tokens, frugly [changes to its graph by itself](search.md#map-or-graph): after five look-ups in a row, the agent gets up to four exact places with their lines | The map must be filled in once: `/frugly-setup` drafts it. The graph takes seconds to build, in the background. Counting adds about 0.1 seconds to each step, in Claude Code only |
 | **Graphify** | It builds a knowledge graph of the code, and the agent asks the graph before it searches | A graph to build and keep up to date. Strong for questions across many files |
 
-Why frugly does not start with a graph: in our test of Graphify, an agent that had to use the graph first sent 13% more
+Why frugly does not start with its graph: in our test of Graphify, an agent that had to use the graph first sent 13% more
 tokens in one repository and 55% more in the other three, and its answers were not better. On questions that need ten or
-more look-ups it was between 17% fewer and 3% more. So we also tried a graph that helps only when a search gets long. With
-Claude Sonnet and Claude Haiku it saved nothing, and that option is off by default.
+more look-ups it was between 17% fewer and 3% more. So the map comes first, and the graph
+helps only when a search gets long. In our test with short questions and no map, that help saved nothing with Claude Sonnet and
+Claude Haiku. So frugly compares in your own project, and goes back to the map when the graph saves nothing there.
 [All the numbers](measurements.md#search-and-the-code-graph).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

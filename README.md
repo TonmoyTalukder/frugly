@@ -15,7 +15,8 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Trim** | Hides routine output of passing tests, linters and logs, and saves the full text to a file |
 | **Idle rule** | After a long pause on a large context, suggests `/compact` before the next message |
 | **Subagents** | Before an old subagent is used again after its cache is gone, lets the main agent choose a new one. `frugly agents` shows what subagents cost and [makes them start smaller](docs/subagents.md) |
-| **Code graph** | `frugly graph <name>` shows where something is defined, what uses it and what a change reaches. Optional: help by itself in a long search |
+| **The map** | One skill holds a table: for each kind of task, the exact files, the skills and the checks. frugly gives the agent the row that fits your message, so it [goes there without a search](docs/search.md#the-map) |
+| **Code graph** | In a large project, or when searches get long, frugly also asks a graph of the code and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>` |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
@@ -48,12 +49,19 @@ frugly init
 frugly doctor
 ```
 
-**3. Start a new session** of your assistant in the project. The hooks run from then on.
+**3. Give the agent [the map](docs/search.md#the-map).** This adds the skill with the table. Then `/frugly-setup` in Claude Code
+fills it in from your project, and asks you before it saves:
 
-**4. Optional: automatic updates** of the Claude Code plugin, with `frugly auto-update on`.
+```bash
+frugly init --skills
+```
+
+**4. Start a new session** of your assistant in the project. The hooks run from then on.
+
+**5. Optional: automatic updates** of the Claude Code plugin, with `frugly auto-update on`.
 For pipx, uv and Codex, [update by hand](docs/installation.md#update).
 
-**5. Optional: change the settings** from the terminal. [Commands](docs/commands.md) lists every command:
+**6. Optional: change the settings** from the terminal. [Commands](docs/commands.md) lists every command:
 
 ```bash
 frugly set                  # show every setting
@@ -67,7 +75,7 @@ the rules out again.
 ## Does it save tokens?
 
 **A little, and less than we hoped.** In the sessions of one developer, compacting near 300k tokens instead of 400k is worth
-about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing there. The gate and
+about 4% to 9% of the cost, in a calculation. The trim and the graph saved nothing there. In a small test, [the map](docs/measurements.md#the-map) lowered the cost of a question by 17%. The gate and
 the skills protect the work, and do not save tokens. [What we measured](docs/measurements.md#in-real-use) also says where the cost really was.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The
@@ -92,7 +100,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Commands](docs/commands.md) | Every command and its options |
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
 | [Subagents](docs/subagents.md) | What they cost, a smaller start, and the choice before an old one is used again |
-| [Search and the code graph](docs/search.md) | What happens in a long search, and how to ask the graph |
+| [How the agent finds code](docs/search.md) | The map, the code graph, and how frugly changes between them |
 | [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |

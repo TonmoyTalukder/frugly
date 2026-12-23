@@ -16,7 +16,7 @@
   ];
   const PARTS = ["Search", "Trim", "Idle rule", "Gate", "Recap"];
   const [SEARCH, TRIM, IDLE, GATE, RECAP] = [0, 1, 2, 3, 4];
-  const FILES = [["Session transcript", "messages, tokens, results"], ["Code graph", "names, files, lines"], [".frugly.json", "your settings"],
+  const FILES = [["Session transcript", "messages, tokens, results"], ["Map and code graph", "exact files and lines"], [".frugly.json", "your settings"],
     ["Git", "branch, commits, files"], ["Session file", "small notes"], ["Saved outputs", "the full text"]];
   const [SCRIPT, GRAPH, SETTINGS, GIT, MEMORY, SAVED] = [0, 1, 2, 3, 4, 5];
   const USES = [[GRAPH, SETTINGS, MEMORY], [SETTINGS, MEMORY, SAVED], [SCRIPT, SETTINGS, MEMORY], [SCRIPT, SETTINGS, MEMORY], [SETTINGS, GIT]];
@@ -43,12 +43,12 @@
         [6.6, "Then it is gone. There is no server, and nothing leaves your machine."]] },
 
     { seconds: 12, tokens: [[0, 60], [1.4, 61], [3, 84], [7, 84], [7.7, 86], [12, 87]],
-      lines: [[0.1, "> why is a partial refund two cents off?", SAFFRON, { type: 0.9 }], [1.3, "Grep(partial refund)", INK], [1.6, "Read(internal/refund/a.go)", INK],
-        [1.9, "Grep(RoundCents)", INK], [2.2, "Read(internal/order/total.go)", INK], [2.5, "Grep(remainder)", INK],
+      lines: [[0.1, "> why is a partial refund two cents off?", SAFFRON, { type: 0.9 }], [1.2, "map: refunds → internal/refund/a.go", SAFFRON], [1.6, "Read(internal/refund/a.go)", INK],
+        [1.9, "Grep(RoundCents)", INK], [2.2, "Read(internal/order/total.go)", INK], [2.5, "Grep(remainder)", INK], [2.8, "Read(internal/order/tax.go)", INK],
         [7, "frugly: 5 look-ups in a row. Not opened yet, from the code graph:", SAFFRON], [7.3, "- internal/money/split.go: Split 12-19", SAFFRON],
-        [7.6, "12  func Split(total, parts int) []int {", SOFT], [7.75, "13      share := total / parts", SOFT], [9.3, "Split drops the remainder. That is the cause.", INK, { type: 1 }]],
+        [7.6, "13      share := total / parts", SOFT], [9.3, "Split drops the remainder. That is the cause.", INK, { type: 1 }]],
       runs: [{ at: 3, k: 1, part: SEARCH, event: "5 look-ups", reads: [[GRAPH, "what fits, and where"]], writes: [[MEMORY, "count and names"]], answer: "exact lines" }],
-      says: [[0, "An option that you can turn on. The agent looks for a cause."], [3, "frugly counts. After five look-ups in a row, it asks the graph of your code."],
+      says: [[0, "The map names the file for this task, so the agent opens it at once."], [3, "The cause is somewhere else. After five look-ups in a row, frugly asks the graph."],
         [5.4, "The graph was built in the background. It knows what is defined where, and what uses it."], [7, "The agent gets the exact lines, next to the result that it was waiting for."]] },
 
     { seconds: 10.6, tokens: [[0, 150], [10.6, 151]],

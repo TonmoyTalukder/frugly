@@ -21,7 +21,7 @@ these pages.
 | `gate` | A compaction was postponed | The context size, and whether a check failed or a hold was set. For a check: how the failure was seen, and whether frugly knows the tool |
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran. For a subagent, only that it ran |
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
-| `search` | With `search.enabled` on: a long search ended, or the limit moved | After how many look-ups help came, how many places were shown and opened, and how many look-ups followed |
+| `search` | A long search ended, the limit moved, or frugly changed between the map and the graph | After how many look-ups help came, whether the map was named, how many places were shown and opened, how many look-ups followed, and the tokens that decided a change |
 | `reuse` | A message to a subagent was held, because its cache was gone, or was sent again | The context size of the subagent and the length of the pause |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |

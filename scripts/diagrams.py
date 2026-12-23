@@ -13,16 +13,16 @@ HEADS = ("<defs>" + "".join(
 
 # file, what is in it, which way the data goes, and the parts that use it
 FILES = [
-    ("Session transcript", "messages, tokens, results", "read", "idle gate"),
-    ("Code graph", "names, files, lines", "both", "search"),
-    (".frugly.json", "your settings", "read", "trim search idle gate recap"),
+    ("Session transcript", "messages, tokens, results", "read", "idle gate reuse"),
+    ("Map and code graph", "exact files and lines", "both", "search"),
+    (".frugly.json", "your settings", "read", "trim search idle gate recap reuse"),
     ("Git", "branch, commits, files", "read", "recap"),
-    ("Session file", "small notes", "both", "trim search idle gate"),
+    ("Session file", "small notes", "both", "trim search idle gate reuse"),
     ("Saved outputs", "the full text", "write", "trim"),
 ]
 PARTS = [
-    ("search", "Search", "An option, off by default. The event holds what the agent just searched and read. frugly counts it. When the search gets long, "
-     "it asks the graph of your code, and answers with the lines to read next."),
+    ("search", "Search", "frugly gives the agent the row of the map that fits your message. Then it counts what the agent searches "
+     "and reads. When the search gets long, it asks the graph, and answers with the exact lines."),
     ("trim", "Trim", "The event holds the command and its output. frugly reads the settings, saves the full output, and "
      "answers with a shorter one. It also notes the size of the model window for the gate."),
     ("idle", "Idle rule", "The event holds your message. frugly reads from the transcript when the last call was and how "
@@ -31,8 +31,10 @@ PARTS = [
      "file. It answers “go on” with advice for the summary, or “wait” after it noted the model call."),
     ("recap", "Recap", "The event says that compaction is done. frugly asks Git for the branch, the last commits and the "
      "changed files, and answers with them. It writes nothing."),
+    ("reuse", "Subagents", "The event says that an old subagent gets a new message. frugly reads when its last call was. When its "
+     "cache is gone, it holds the message once, so that the main agent can choose a new one."),
 ]
-EVERY = "trim search idle gate recap"
+EVERY = "trim search idle gate recap reuse"
 ALL = "Claude Code writes the transcript by itself. frugly only reads it. When the agent needs a hidden line, it opens the saved output."
 
 
@@ -56,7 +58,7 @@ def _wide() -> str:
     out = [_box(0, 62, 178, 326, "Claude Code", "the session", "host", EVERY),
            '<rect class="core" x="276" y="62" width="186" height="326" rx="9"/>'
            '<text class="core-t" x="292" y="92">frugly</text><text class="core-s" x="292" y="111">one short process</text>']
-    out += [_box(290, 124 + i * 52, 158, 44, name, "", "part", key) for i, (key, name, _) in enumerate(PARTS)]
+    out += [_box(290, 123 + i * 43, 158, 37, name, "", "part", key) for i, (key, name, _) in enumerate(PARTS)]
     out += [_arrow("M178 160H272", "w", "event", EVERY, "1 event", (225, 150)),
             _arrow("M276 300H182", "w", "event", EVERY, "4 answer", (228, 290))]
     for i, (name, about, way, uses) in enumerate(FILES):
@@ -80,7 +82,7 @@ def _narrow() -> str:
     out += [_box(12 + (i % 2) * 161, 146 + (i // 2) * 52, 155, 44, name, "", "part", key)
             for i, (key, name, _) in enumerate(PARTS)]
     out += [_arrow("M90 363V313", "n", "read", EVERY, "2 reads", (130, 342)),
-            _arrow("M250 309V359", "n", "write", "trim search idle gate", "3 writes", (206, 342))]
+            _arrow("M250 309V359", "n", "write", "trim search idle gate reuse", "3 writes", (206, 342))]
     for i, (name, about, way, uses) in enumerate(FILES):
         y = 363 + i * 60
         out.append(_box(0, y, 340, 52, name, about, "file", uses))

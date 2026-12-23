@@ -11,7 +11,8 @@ Everything in frugly is set up and changed from the terminal. Run the commands i
 ```bash
 frugly init --dry-run        # only show the changes
 frugly init                  # set up the project
-frugly doctor                # check the setup
+frugly init --skills         # add the map; then /frugly-setup in Claude Code fills it in
+frugly doctor                # check the setup, and whether the map or the graph is used
 frugly set                   # show every setting
 frugly compact-window 250k   # optional: compact earlier
 frugly auto-update on        # optional: plugin only
@@ -81,7 +82,7 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | `frugly graph --path FROM TO` | Shows how one definition reaches another |
 | `frugly graph --remove` | Deletes the graph. The next use builds it again |
 
-[Search and the code graph](search.md) explains the graph, and when the agent gets an answer from it by itself.
+[How the agent finds code](search.md) explains the map and the graph, and how frugly chooses between them by itself.
 
 ## Rules, skills and numbers
 

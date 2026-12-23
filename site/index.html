@@ -108,7 +108,7 @@ All 40 packages pass. Next, the refund email.
         </div>
       </div>
       <ul class="sr">
-        <li>Search, an option that is off by default: the agent searches and reads five times in a row. frugly asks the graph of the code, and the agent gets the exact lines to read next.</li>
+        <li>Search: you ask why a refund is wrong. frugly gives the agent the row of the map that fits, and the agent opens that file. The cause is somewhere else, so after five look-ups in a row frugly asks the graph of the code, and the agent gets the exact lines.</li>
         <li>Trim: the agent runs its tests and 40 lines come out. frugly saves all of them to a file, and the agent gets one line.</li>
         <li>Idle rule: you come back after 1 hour and 30 minutes. frugly reads that the context is large and the cache has expired, and holds your message once to suggest a compaction.</li>
         <li>Gate: the context is full while a test is failing. frugly makes the compaction wait. When the test passes, it lets it run.</li>
@@ -123,10 +123,41 @@ All 40 packages pass. Next, the refund email.
   <canvas class="dot-field" data-dots="sides" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="section-head" data-clear>
-      <h2 id="moments-title">It steps in at five moments</h2>
+      <h2 id="moments-title">It steps in at six moments</h2>
       <p>The rest of the time you do not notice it. It never changes a command, and your own <code>/compact</code> always runs.</p>
     </div>
     <div class="bento">
+      <article class="b-find" id="find">
+        <div class="find-head">
+          <h3>You ask for something, and the agent knows where to go</h3>
+          <p>Reading the wrong files is what fills a session. So frugly keeps two ways to the exact place, and chooses between them by itself.</p>
+        </div>
+        <section>
+          <div class="art art-map" aria-hidden="true">
+            <p class="ask">Refunds are two cents off</p>
+            <ul><li>Add a report</li><li class="hit">Change a refund</li><li>Change a permission</li></ul>
+            <p class="to"><b>refund/a.go</b><span>opened at once, without a search</span></p>
+          </div>
+          <h4>The map, always first</h4>
+          <p>One skill holds a table: for each kind of task, the exact files, the skills and the checks. frugly gives the agent the row that fits your message. <code>/frugly-setup</code> drafts the table from your project.</p>
+        </section>
+        <section>
+          <div class="art art-graph" aria-hidden="true">
+          <svg viewBox="0 0 560 270">
+            <g class="lines"><path d="M84 70L196 52M84 70L170 150M196 52L170 150M196 52L318 40M170 150L104 222M170 150L262 226M318 40L450 66M262 226L402 232"/><path class="way" d="M170 150L330 138"/><path d="M330 138L318 40M330 138L450 66M330 138L402 232"/></g>
+            <g class="far"><circle cx="318" cy="40" r="9"/><circle cx="450" cy="66" r="11"/><circle cx="402" cy="232" r="9"/><circle cx="262" cy="226" r="8"/><circle cx="330" cy="138" r="11"/></g>
+            <g class="read"><circle cx="84" cy="70" r="11" style="--i:0"/><circle cx="196" cy="52" r="11" style="--i:1"/><circle cx="104" cy="222" r="11" style="--i:2"/><circle cx="170" cy="150" r="14" style="--i:3"/></g>
+            <g class="found"><circle class="ring" cx="330" cy="138" r="17"/><circle cx="330" cy="138" r="17"/><text x="360" y="133">money/split.go</text><text class="at" x="360" y="157">Split, lines 12-19</text></g>
+          </svg>
+          </div>
+          <h4>The graph, when the project is large</h4>
+          <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them.</p>
+        </section>
+        <div class="find-foot">
+          <p><b>It switches by itself.</b> Below 500 files, the map is enough, and nothing is built. In a larger project, or when searches cost many tokens, the graph helps too. When it saves nothing in your project, frugly goes back to the map. <a href="docs/search.html#map-or-graph">How it chooses</a></p>
+          <div class="cmd"><pre><code>frugly graph Orders.create</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+        </div>
+      </article>
       <article class="b-trim">
         <div class="art art-trim" aria-hidden="true"><div class="roll"><span class="ln" style="--i:0"><b>ok</b> shop/internal/account</span><span class="ln" style="--i:1"><b>ok</b> shop/internal/address</span><span class="ln" style="--i:2"><b>ok</b> shop/internal/audit</span><span class="ln" style="--i:3"><b>ok</b> shop/internal/billing</span><span class="ln" style="--i:4"><b>ok</b> shop/internal/cart</span><span class="ln" style="--i:5"><b>ok</b> shop/internal/catalog</span><span class="ln" style="--i:6"><b>ok</b> shop/internal/checkout</span><span class="ln" style="--i:7"><b>ok</b> shop/internal/coupon</span></div><p class="one"><b>40 routine lines hidden</b>full output saved to a file</p></div>
         <h3>The agent runs your tests</h3>
@@ -173,22 +204,6 @@ All 40 packages pass. Next, the refund email.
             <div style="--w:14%"><dt>Basic tools only</dt><dd>4,800</dd></div>
           </dl>
         </figure>
-      </article>
-      <article class="b-search">
-        <div class="art art-graph" aria-hidden="true">
-          <svg viewBox="0 0 560 270">
-            <g class="lines"><path d="M84 70L196 52M84 70L170 150M196 52L170 150M196 52L318 40M170 150L104 222M170 150L262 226M318 40L450 66M262 226L402 232"/><path class="way" d="M170 150L330 138"/><path d="M330 138L318 40M330 138L450 66M330 138L402 232"/></g>
-            <g class="far"><circle cx="318" cy="40" r="9"/><circle cx="450" cy="66" r="11"/><circle cx="402" cy="232" r="9"/><circle cx="262" cy="226" r="8"/><circle cx="330" cy="138" r="11"/></g>
-            <g class="read"><circle cx="84" cy="70" r="11" style="--i:0"/><circle cx="196" cy="52" r="11" style="--i:1"/><circle cx="104" cy="222" r="11" style="--i:2"/><circle cx="170" cy="150" r="14" style="--i:3"/></g>
-            <g class="found"><circle class="ring" cx="330" cy="138" r="17"/><circle cx="330" cy="138" r="17"/><text x="360" y="133">money/split.go</text><text class="at" x="360" y="157">Split, lines 12-19</text></g>
-          </svg>
-        </div>
-        <div>
-          <h3>And a map of your code, when you ask</h3>
-          <p><code>frugly graph</code> reads your project once, and later only what changed. Then you or the agent can ask where something is defined, what uses it, and what a change reaches. Each answer has the exact lines.</p>
-          <div class="cmd"><pre><code>frugly graph Orders.create</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-          <p class="small">It can also help by itself when a search gets long. That is an option, and off by default. <a href="docs/search.html">What we measured</a></p>
-        </div>
       </article>
       <article class="b-rules" id="rules">
         <div>
@@ -259,7 +274,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
         <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
         <tr><th scope="row">An old subagent gets a message</th><td data-label="Claude Code"><div>Writes its whole context again</div></td><td class="ours" data-label="With frugly"><div>Asks the main agent once: a new one, or send again</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
-        <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>The same, and a graph of the code that you and the agent can ask</div></td><td data-label="Difference"><div><span class="diff new">New</span>A command, and an option</div></td></tr>
+        <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>Gets the exact files from a map, and in a large project the exact lines from a graph</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Nine skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
       </tbody>
@@ -269,10 +284,10 @@ All 40 packages pass. Next, the refund email.
     <table class="compare tools">
       <thead><tr><td></td><th scope="col" class="ours">frugly</th><th scope="col"><a href="https://github.com/rtk-ai/rtk">RTK</a></th><th scope="col"><a href="https://github.com/Graphify-Labs/graphify">Graphify</a></th></tr></thead>
       <tbody>
-        <tr><th scope="row">Pick it when</th><td class="ours" data-label="frugly"><div>Sessions get long, and you debug in them</div></td><td data-label="RTK"><div>Commands print a lot</div></td><td data-label="Graphify"><div>The agent has to find its way in a large codebase</div></td></tr>
+        <tr><th scope="row">Pick it when</th><td class="ours" data-label="frugly"><div>You work in long sessions, in a small or a large codebase</div></td><td data-label="RTK"><div>Commands print a lot</div></td><td data-label="Graphify"><div>You ask questions across code, documents, images and videos</div></td></tr>
         <tr><th scope="row">Shortens command output</th><td class="ours" data-label="frugly"><div>Passing checks and container logs</div></td><td data-label="RTK"><div><b>More than 100 commands</b></div></td><td data-label="Graphify"><div>Not its purpose</div></td></tr>
         <tr><th scope="row">Compaction waits for a failing check</th><td class="ours" data-label="frugly"><div><b>Yes</b></div></td><td data-label="RTK"><div>Not documented</div></td><td data-label="Graphify"><div>Not documented</div></td></tr>
-        <tr><th scope="row">How the agent finds code</th><td class="ours" data-label="frugly"><div><b>Normal search, and a graph</b> when you ask it</div></td><td data-label="RTK"><div>Normal search, with shorter output</div></td><td data-label="Graphify"><div><b>Asks a knowledge graph</b></div></td></tr>
+        <tr><th scope="row">How the agent finds code</th><td class="ours" data-label="frugly"><div><b>A map first. In a large codebase a graph too,</b> by itself</div></td><td data-label="RTK"><div>Normal search, with shorter output</div></td><td data-label="Graphify"><div><b>Asks a knowledge graph</b></div></td></tr>
         <tr><th scope="row">Skills for complete work</th><td class="ours" data-label="frugly"><div><b>Nine, for any language</b></div></td><td data-label="RTK"><div>Not its purpose</div></td><td data-label="Graphify"><div>One, for its graph</div></td></tr>
         <tr><th scope="row">Assistants</th><td class="ours" data-label="frugly"><div>Claude Code, and Codex in part</div></td><td data-label="RTK"><div><b>18</b></div></td><td data-label="Graphify"><div><b>More than 20</b></div></td></tr>
         <tr><th scope="row">Windows</th><td class="ours" data-label="frugly"><div>Not tested</div></td><td data-label="RTK"><div><b>Yes</b></div></td><td data-label="Graphify"><div><b>Yes</b></div></td></tr>
@@ -282,10 +297,10 @@ All 40 packages pass. Next, the refund email.
     <p class="sub">Reading the wrong files is what fills a session. This is how each one looks for the right place.</p>
     <div class="lanes">
       <section><h4>Claude Code by itself</h4><ol><li>Search for a name</li><li>Open the files that come up</li><li>Repeat until it is found</li></ol><p>Always up to date. A long search stays in the conversation, and is sent again with every step.</p></section>
-      <section class="ours"><h4>frugly</h4><ol><li>Search as usual</li><li>Ask the graph with <code>frugly graph</code>, when you want to</li><li>Optional: get the exact lines when a search gets long</li></ol><p>The graph never comes first. The option is off until you turn it on. <a class="nb" href="docs/search.html">How it works</a></p></section>
+      <section class="ours"><h4>frugly</h4><ol><li>Get the row of the map that fits your message</li><li>Open the exact files that it names</li><li>Large project, or a long search: get the exact lines from the graph</li></ol><p>frugly switches between the two by itself, by the size of the code and by what searches cost. <a class="nb" href="docs/search.html">How it works</a></p></section>
       <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files, and for documents, images and videos too.</p></section>
     </div>
-    <p class="why-graph"><b>Does a graph save tokens? In our tests, no.</b> An agent that had to ask Graphify first sent 13% to 55% more. Our own graph, asked only when a search gets long, changed nothing that is larger than chance. So use it to understand code and to check a change, not to save tokens. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></p>
+    <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our own graph, in long searches only, saved nothing that is larger than chance. So frugly compares in your project, and stops it where it does not pay. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></p>
     <p class="source">From the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>

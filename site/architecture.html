@@ -59,16 +59,24 @@
   </section>
 
   <section>
-  <h2 id="overview">Four small programs, and nothing in between</h2>
-  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses four, and a fifth that you can turn on. Each program reads the event, gives one answer and ends, in about 0.1 seconds. There is no server and no network call.</p>
+  <h2 id="overview">Six small programs, and nothing in between</h2>
+  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. There is no server and no network call.</p>
   <span id="data-flow"></span>
   <!-- FLOW -->
   <p class="more"><a href="#modules">See the modules</a> <a href="#contracts">See the exact messages</a></p>
   </section>
 
   <section>
-  <h2 id="search">Search: a graph, but never first</h2>
-  <p><code>frugly graph</code> builds a graph of your code and answers questions about it. There is also an option, off by default, to help by itself: after five look-ups in a row, frugly asks the graph, and puts the exact lines next to the result that the agent is waiting for.</p>
+  <h2 id="search">Search: the map first, the graph when it pays</h2>
+  <p>It is 9:40, and you write: “Refunds are two cents off.” An agent without help searches for words, opens what comes up, and carries all of it along. frugly takes it to the exact place instead.</p>
+  <ol class="path">
+    <li><b>Your message</b><span>“Refunds are two cents off”</span></li>
+    <li><b>One row of the map</b><span>Change a refund</span></li>
+    <li><b>The exact files</b><span><code>internal/refund/a.go:Partial</code></span></li>
+    <li><b>Skills and checks</b><span><code>go test ./internal/refund</code></span></li>
+  </ol>
+  <p><strong>The map is a table in one skill.</strong> Each kind of task has one row, and everything for that task is in it. frugly compares your words with the rows and gives the agent the one that fits. So it loads one row, and not every rule of the project.</p>
+  <p><strong>The graph knows what no table can hold:</strong> every name in the code, and what uses it. After five look-ups in a row, frugly asks it, and puts the exact lines next to the result that the agent is waiting for.</p>
   <figure class="swap whole">
     <div class="window"><div class="window-bar"><span>What the agent did</span><span>5 look-ups</span></div><pre class="term">Grep   partial refund
 Read   internal/refund/a.go
@@ -83,16 +91,16 @@ Grep   remainder</pre></div>
     <figcaption>An example, shortened. The answer holds up to four places, and at most 7,000 characters of code.</figcaption>
   </figure>
   <ul class="rules three">
-    <li><b>Nobody waits for the graph</b>With the option on, it is built in the background. It is kept for all sessions, and only changed files are read again.</li>
-    <li><b>The best sign is what was skipped</b>A line that the agent's own search listed, and that it did not open, counts most.</li>
-    <li><b>The limit learns</b>One answer in four is held back, to compare. If the answers save nothing in your project, they come later.</li>
+    <li><b>Small project: the map</b>Below 500 files with code, it is enough. No graph is built, so it costs nothing.</li>
+    <li><b>Large project: the graph too</b>The map still comes first. The graph is built in the background, and only changed files are read again.</li>
+    <li><b>Then the tokens decide</b>When searches with the map cost 10,000 tokens or more each, the graph comes in. When its answers save nothing, it goes again.</li>
   </ul>
   <dl class="trade">
-    <div><dt>Chosen</dt><dd>A command for everyone. The help by itself stays off, because our test showed no saving with Claude Sonnet.</dd></div>
+    <div><dt>Chosen</dt><dd>frugly switches between the two for each project, and <code>frugly doctor</code> says why. One answer in four is held back, to compare.</dd></div>
     <div><dt>Not chosen</dt><dd>Asking the graph first. In our tests of Graphify that cost more tokens than it saved.</dd></div>
-    <div><dt>The price</dt><dd>Patterns read the code, not a parser. A definition with an unusual form can be missing.</dd></div>
+    <div><dt>The price</dt><dd>Someone has to fill in the map once: <code>/frugly-setup</code> drafts it. The graph reads patterns, so an unusual definition can be missing.</dd></div>
   </dl>
-  <p class="more"><a href="#search-steps">See the exact steps</a> <a href="docs/search.html">Ask the graph yourself</a></p>
+  <p class="more"><a href="#search-steps">See the exact steps</a> <a href="docs/search.html">The map, the graph, and how to change the choice</a></p>
   </section>
 
   <section>
@@ -260,7 +268,7 @@ email. Some files are changed.</pre></div>
   <h2 id="rejected">Four ideas that did not make it</h2>
   <ul class="rules">
     <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></li>
-    <li><b>Only naming the places</b>The search option first gave a list of files. The agent followed it, and sent just as many tokens. Now the lines come with it.</li>
+    <li><b>Only naming the places</b>The graph first gave a list of files. The agent followed it, and sent just as many tokens. Now the lines come with it.</li>
     <li><b>Cutting every long output</b>The agent asked for that text. Reading it again costs another call.</li>
     <li><b>A background service</b>One more thing to trust, to save less than a tenth of a second.</li>
   </ul>
@@ -272,7 +280,7 @@ email. Some files are changed.</pre></div>
   <table>
     <thead><tr><th>Part</th><th>Claude Code</th><th>Codex</th></tr></thead>
     <tbody>
-      <tr><td>Search</td><td>the command; the hook is an option</td><td>only the command <code>frugly graph</code>; the hook is not built for Codex</td></tr>
+      <tr><td>Search</td><td>yes: the map and the graph, chosen by itself</td><td>the map, which the agent opens by itself, and the command <code>frugly graph</code></td></tr>
       <tr><td>Trim</td><td>yes</td><td>no: a hook can reject an output, but not shorten it</td></tr>
       <tr><td>Gate</td><td>yes</td><td>no: stopping a compaction ends the whole turn</td></tr>
       <tr><td>Idle rule</td><td>yes</td><td>yes, with a cache lifetime of 30 minutes</td></tr>
@@ -300,7 +308,7 @@ email. Some files are changed.</pre></div>
     <thead><tr><th>Module</th><th>Its one job</th></tr></thead>
     <tbody>
       <tr><td><code>cli.py</code></td><td>Reads the event, starts one hook, and turns the answer into output and an exit status</td></tr>
-      <tr><td><code>search.py</code></td><td>Counts look-ups, scores the places to read next, and moves the limit</td></tr>
+      <tr><td><code>search.py</code></td><td>Finds the row of the map, counts look-ups, scores the places in the graph, and chooses between the two</td></tr>
       <tr><td><code>graph.py</code></td><td>Reads the code into the graph, keeps it up to date, and answers questions about names and files</td></tr>
       <tr><td><code>structure.py</code></td><td>Turns imports into files, and finds areas and circles</td></tr>
       <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
@@ -327,7 +335,7 @@ email. Some files are changed.</pre></div>
       <tr><td><code>search</code></td><td><code>tool_calls</code>, <code>session_id</code>, <code>agent_id</code>, <code>cwd</code></td><td>Extra context for the agent, or nothing</td></tr>
       <tr><td><code>trim</code></td><td><code>tool_input.command</code>, <code>tool_response.stdout</code>, <code>scratchpad_dir</code>, <code>context_window</code></td><td>The tool result with another <code>stdout</code>, or nothing</td></tr>
       <tr><td><code>gate</code></td><td><code>trigger</code>, <code>transcript_path</code>, <code>session_id</code>, <code>context_window</code></td><td>Status 2 and a reason, or status 0 and advice for the summary</td></tr>
-      <tr><td><code>idle</code></td><td><code>prompt</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A decision to hold the message, or nothing</td></tr>
+      <tr><td><code>idle</code></td><td><code>prompt</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A decision to hold the message, the row of the map that fits, or nothing</td></tr>
       <tr><td><code>recap</code></td><td><code>cwd</code>, <code>transcript_path</code></td><td>Extra context for the agent</td></tr>
       <tr><td><code>reuse</code></td><td><code>tool_input.to</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A refusal with the choice for the main agent, or nothing</td></tr>
     </tbody>
@@ -378,19 +386,39 @@ email. Some files are changed.</pre></div>
     </div>
   </details>
   <details id="search-steps">
-    <summary><b>Search, step by step</b><span>What counts, how the places are scored, how the limit moves</span></summary>
+    <summary><b>Search, step by step</b><span>The row of the map, what counts, map or graph, how places are scored</span></summary>
     <div class="inside">
-<pre><code>search(step):
+<pre><code>message(text):
+  row = the row of the map that shares rare words with it
+  the agent has this row already, or none fits → add nothing
+  answer = the row, before the agent begins
+
+search(step):
   something in it was no look-up              → count = 0, stop
   count += the look-ups in this step
   note names, listed lines, lines read
-  no update of the graph in 10 minutes        → start one in the background
+  every 10 minutes: way = map or graph?       # see below
+  way is the graph                            → update it in the background
   count is below the limit                    → stop
   this search had its answer already          → stop   # until three times the limit
+  way is the map                              → answer = a row that the agent did not get yet, stop
   places = the four best from the graph
   there are none, and it is no subagent       → suggest a subagent
   one in four                                 → keep the answer back, to compare
   answer = the places and their lines</code></pre>
+  <h3>Map or graph</h3>
+  <table>
+    <thead><tr><th>In this order</th><th>Way</th></tr></thead>
+    <tbody>
+      <tr><td><code>search.mode</code> is <code>map</code> or <code>graph</code></td><td>What it says</td></tr>
+      <tr><td>There is no map</td><td>Graph</td></tr>
+      <tr><td>40 searches with the map took 10,000 tokens or more each after the limit, on average</td><td>Graph</td></tr>
+      <tr><td>Searches with an answer from the graph cost more than those without</td><td>Map. To change again, it needs twice as many tokens</td></tr>
+      <tr><td>500 files with code or more</td><td>Graph</td></tr>
+      <tr><td>Fewer</td><td>Map</td></tr>
+    </tbody>
+  </table>
+  <h3>The places in the graph</h3>
   <p>Each definition gets points. These signs are added:</p>
   <table>
     <thead><tr><th>Sign</th><th>At most</th></tr></thead>
@@ -566,7 +594,7 @@ email. Some files are changed.</pre></div>
     <summary><b>Speed</b><span>What each hook costs, and what to improve first</span></summary>
     <div class="inside">
 <ul>
-    <li><strong>Search</strong> is off by default, and then a check in the shell ends it before Python starts. Turned on, it runs after every step and takes about 0.1 seconds. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and 12 seconds for 3,400 files, in the background with the lowest priority.</li>
+    <li><strong>Search</strong> runs after every step, in projects with a <code>.frugly.json</code>, and takes about 0.1 seconds. Turned off, a check in the shell ends it before Python starts. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and 12 seconds for 3,400 files, in the background with the lowest priority.</li>
     <li><strong>Trim</strong> runs after every shell command, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
     <li><strong>Gate and idle rule</strong> read the whole session file, so their time grows with it. The gate took 0.07 seconds on a session of 0.5 MB, and 1.4 seconds on the largest one at hand, with 94 MB. Compaction itself is rare, so this is acceptable. The idle rule reads the same file at every message, and is the first place to improve.</li>
     <li><strong>Patterns</strong> have a limit on each repetition. Without it, a very long command could keep a pattern busy for seconds. Two tests guard this.</li>

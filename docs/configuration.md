@@ -25,7 +25,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or
 | Stop the message after a long pause | `frugly set idle.enabled off` |
 | Show that message for a smaller context too | `frugly set idle.min_context 100k` |
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
-| Help the agent [in long searches](search.md#help-in-a-long-search) | `frugly set search.enabled on` |
+| Choose [how the agent finds code](search.md#map-or-graph): `auto`, `map`, `graph` or `off` | `frugly set search.mode map` |
 | Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again | `frugly set subagents.warn off` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
 | Choose the toolchains | `frugly set presets go,node` |
@@ -89,10 +89,11 @@ frugly compact-window 250k
 | `idle.resend_seconds` | `900` | The same session can send again within this time |
 | `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone |
 | `subagents.min_context` | `150000` | Not for a subagent with a smaller context |
-| `search.enabled` | `false` | Count look-ups in a row, and help at the limit. Off by default, see [what we measured](search.md#does-it-help) |
+| `search.mode` | `"auto"` | How the agent finds code: `map`, `graph`, `off`, or `auto`, which [chooses](search.md#map-or-graph) by the size of the code and what searches cost |
+| `search.map` | `"change-workflow"` | The skill with the map: a table with the column `Task`, which names files |
+| `search.files` | `500` | From this many files with code on, `auto` starts with the graph |
 | `search.limit` | `5` | Look-ups in a row before frugly helps, from 3 to 20 |
 | `search.adapt` | `true` | Move the limit to what saves most in this project. For that, one answer in four is not shown |
-| `search.graph` | `true` | Keep a graph of the code. `false` only suggests a subagent |
 | `trim.enabled` | `true` | The output trim |
 | `trim.save_full_output` | `true` | Keep the full output in the session scratchpad, or for 7 days in `~/.cache/frugly/outputs`. Without it, logs are not trimmed |
 | `limit.max_chars` | `0` | Cut the middle out of a longer `cat`, search, listing or `git diff`, and save the full output. `0` is off, else 2000 or more. An explicit `sed -n`, `head` or `tail` range is never cut |

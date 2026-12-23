@@ -11,9 +11,12 @@
 - `frugly graph` answers questions about your code from a graph: where a name is defined, what uses it, what a change
   reaches, how one definition reaches another, and a map of the project. It reads Python, Go, TypeScript, Java, PHP and
   many others, needs nothing but Python, and later reads only what changed. See [search and the code graph](docs/search.md).
-- A new option, `frugly set search.enabled on`, counts the look-ups of the agent in a row, and gives it the exact lines from
-  the graph when a search gets long. The limit adapts to the project. It is off by default, because
-  [in our test](docs/measurements.md#search-and-the-code-graph) it saved nothing.
+- [The map](docs/search.md#the-map): frugly compares your message with the task table of the `change-workflow` skill, and gives the
+  agent the row that fits. So it opens the right files without a search. The table can name a part of a file, as `path:Name`,
+  and `doctor` checks it. `frugly set search.map NAME` takes the table of a skill of your own.
+- [Map or graph](docs/search.md#map-or-graph): frugly chooses by itself, by the size of the code and by what searches cost in this
+  project. In a large project, or when searches get long, it asks the graph and gives the agent the exact lines. It compares, and
+  goes back to the map when the graph saves nothing. `frugly set search.mode` changes that.
 - [Subagents](docs/subagents.md): before the main agent uses an old one again after its prompt cache is gone, frugly holds the
   message once and lets it choose a new one. Only above 150,000 tokens. `frugly set subagents.warn off` turns it off.
 - `frugly agents` shows what each kind of subagent costs and what it starts with. `frugly agents --slim NAME` lets one load only

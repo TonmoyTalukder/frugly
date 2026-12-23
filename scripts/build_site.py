@@ -39,7 +39,7 @@ DOCS = [
      "the generator"),
     ("subagents", "docs/subagents.md", "Subagents", "What they cost, how to make them start smaller, and when an old one is "
      "used again"),
-    ("search", "docs/search.md", "Search and the code graph", "What happens in a long search, and how to ask the graph"),
+    ("search", "docs/search.md", "How the agent finds code", "The map, the code graph, and how frugly changes between them"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
     ("comparison", "docs/comparison.md", "Comparison", "Claude Code by itself and with frugly; frugly, RTK and "
      "Graphify"),

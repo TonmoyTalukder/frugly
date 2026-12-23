@@ -11,7 +11,7 @@ What each skill does, with an example and its full text:
 
 | Skill | What it does |
 |---|---|
-| `change-workflow` | The entry point for an edit. Its table says, for each kind of task, where to look, what else to update and how to prove it |
+| `change-workflow` | [The map](search.md#the-map) of the project, and the entry point for each task. Its table says, for each kind of task, which files to open, what else to update and how to prove it |
 | `ask-first` | Asks about choices that are hard to undo before any code is written |
 | `project-notes` | A place for lessons and decisions that the code does not show. It starts empty |
 
@@ -27,7 +27,7 @@ all of them with `--skills all`:
 | `access-and-security` | Who may do what, on which records; sign-in, files, exports |
 | `design-styles` | Ten visual styles, from skeuomorphism to spatial UI: where each fits, and what goes wrong |
 
-The table starts empty, because a general one would say nothing about your project. Run
+frugly gives the agent the row that fits each message. The table starts empty, because a general one would say nothing about your project. Run
 `/frugly-setup` in Claude Code. It reads your CI configuration, build files and git history, shows
 you a draft, and saves it only when you agree. Claude Code then asks for permission to write in `.claude/`.
 
@@ -52,11 +52,11 @@ The task table in `change-workflow` has these columns:
 |---|---|
 | Task | One kind of change, in the words of the project |
 | Skills | Project skills to load, in backticks |
-| Look at first | The best existing example: paths from the root, in backticks |
+| Look at first | The best existing example: paths from the root, in backticks. `path:Name` points to one part of a long file |
 | Also update | What has to change with it |
 | Prove it with | The narrowest check, then the wider one |
 
-`doctor` warns when the table is empty, and when it names a skill or a path that does not exist. It
+`doctor` warns when the table is empty, and when it names a skill, a path or a `path:Name` that does not exist. It
 does not check a path with a placeholder such as `<name>`, and it does not run the commands.
 
 `uninstall` removes the setup skill and each starter skill that you did not change.

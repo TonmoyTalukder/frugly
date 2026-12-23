@@ -78,6 +78,21 @@ tokens that the agent reads again:
 | 400k, near Claude Code's own limit | 4% to 10% more |
 | 1M | 28% to 51% more |
 
+### Compacting after each stage
+
+Does it help to run `/compact` whenever a part of the work is done? A calculation with the same sessions, where every message of the
+user begins a new stage:
+
+| Compact at a new stage, when the context is larger than | Change of the cost |
+|---|---|
+| 120,000 tokens | 8% more |
+| 150,000 | 0% |
+| 200,000 | 1% less |
+| 230,000 | 1% less |
+
+So it helps a little, above 200,000 tokens, and it costs more below 150,000: a compacted session starts again at 80,000 to 120,000
+tokens, and those have to be written to the cache. A new session for a new task starts smaller than that.
+
 ### What `frugly measure` shows
 
 - **Tokens per call** covers every call. When you use more or fewer subagents, it changes, also when nothing got better or
@@ -140,11 +155,42 @@ skill, and a Haiku review twice as much. A second Claude model compared each rep
 
 ## Search and the code graph
 
-Two tests, both in December 2026 with questions about private repositories that have known answers.
+Three looks at how an agent finds code, all in December 2026. The two on the graph used questions about private repositories with
+known answers.
+
+### The map
+
+**A small test.** Four questions about the repository of frugly itself, 49 files with code, two runs each with Claude Haiku. The map had
+seven rows, and we wrote it with the questions in view, so this is the good case:
+
+| | No map | The agent must load it | The row comes with the message |
+|---|---|---|---|
+| Runs where the agent looked at the map | – | 5 of 8 | 8 of 8 |
+| Runs that began with a search of the project | 8 of 8 | 8 of 8 | 2 of 8: the question without a fitting row |
+| Cost of one answer | $0.0111 | $0.0097 | $0.0092 (−17%) |
+| Tokens | 226,000 | 246,000 | 218,000 (−3%) |
+| Look-ups | 5.1 | 6.0 | 4.6 |
+
+That is why frugly gives the row by itself. Eight runs are too few for the percentages to be certain, and nobody compared the
+answers.
+
+**Real sessions.** Two projects had a map of their own, in a skill that the agent loads first. We counted how many of the first five
+searches in a session with edits became long, with ten look-ups or more:
+
+| | With the map open | Without |
+|---|---|---|
+| First project, 771 searches | 9% | 16% |
+| Second project, 235 searches | 0% | 14% |
+| The same, over whole sessions | 3.7% and 0.8% | 3.6% and 2.3% |
+
+So a map seems to help at the start of the work, and less later. The sessions with and without it differ in other ways too.
+
+**Where the switch comes from.** After the fifth look-up, a search without a map took 12,000 to 22,000 tokens on average in five projects,
+and with one 2,000 to 7,000. So from 10,000 on, frugly takes the graph as well. The switch itself was not measured yet.
 
 ### Help in a long search
 
-This is the option [`search.enabled`](search.md#help-in-a-long-search), off and on. 20 questions in four repositories with 200 to
+This is the [answer from the graph](search.md#help-in-a-long-search), off and on, without a map. 20 questions in four repositories with 200 to
 5,300 files (Go and TypeScript), one run each. Another model compared every answer with a list of 5 to 7 facts:
 
 | | Claude Sonnet, off | On | Claude Haiku, off | On |
@@ -158,7 +204,8 @@ This is the option [`search.enabled`](search.md#help-in-a-long-search), off and 
 
 The number after ± is one standard error.
 
-- **It saves nothing that is larger than chance,** and with it the answers held slightly fewer facts. So it is off by default.
+- **It saves nothing that is larger than chance,** and with it the answers held slightly fewer facts. So the map comes
+  first, and frugly stops the graph where it saves nothing.
 - The agent did use it: it made fewer look-ups. But it needed as many steps, and the steps are what costs.
 - The searches were short: 10 look-ups on average with Sonnet, in a new session. In a long session every step costs more.
   That was not measured.

@@ -11,7 +11,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | *"the hooks run twice"* | The plugin and the project settings both supply them. Run `frugly init`, or turn the plugin off for this project with the command that `doctor` prints |
 | The agent needs the hidden output | The last line of a trimmed output names a file with all of it. Put `NO_TRIM=1` in front of a command to trim nothing |
 | A passing check is not trimmed | Failing, piped, verbose and JSON output is never trimmed, and not every tool has a profile. See [the table](integration.md#by-toolchain) |
-| The agent gets places from the code graph that do not help | It happens: they are a guess from its own searches. `frugly set search.limit 10` lets them come later, and `frugly set search.enabled off` stops them |
+| The agent gets places from the code graph that do not help | It happens: they are a guess from its own searches. `frugly set search.limit 10` lets them come later, and `frugly set search.mode map` stops them |
 | `frugly graph` does not find a definition | It reads code with patterns, so an unusual form can be missing. Git must know the file, or not ignore it, and the language must be [one of these](search.md#what-the-graph-is) |
 | You look for a command or an option | [Commands](commands.md) has all of them, and `frugly <command> --help` shows them in the terminal |
 | Compaction comes too early or too late | Change the window: `frugly compact-window 250k`. The project's window wins over a size saved with `/autocompact`. See [the compaction window](configuration.md#the-compaction-window) |
