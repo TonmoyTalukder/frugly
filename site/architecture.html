@@ -216,6 +216,21 @@ email. Some files are changed.</pre></div>
   </section>
 
   <section>
+  <h2 id="subagents">Subagents: let the agent choose</h2>
+  <p>At 15:00 the main agent wants to send one more question to a subagent that finished at 14:40. Nobody told it that the cache of a subagent lives for five minutes only. The question would write 215,000 tokens again. So frugly holds the message once.</p>
+  <figure class="pause" role="img" aria-label="The last call of the subagent was at 14:40. Its prompt cache lives for five minutes. The message comes at 15:00, and is held once.">
+    <div class="pause-bar brief"><span class="alive">5 minutes</span><span class="gone">Expired</span></div>
+    <div class="pause-marks brief"><span>14:40<b>Last call</b></span><span>14:45<b>Cache expires</b></span><span>15:00<b>Message held once</b></span></div>
+  </figure>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>The main agent decides: a new subagent with a short brief, or the same message again. Then it goes through.</dd></div>
+    <div><dt>Not chosen</dt><dd>Always a new one. In 217 real cases, that was cheaper only when it needed fewer than about 15 look-ups.</dd></div>
+    <div><dt>The price</dt><dd>One more step of the main agent. So it happens only from 150,000 tokens, once for each pause.</dd></div>
+  </dl>
+  <p>The start matters too. A subagent whose file has no <code>tools</code> line loads every tool and the list of all skills: 34,000 tokens in our test, and 5,000 with the basic tools only. <code>frugly agents</code> shows what yours cost, and can write that line. <a href="docs/subagents.html">Subagents</a></p>
+  </section>
+
+  <section>
   <h2 id="constraints">Six things it must never do</h2>
   <p>A tool between an agent and its commands can do real harm. These rules came before any feature.</p>
   <dl class="never">
@@ -237,7 +252,7 @@ email. Some files are changed.</pre></div>
     <figcaption>Each dot is one run. The agent often piped its output through <code>tail</code> already.</figcaption>
   </figure>
   <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
-  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing. In a project that works with subagents, these were 65% of the cost, and frugly hardly touches them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
+  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
   <p>It also happened in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
   </section>
 
@@ -275,7 +290,7 @@ email. Some files are changed.</pre></div>
 <p>A hook loads at most the upper four rows. The commands that a person types load the last one.</p>
   <figure class="fig layers">
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
-    <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code></p></div>
+    <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code></p></div>
     <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
@@ -291,6 +306,7 @@ email. Some files are changed.</pre></div>
       <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
       <tr><td><code>gate.py</code></td><td>Reads a session into a few facts, then decides. Also holds the idle rule</td></tr>
       <tr><td><code>recap.py</code></td><td>Asks Git, and writes the result as plain lines</td></tr>
+      <tr><td><code>agents.py</code></td><td>Holds a message to an old subagent once. Also counts what subagents cost, and makes them start smaller</td></tr>
       <tr><td><code>config.py</code></td><td>Defaults, your settings, checks on both, and the compiled patterns</td></tr>
       <tr><td><code>shell.py</code></td><td>Finds the programs that a shell command really runs</td></tr>
       <tr><td><code>transcript.py</code></td><td>Entries, token counts and times from a session file</td></tr>
@@ -313,6 +329,7 @@ email. Some files are changed.</pre></div>
       <tr><td><code>gate</code></td><td><code>trigger</code>, <code>transcript_path</code>, <code>session_id</code>, <code>context_window</code></td><td>Status 2 and a reason, or status 0 and advice for the summary</td></tr>
       <tr><td><code>idle</code></td><td><code>prompt</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A decision to hold the message, or nothing</td></tr>
       <tr><td><code>recap</code></td><td><code>cwd</code>, <code>transcript_path</code></td><td>Extra context for the agent</td></tr>
+      <tr><td><code>reuse</code></td><td><code>tool_input.to</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A refusal with the choice for the main agent, or nothing</td></tr>
     </tbody>
   </table>
   <p>“Nothing” is the usual answer, and means: go on as if frugly was not there. This is the answer of <code>trim</code> when it shortens an output:</p>
@@ -557,7 +574,7 @@ email. Some files are changed.</pre></div>
     </div>
   </details>
   <details id="edge-cases">
-    <summary><b>Edge cases and their tests</b><span>Seventeen risky cases, and the test for each</span></summary>
+    <summary><b>Edge cases and their tests</b><span>Eighteen risky cases, and the test for each</span></summary>
     <div class="inside">
 <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
@@ -565,6 +582,7 @@ email. Some files are changed.</pre></div>
     <tbody>
       <tr><td>The context is full, and the gate is asked again</td><td>Compaction runs</td><td><code data-test>test_the_same_call_is_never_blocked_twice</code></td></tr>
       <tr><td>A subagent compacts while a test fails in the main thread</td><td>Compaction runs</td><td><code data-test>test_a_subagent_never_waits</code></td></tr>
+      <tr><td>A subagent still works when the message comes</td><td>The message goes through</td><td><code data-test>test_it_stays_quiet</code></td></tr>
       <tr><td>The search hook fails</td><td>The agent goes on</td><td><code data-test>test_it_never_stops_the_agent</code></td></tr>
       <tr><td>The code changed after the graph was built</td><td>The new line is shown</td><td><code data-test>test_an_answer_never_shows_a_place_that_moved</code></td></tr>
       <tr><td>The agent may not read a file</td><td>Its code is not shown</td><td><code data-test>test_a_file_that_the_agent_may_not_read_is_not_shown</code></td></tr>
@@ -597,7 +615,7 @@ email. Some files are changed.</pre></div>
   <details id="code">
     <summary><b>Read the code</b><span>The files on GitHub</span></summary>
     <div class="inside">
-<p>The whole tool is about 5,000 lines of Python. These files hold the parts described here:</p>
+<p>The whole tool is under 6,000 lines of Python. These files hold the parts described here:</p>
   <table>
     <thead><tr><th>File</th><th>What is in it</th></tr></thead>
     <tbody>
@@ -606,6 +624,7 @@ email. Some files are changed.</pre></div>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/shell.py"><code>shell.py</code></a></td><td>Telling a command that runs from one that is only mentioned</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/presets.py"><code>presets.py</code></a></td><td>What frugly knows about each toolchain</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/recap.py"><code>recap.py</code></a></td><td>The state of the repository after a compaction</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/agents.py"><code>agents.py</code></a></td><td>The choice before an old subagent is used again, and what subagents cost</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/findings.py"><code>findings.py</code></a></td><td>The findings file, and what may be in it</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/codex.py"><code>codex.py</code></a></td><td>The adapter for Codex</td></tr>
     </tbody>

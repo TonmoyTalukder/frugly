@@ -22,6 +22,7 @@ these pages.
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran. For a subagent, only that it ran |
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
 | `search` | With `search.enabled` on: a long search ended, or the limit moved | After how many look-ups help came, how many places were shown and opened, and how many look-ups followed |
+| `reuse` | A message to a subagent was held, because its cache was gone, or was sent again | The context size of the subagent and the length of the pause |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |
 | `note` | A person or an agent ran `frugly note` | The text of the note |

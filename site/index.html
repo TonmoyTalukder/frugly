@@ -123,7 +123,7 @@ All 40 packages pass. Next, the refund email.
   <canvas class="dot-field" data-dots="sides" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="section-head" data-clear>
-      <h2 id="moments-title">It steps in at four moments</h2>
+      <h2 id="moments-title">It steps in at five moments</h2>
       <p>The rest of the time you do not notice it. It never changes a command, and your own <code>/compact</code> always runs.</p>
     </div>
     <div class="bento">
@@ -156,6 +156,23 @@ All 40 packages pass. Next, the refund email.
         </div>
         <h3>The conversation was compacted</h3>
         <p>The agent gets the branch, the last commits, the changed files and the changed plans, so it does not have to look for its place.</p>
+      </article>
+      <article class="b-agents">
+        <div>
+          <h3>An old subagent gets a new message</h3>
+          <p>After five minutes its cache is gone, and the message would write its whole context again. frugly holds it once, and the main agent chooses: a new subagent with a short brief, or send it again.</p>
+          <p>It also shows what your subagents cost, and lets one load only the tools that it uses.</p>
+          <div class="cmd"><pre><code>frugly agents</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+          <p class="small">Subagents were 65% of the cost in one of our projects. <a href="docs/subagents.html">Subagents</a></p>
+        </div>
+        <figure class="starts">
+          <figcaption>What one small subagent starts with, in tokens</figcaption>
+          <dl>
+            <div style="--w:100%"><dt>Every tool, and the list of skills</dt><dd>34,100</dd></div>
+            <div style="--w:46%"><dt>Basic tools and <code>Skill</code></dt><dd>15,700</dd></div>
+            <div style="--w:14%"><dt>Basic tools only</dt><dd>4,800</dd></div>
+          </dl>
+        </figure>
       </article>
       <article class="b-search">
         <div class="art art-graph" aria-hidden="true">
@@ -241,6 +258,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">When it compacts</th><td data-label="Claude Code"><div>Near 400k tokens on the newest models</div></td><td class="ours" data-label="With frugly"><div>Near 300k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>Both let you change it</div></td></tr>
         <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
         <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
+        <tr><th scope="row">An old subagent gets a message</th><td data-label="Claude Code"><div>Writes its whole context again</div></td><td class="ours" data-label="With frugly"><div>Asks the main agent once: a new one, or send again</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>The same, and a graph of the code that you and the agent can ask</div></td><td data-label="Difference"><div><span class="diff new">New</span>A command, and an option</div></td></tr>
         <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Nine skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>

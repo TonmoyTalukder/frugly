@@ -90,6 +90,8 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | `frugly generate` | Writes the rules, skills and agents from `agent-system`. `--check` only reports a difference, for CI. `--force` replaces files that you wrote by hand, and keeps a backup |
 | `frugly suggest` | Lists the optional skills, and skills by others, with when each one fits |
 | `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. The main thread and the subagents have rows of their own |
+| `frugly agents` | What the [subagents](subagents.md) of this project cost, what they start with, and what you can change |
+| `frugly agents --slim NAME` | Lets this subagent load only the tools that it used, so it starts smaller. `--tools 'Read, Bash'` names them yourself, `--dry-run` only shows it |
 
 `measure` takes `--project FOLDER` for another project, `--all-projects` for all of them, and `--json`.
 

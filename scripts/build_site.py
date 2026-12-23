@@ -37,6 +37,8 @@ DOCS = [
     ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
     ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
+    ("subagents", "docs/subagents.md", "Subagents", "What they cost, how to make them start smaller, and when an old one is "
+     "used again"),
     ("search", "docs/search.md", "Search and the code graph", "What happens in a long search, and how to ask the graph"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
     ("comparison", "docs/comparison.md", "Comparison", "Claude Code by itself and with frugly; frugly, RTK and "
@@ -62,7 +64,7 @@ COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make
             "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
 # the menu of the architecture page, where the heading itself is too long
 SHORT = {"problem": "The problem", "overview": "How the data flows", "search": "Search", "trim": "Trim", "gate": "Gate",
-         "recap": "Recap", "idle": "Idle rule", "constraints": "What it must never do", "measured": "Measurements",
+         "recap": "Recap", "idle": "Idle rule", "subagents": "Subagents", "constraints": "What it must never do", "measured": "Measurements",
          "rejected": "Ideas that did not make it", "platforms": "Claude Code and Codex"}
 TABINDEX = ' tabindex="-1"'
 HERE = ' aria-current="page"'

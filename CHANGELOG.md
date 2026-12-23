@@ -14,6 +14,10 @@
 - A new option, `frugly set search.enabled on`, counts the look-ups of the agent in a row, and gives it the exact lines from
   the graph when a search gets long. The limit adapts to the project. It is off by default, because
   [in our test](docs/measurements.md#search-and-the-code-graph) it saved nothing.
+- [Subagents](docs/subagents.md): before the main agent uses an old one again after its prompt cache is gone, frugly holds the
+  message once and lets it choose a new one. Only above 150,000 tokens. `frugly set subagents.warn off` turns it off.
+- `frugly agents` shows what each kind of subagent costs and what it starts with. `frugly agents --slim NAME` lets one load only
+  the tools that it used: in our test it then started with 5,000 to 16,000 tokens instead of 34,000.
 - `frugly measure` shows the calls and the average context of the main thread and of the subagents in rows of their own, and
   the cache writes per call. Before, a change in the use of subagents looked like a change in efficiency.
 - Fixed: the gate judged a subagent by the size and the checks of the main thread. A failing test there could hold back the

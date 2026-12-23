@@ -10,6 +10,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 | Before automatic compaction | The transcript of the session | The size of the context window, which model call it postponed, and since when |
 | When you send a message | The message and the transcript | When it last suggested `/compact`, the time of the message, and how long the computer had been awake |
 | After each step of the agent, only with `search.enabled` on | What it searched for and read | Names, paths and line numbers from that, and some words of your last message, to know what the search is about. No code. For 7 days |
+| Before a message to a subagent | The receiver, and the end of the transcript of that subagent | Which subagent it warned about, and the time of its latest call |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
 
 - Saved output can hold what your command printed, secrets included. Only your user can read the files.
@@ -21,7 +22,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 - In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no
   commands, output, file names or branches. Git ignores it. `frugly set findings off` turns it off;
   [beta feedback](beta.md) shows every kind of row.
-- `measure` reads the transcripts on your machine when you run it, and prints totals.
+- `measure` and `agents` read the transcripts on your machine when you run them, and print totals.
 - `auto-update on` changes one setting in `~/.claude/settings.json`. Claude Code then downloads new versions from GitHub.
 - `init`, `generate` and `uninstall` change files of a project only when someone runs them. As a plugin,
   `init` and `link` also add a link to the command in `~/.local/bin`.

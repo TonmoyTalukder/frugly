@@ -37,7 +37,8 @@ of them from before frugly. The costs are API prices for each model. A subscript
 
 Where the cost was, in one project that works mostly with subagents (69,600 calls):
 
-- **Subagents were 65% of the cost**, and 73% of the calls. No part of frugly makes them smaller, except the window.
+- **Subagents were 65% of the cost**, and 73% of the calls. frugly now has [a part for them](subagents.md), which came from
+  these numbers.
 - **Starting size.** A subagent began with about 60,000 tokens before it did anything. Carrying that along
   through every step was 11% of the cost.
 - **Subagents that were used again after more than 5 minutes.** Their cache was gone, so about 170,000 tokens were written
@@ -46,6 +47,21 @@ Where the cost was, in one project that works mostly with subagents (69,600 call
 
 Since then, cache reads became cheaper: on the newest Opus and Sonnet models they cost 5% of the input price, and before
 10%. So old text in the context costs less than it did, and writing a lost cache again weighs more.
+
+### When a new subagent is cheaper
+
+339 times, a subagent with more than 60,000 tokens was used again after its cache was gone. We calculated what a new one
+would have cost, one that starts with 60,000 tokens and first needs some look-ups to know what the old one knew. The
+table is for the cases above 150,000 tokens, as a share of the whole cost:
+
+| The new one needs | A project with 134 cases | A second one with 31 | All projects, 217 |
+|---|---|---|---|
+| 5 look-ups | 1.8% saved | 4.6% saved | 0.6% saved |
+| 10 | 1.0% saved | 2.7% saved | 0.4% saved |
+| 15 | 0.3% saved | 0.6% saved | 0.1% saved |
+| 20 | 0.6% lost | 1.6% lost | 0.2% lost |
+
+So neither is always right, and the main agent has to choose. How well it chooses in real work was not measured yet.
 
 ### The compaction window
 

@@ -26,6 +26,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or
 | Show that message for a smaller context too | `frugly set idle.min_context 100k` |
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
 | Help the agent [in long searches](search.md#help-in-a-long-search) | `frugly set search.enabled on` |
+| Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again | `frugly set subagents.warn off` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
 | Choose the toolchains | `frugly set presets go,node` |
 | Add your own checks; this replaces the list | `frugly set checks '\bmake verify\b' '\bflake8\b'` |
@@ -86,6 +87,8 @@ frugly compact-window 250k
 | `idle.seconds` | `0` | Prompt cache lifetime. `0` reads it from the session: 1 hour or 5 minutes in Claude Code, and 30 minutes for Codex, which does not report it |
 | `idle.min_context` | `150000` | No message below this context size |
 | `idle.resend_seconds` | `900` | The same session can send again within this time |
+| `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone |
+| `subagents.min_context` | `150000` | Not for a subagent with a smaller context |
 | `search.enabled` | `false` | Count look-ups in a row, and help at the limit. Off by default, see [what we measured](search.md#does-it-help) |
 | `search.limit` | `5` | Look-ups in a row before frugly helps, from 3 to 20 |
 | `search.adapt` | `true` | Move the limit to what saves most in this project. For that, one answer in four is not shown |

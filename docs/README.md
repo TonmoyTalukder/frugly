@@ -7,6 +7,7 @@
 | [Commands](commands.md) | Every command and its options, and the usual setup |
 | [Configuration](configuration.md) | Changing settings from the terminal, the compaction window, every setting, the generator |
 | [Skills](skills.md) | The starter skills, their task table, and skills by others |
+| [Subagents](subagents.md) | What they cost, how to make them start smaller, and when an old one is used again |
 | [Search and the code graph](search.md) | What happens in a long search, and how to ask the graph |
 | [Comparison](comparison.md) | Claude Code by itself and with frugly; frugly, RTK and Graphify |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes, and the known limits |
