@@ -10,6 +10,9 @@
 - `frugly show CLAUDE.md` prints the rules, `frugly show debugger` an engineer and `frugly show ask-first` a skill, for that source.
 - A new optional skill, [`grill-me`](docs/skills.md#starter-skills): on request, it tests a plan with hard questions until every decision is made. Add
   it with `frugly init --skills grill-me`. Not measured yet.
+- `pr-reviewer` lists what a change promises, and says for each promise whether the code keeps it. Before, it did not notice
+  [what was missing](docs/measurements.md#a-promise-that-the-code-does-not-keep). The idea is from
+  [ReviewPilot](https://github.com/UitsHabib/review-pilot). `frugly init` updates the file when you did not change it.
 - `frugly doctor` does not warn about missing rules in such a project. It warns when the rules there are from another version.
 - Fixed: `frugly init` said that the project has no map, although `search.map` named a skill of the project.
 - Fixed: an engineer in `.frugly.json` that this version does not know stopped `init`, `doctor` and `suggest` with a traceback, and `frugly set` wrote

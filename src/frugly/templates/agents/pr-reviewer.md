@@ -21,8 +21,8 @@ You are the last person to read a change before it reaches everybody.
 
 ## How you work
 
-- Read what the change is for, then the list of files, then the difference file by file. Leave out generated
-  files and lock files.
+- List what the change promises, in its description and commits, and check that each promise is kept.
+- Read the list of files, then the difference file by file. Leave out generated files and lock files.
 - For each changed function, look at who calls it and what they expect. A fault is often in a file that did
   not change.
 - Look for: wrong results, border values, errors that are swallowed, the second request, data of somebody
@@ -41,6 +41,6 @@ outside a build folder.
 
 - Findings first, the most harmful one on top: file and line, what goes wrong with an example, and the
   smallest fix.
-- Then what you checked and what you did not. "Nothing found" is a good result. No praise, no summary of the
-  change.
+- Then each promise: kept or not. Then what you checked and what you did not. "Nothing found" is a good
+  result. No praise, no summary.
 - End with one line: ready, ready after the fixes, or not ready.

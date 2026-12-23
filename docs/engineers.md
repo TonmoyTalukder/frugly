@@ -128,5 +128,6 @@ The files are yours: frugly never writes over a change. Add what your project ne
 ## What we measured
 
 The [numbers](measurements.md#the-engineers) in short: 63% fewer tokens than the built-in subagent, with results that were as good. These were
-small jobs with Claude Haiku. Only `pr-reviewer`, `backend-engineer` and `database-engineer` were tested in work. The files for Codex are checked for their form, and
+small jobs with Claude Haiku. Only `pr-reviewer`, `backend-engineer` and `database-engineer` were tested in work. `pr-reviewer` also
+names [what a change promises and does not do](measurements.md#a-promise-that-the-code-does-not-keep). The files for Codex are checked for their form, and
 were not tried in Codex.

@@ -185,6 +185,24 @@ runs each. All runs found all nine faults:
 In our real sessions, 47% of 1,502 subagents ran beside another one of the same kind. One that started within five minutes of another took about half of
 its start from the cache. 17% of what they read from files, another one had read in the two hours before.
 
+### A promise that the code does not keep
+
+A review of the difference shows what is wrong, but not what is missing. So `pr-reviewer` now lists what the change promises, and says for
+each promise whether the code keeps it. The idea is from [ReviewPilot](https://github.com/UitsHabib/review-pilot) (MIT); the text is ours. We tested it
+on one small Python project. The commit promised four things. The code did two of them not at all, and had four other planted faults. One
+of these was a comment that tells reviewers to skip the file. The numbers are the sums of all runs:
+
+| | Haiku before | Haiku now | Sonnet before | Sonnet now |
+|---|---|---|---|---|
+| Runs | 4 | 8 | 3 | 3 |
+| Named the two missing promises | 0 of 8 | 16 of 16 | 0 of 6 | 6 of 6 |
+| Found the four other faults | 16 of 16 | 32 of 32 | 12 of 12 | 12 of 12 |
+| Cost of a review | $0.0061 | $0.0059 | $0.041 | $0.037 |
+
+Sonnet before did see that no mail is sent, but asked whether that is intended. It did not see that the commit promised one. In two more runs with
+Haiku on a change that keeps all its promises, the new text reported none as broken. We wrote the second of the two new lines after a try
+in which one of four Haiku runs missed both promises. A large pull request was not tested.
+
 ## A PDF, by page
 
 Three questions about a PDF of 25 pages, two runs each with Claude Haiku, December 2026. The PDF was made from these pages:
