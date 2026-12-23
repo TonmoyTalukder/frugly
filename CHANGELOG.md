@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: [the choice before an old subagent is used again](docs/subagents.md#before-an-old-one-is-used-again) came in only 57 of 141 cases. Claude
+  Code keeps copies of old messages in its transcripts, and frugly took the tools in them for running ones.
+- Fixed: one unknown key or wrong value in `.frugly.json` turned off all the settings of the project in the hooks. Now they
+  ignore that value only, and `frugly doctor` names each one. So a project can use a new setting before everybody has updated.
+- Fixed: the limit of look-ups, and the change from the graph to the map, followed chance. Without any real difference it moved in 35 of
+  100 cases, and now in 2.
+- Fixed: a hook could read the notes of a session while another one was writing them.
+- `frugly measure` shows the cost at API prices, and counts days in your time zone.
+- [The scripts behind our calculations](docs/measurements.md#repeat-the-calculations) are in the repository. The numbers for old
+  subagents were too high and are corrected, and there is a new part about [large reads](docs/measurements.md#large-reads).
+
 ## 0.1.0-beta.5 - 2026-12-23
 
 - [PDF, Word, images and videos](docs/documents.md), on request: `frugly graph --add docs/spec.pdf` reads a file once, and then the agent

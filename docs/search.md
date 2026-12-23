@@ -51,7 +51,7 @@ frugly decides this for each project. `frugly doctor` shows the choice and the r
 | **The size of the code** | Below 500 files with code, the map. From 500 on, the graph too: the agent still opens the map first |
 | **There is no map** | The graph |
 | **What searches cost here** | If 40 searches with the map took 10,000 tokens or more each after the fifth look-up, on average, it changes to the graph |
-| **Whether the graph saves anything here** | One answer in four is held back, to compare. If searches with answers cost more than those without, it goes back to the map. After that, it needs twice as many tokens to change again |
+| **Whether the graph saves anything here** | One answer in four is held back, to compare. If searches with answers clearly cost more than those without, it goes back to the map. After that, it needs twice as many tokens to change again |
 
 With the map alone, no graph is built. You can also decide it yourself:
 
@@ -94,10 +94,13 @@ It works only in a project with a `.frugly.json`. The graph is built with the lo
 ### The limit moves with your project
 
 The limit starts at 5. In one search out of four, frugly has an answer but does not show it, and only watches how the search
-goes on. So it can compare. After 40 searches it moves the limit when the difference is larger than chance:
+goes on. So it can compare. It looks at the numbers after each 40 searches, and moves the limit when the difference is clearly larger than chance:
 
 - The answers saved work: the limit goes down by 1, to 3 at the lowest.
 - They did not: it goes up by 2, to 20 at the highest.
+
+After 400 searches without a clear difference, it starts again. In a [simulation](measurements.md#repeat-the-calculations) it then moved in 2 of
+100 cases without a real difference, and found a saving of 40% in 91 of 100. A small saving, such as 15%, it mostly does not see.
 
 It compares the steps and the text after the limit. It cannot see whether the final answer was better. `frugly graph`
 shows the limit of your project.
@@ -164,7 +167,7 @@ on, in December 2026, and checked each answer against a list of facts:
 
 In a long working session each step costs more than in these short tests, so it could save more there. We have not measured
 that, nor the switch between the two. This is why frugly compares in your own project, and goes back to the map when the
-graph saves nothing there. The rows with `search` in your [findings file](beta.md) show what it decided.
+graph clearly costs more there. The rows with `search` in your [findings file](beta.md) show what it decided.
 [All the numbers](measurements.md#search-and-the-code-graph).
 
 ## Change the limit

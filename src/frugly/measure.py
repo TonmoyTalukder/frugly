@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from .transcript import context_size, timestamp, usage_of
@@ -96,12 +96,17 @@ def summarise(records: list[dict]) -> dict:
     total = {field: sum(r[field] for r in records) for field in FIELDS}
     main = sorted(context_size(r) for r in records if not r["side"])
     side = [context_size(r) for r in records if r["side"]]
+    spent, spent_side = sum(map(cost, records)), sum(cost(r) for r in records if r["side"])
     return {
+        "cost": round(spent, 2),
+        "main_cost": round(spent - spent_side, 2),
+        "subagent_cost": round(spent_side, 2),
+        "cost_per_call": round(spent / len(records), 4) if records else 0.0,
         "calls": len(records),
         "main_calls": len(main),
         "subagent_calls": len(side),
         "sessions": len({r["session"] for r in records}),
-        "days": len({datetime.fromtimestamp(r["when"], timezone.utc).date() for r in records}),
+        "days": len({datetime.fromtimestamp(r["when"]).date() for r in records}),
         "context_mean": sum(main) // len(main) if main else 0,
         "subagent_context_mean": sum(side) // len(side) if side else 0,
         "context_median": main[len(main) // 2] if main else 0,
@@ -120,6 +125,8 @@ def report(records: list[dict], split: float | None) -> dict[str, dict]:
 
 
 ROWS = (
+    ("cost", "Cost at API prices, dollars"), ("main_cost", "  main thread"), ("subagent_cost", "  subagents"),
+    ("cost_per_call", "Cost per call, dollars"),
     ("calls", "Model calls"), ("main_calls", "  main thread"), ("subagent_calls", "  subagents"),
     ("sessions", "Sessions"), ("days", "Active days"), ("tokens_per_call", "Tokens per call"),
     ("writes_per_call", "Cache writes per call"), ("context_mean", "Average context, main thread"),
@@ -134,5 +141,6 @@ def table(result: dict[str, dict]) -> str:
     names = list(result)
     lines = [f"{'':30}" + "".join(f"{n:>16}" for n in names)]
     for key, label in ROWS:
-        lines.append(f"{label:30}" + "".join(f"{result[n][key]:>16,}" for n in names))
+        form = "16,.4f" if key == "cost_per_call" else "16,.2f" if "cost" in key else "16,"
+        lines.append(f"{label:30}" + "".join(f"{result[n][key]:>{form}}" for n in names))
     return "\n".join(lines)

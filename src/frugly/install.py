@@ -376,9 +376,14 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
             report(level, str(exc))
             return {}
 
+    skipped: list[str] = []
     try:
-        config = cfg.load(root)
-        report("ok", f"configuration, presets {', '.join(config['presets']) or 'none'}")
+        config = cfg.load(root, skipped)
+        for mistake in skipped:
+            report("error", f"{cfg.FILENAME}: {mistake}. The hooks ignore it, and use the rest of the file. "
+                            "If the key is right, this frugly is older than the file: update it.")
+        if not skipped:
+            report("ok", f"configuration, presets {', '.join(config['presets']) or 'none'}")
     except cfg.ConfigError as exc:
         report("error", f"{cfg.FILENAME}: {exc}. The hooks use the defaults until you fix it.")
         config = cfg.build(root, {})

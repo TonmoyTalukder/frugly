@@ -16,6 +16,11 @@ def stamp(when):
     return datetime.fromtimestamp(when, timezone.utc).isoformat()
 
 
+def copy(entry):
+    """The line in which Claude Code keeps a message of a request that it sent."""
+    return {"type": "api-request-blob", "hash": "x", "sessionId": "s1", "message": entry["message"]}
+
+
 class AgentCase(TempCase):
     def setUp(self):
         super().setUp()
@@ -69,12 +74,27 @@ class Reuse(AgentCase):
                 "a small context": [self.entry(1, NOW - 660, 90_000)],
                 "a cache of one hour": [self.entry(1, NOW - 660, 215_000, hour=True)],
                 "a tool still runs": [self.entry(1, NOW - 660, 215_000, tools=["Bash"])],
+                "a tool still runs, and its call is kept in a copy too": [
+                    copy(self.entry(1, NOW - 700, 214_000, tools=["Read"])),
+                    self.entry(2, NOW - 660, 215_000, tools=["Bash"])],
                 "it compacted after its last call": [self.entry(1, NOW - 660, 215_000),
                                                      {"type": "system", "subtype": "compact_boundary"}],
                 "no call yet": []}.items():
             with self.subTest(name):
                 self.agent(*entries)
                 self.assertIsNone(self.send())
+
+    def test_a_tool_that_is_over_does_not_keep_it_quiet(self):
+        done = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": f"{ID}-1-Bash", "content": "ok"}]}}
+        first = self.entry(1, NOW - 700, 214_000, tools=["Bash"])
+        for name, entries in {
+                "Claude Code keeps a copy of the old call": [
+                    first, done, self.entry(2, NOW - 660, 215_000), copy(first)],
+                "it was cut off, and the work went on": [first, self.entry(2, NOW - 660, 215_000)]}.items():
+            with self.subTest(name):
+                self.agent(*entries)
+                self.assertIsNotNone(self.send(session_id=name))
 
     def test_other_receivers_and_the_setting(self):
         self.agent(self.entry(1, NOW - 660, 215_000))

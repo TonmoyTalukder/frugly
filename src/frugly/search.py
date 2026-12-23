@@ -14,6 +14,7 @@ import json
 import os
 import re
 import time
+from math import log
 from pathlib import Path
 
 from . import findings
@@ -334,7 +335,10 @@ def _row(header: list[str], row: list[str]) -> str:
 # --- the limit and the way, for each project ----------------------------------------------
 
 LOWEST, HIGHEST = 3, 20
-BATCH = 40         # cases between two decisions
+BATCH = 40         # cases between two looks at the numbers
+MOST = 400         # cases after which it starts again, when there was no clear difference
+FEWEST = 20        # cases on each side before it decides
+CLEAR = 3          # standard errors between the two. With no real difference, about 1 series in 70 still moves
 BAR = 10_000       # tokens after the limit, on average for each search: more than that, and the map is not enough
 STEP_TOKENS = 10_000  # what one more step costs: the conversation again, from the cache
 
@@ -378,22 +382,27 @@ def way(config: Config, data: dict, files: int, mapped: bool) -> tuple[str, str]
 
 
 def decide(data: dict) -> dict:
-    """Move the limit when enough cases differ by more than chance. A hint that saves work comes earlier,
-    and one that does not comes later."""
+    """Move the limit when the cases differ by clearly more than chance. A hint that saves work comes earlier, and one
+    that does not comes later. `scripts/research/learner.py` shows how often it is wrong."""
     shown, kept = data["shown"], data["kept"]
-    if len(shown) + len(kept) < BATCH or min(len(shown), len(kept)) < BATCH // 8:
+    count = len(shown) + len(kept)
+    if count % BATCH or min(len(shown), len(kept)) < FEWEST:
         return data
 
     def mean(values: list) -> tuple[float, float]:
         middle = sum(values) / len(values)
-        return middle, sum((v - middle) ** 2 for v in values) / max(1, len(values) - 1) / len(values)
+        return middle, sum((v - middle) ** 2 for v in values) / (len(values) - 1) / len(values)
 
-    (a, spread_a), (b, spread_b) = mean(shown), mean(kept)
+    # A few very long searches would decide the average, so the test uses logarithms. The averages must agree with it.
+    (a, spread_a), (b, spread_b) = (mean([log(v + STEP_TOKENS) for v in values]) for values in (shown, kept))
+    with_places, without = sum(shown) / len(shown), sum(kept) / len(kept)
     limit = data["limit"]
-    if abs(a - b) > (spread_a + spread_b) ** 0.5:
+    if abs(a - b) > CLEAR * (spread_a + spread_b) ** 0.5 and (a < b) == (with_places < without):
         limit = max(LOWEST, limit - 1) if a < b else min(HIGHEST, limit + 2)
+    elif count < MOST:
+        return data  # go on collecting
     return {**data, "limit": limit, "shown": [], "kept": [],
-            "before": {"limit": data["limit"], "shown": round(a), "kept": round(b)}}
+            "before": {"limit": data["limit"], "count": count, "shown": round(with_places), "kept": round(without)}}
 
 
 def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool = False) -> None:
@@ -406,7 +415,7 @@ def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool =
         data["shown" if case["shown"] else "kept"].append(cost)
         after = decide(data)
         if after["limit"] != data["limit"]:
-            numbers = (f"from {BATCH} searches: {after['before']['shown']} tokens with places, "
+            numbers = (f"from {after['before']['count']} searches: {after['before']['shown']} tokens with places, "
                        f"{after['before']['kept']} without")
             if after["limit"] > data["limit"] and free:
                 after = {**after, "limit": data["limit"], "way": "map", "bar": data["bar"] * 2, "costs": []}
@@ -443,7 +452,7 @@ def about(config: Config) -> list[str]:
              f"search limit: after {data['limit']} look-ups in a row"
              + (f" (started at {data['start']})" if data["limit"] != data["start"] else "")]
     if rule["adapt"] and now == "graph":
-        lines[1] += f"; {len(data['shown']) + len(data['kept'])} of {BATCH} searches until it is checked again"
+        lines[1] += f"; {len(data['shown']) + len(data['kept'])} searches compared, checked after each {BATCH}"
     return lines
 
 

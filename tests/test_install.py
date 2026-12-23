@@ -5,7 +5,10 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import unittest
+from datetime import datetime
+from pathlib import Path
 from unittest import mock
 
 from helpers import REPO, TempCase, Transcript
@@ -379,6 +382,32 @@ class Config(TempCase):
             with self.subTest(user=user), self.assertRaises(config.ConfigError):
                 config.build(self.root, user)
 
+    def test_a_hook_ignores_only_what_it_cannot_use(self):
+        good = {"trim": {"enabled": False}, "checks": ["mycheck"], "presets": ["go"]}
+        for bad in ({"later": {"x": 1}}, {"search": {"later": 1, "mode": "on"}}, {"compact": 5},
+                    {"idle": {"seconds": "9"}}, {"limit": {"max_chars": 5}}, {"launcher": "/abs/frugly"},
+                    {"failures": ["("]}, {"checks": ["(", "mycheck"]}, {"presets": ["cobol", "go"]},
+                    {"trim": {"enabled": False, "later": 1, "profiles": [{"name": "x", "command": "y"}]}}):
+            with self.subTest(bad=bad):
+                self.put(".frugly.json", json.dumps({**good, **bad}))
+                cfg = config.load_for_hook(self.root)
+                self.assertFalse(cfg["trim"]["enabled"])
+                self.assertTrue(cfg.is_check("mycheck"))
+                self.assertTrue(cfg.is_check("go test ./..."))
+                self.assertEqual(cfg["search"]["mode"], "auto")
+                self.assertEqual(cfg["limit"]["max_chars"], 0)
+                self.assertEqual(cfg.launcher, config.build(self.root, {}).launcher)
+                with self.assertRaises(config.ConfigError):  # a command still stops at it
+                    config.load(self.root)
+
+    def test_doctor_names_each_mistake(self):
+        self.put(".frugly.json", '{"later": 1, "compact": {"window": 0}, "presets": ["go"]}')
+        lines, status = install.doctor(self.root)
+        text = "\n".join(map(str, lines))
+        self.assertEqual(status, 1)
+        for part in ("unknown key 'later'", "'compact.window' must be more than 0", "ignore it"):
+            self.assertIn(part, text)
+
     def test_a_repository_profile_wins(self):
         cfg = config.build(self.root, {"trim": {"profiles": [
             {"name": "mine", "command": r"go\s+test", "drop": ["^x"]}]}})
@@ -432,15 +461,30 @@ class Measure(TempCase):
         self.assertEqual(result["after"]["tokens_per_call"], 300_010)
         self.assertIn("300,010", measure.table(result))
 
+    @unittest.skipUnless(hasattr(time, "tzset"), "needs a time zone that can be set")
+    def test_a_day_is_a_day_here(self):
+        with mock.patch.dict(os.environ, TZ="XXX-6"):  # six hours before UTC
+            time.tzset()
+            t = Transcript(self.dir)
+            for hour in (2, 23):  # one day here, two in UTC
+                t.call(1000, when=datetime(2026, 12, 23, hour).timestamp())
+            records = list(measure.calls([Path(t.write()).parent]).values())
+            self.assertEqual(measure.summarise(records)["days"], 1)
+        time.tzset()
+
     def test_the_main_thread_and_the_subagents_are_apart(self):
         def record(size, side, written):
             return {"when": 1, "side": side, "session": "s", "input_tokens": 0, "output_tokens": 0,
+                    "model": "claude-opus-5-6", "hour": 0,
                     "cache_read_input_tokens": size - written, "cache_creation_input_tokens": written}
         result = measure.summarise([record(200_000, False, 1000), record(100_000, True, 5000),
                                     record(60_000, True, 0)])
         self.assertEqual((result["main_calls"], result["subagent_calls"]), (1, 2))
         self.assertEqual((result["context_mean"], result["subagent_context_mean"]), (200_000, 80_000))
         self.assertEqual(result["writes_per_call"], 2000)
+        # 4 dollars for a million, a read costs 5% and a write 125%
+        self.assertEqual((result["main_cost"], result["subagent_cost"], result["cost"]), (0.04, 0.06, 0.1))
+        self.assertEqual(result["cost_per_call"], 0.0336)
         self.assertEqual(measure.summarise([])["subagent_context_mean"], 0)
         self.assertIn("80,000", measure.table({"all": result}))
 

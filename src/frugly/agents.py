@@ -17,7 +17,7 @@ from .config import Config
 ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 CACHE_SECONDS = 300
 TAIL = 2_000_000  # bytes at the end of a transcript that hold the latest call
-NEW_IS_CHEAPER = 15  # look-ups; from a calculation with 339 real cases, see docs/measurements.md
+NEW_IS_CHEAPER = 12  # look-ups; from a calculation with 160 real cases, see docs/measurements.md
 
 FOLDER = ".claude/agents"
 BASE = ("Bash", "Glob", "Grep", "Read")
@@ -37,25 +37,28 @@ def _latest(path: Path) -> tuple[float, int, int, bool] | None:
         fh.seek(0, os.SEEK_END)
         fh.seek(max(0, fh.tell() - TAIL))
         lines = fh.read().decode("utf-8", "replace").splitlines()
-    found, lifetime, open_tools = None, None, set()
+    found, lifetime, open_tools, call = None, None, set(), None
     for line in lines:
         try:
             entry = json.loads(line)
         except ValueError:  # the first line can be cut
             continue
-        if not isinstance(entry, dict):
+        if not isinstance(entry, dict) or transcript.is_copy(entry):
             continue
         if entry.get("subtype") == "compact_boundary" or entry.get("isCompactSummary"):
             found = None
             continue
         message = entry.get("message")
         content = message.get("content") if isinstance(message, dict) else None
+        usage = transcript.usage_of(entry)
+        if usage and message.get("id") != call:
+            call = message.get("id")
+            open_tools.clear()  # the work went on, so an older tool without a result was cut off
         for part in content if isinstance(content, list) else ():
             if isinstance(part, dict) and part.get("type") == "tool_use":
                 open_tools.add(part.get("id"))
             elif isinstance(part, dict) and part.get("type") == "tool_result":
                 open_tools.discard(part.get("tool_use_id"))
-        usage = transcript.usage_of(entry)
         when = transcript.timestamp(entry.get("timestamp")) if usage else None
         if when is not None:
             lifetime = transcript.cache_seconds(usage) or lifetime

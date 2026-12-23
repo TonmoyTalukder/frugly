@@ -1,8 +1,8 @@
 # Configuration
 
 The settings of a project are in `.frugly.json`, in its root. Change them [from the terminal](#from-the-terminal), or
-edit the file. Every key is optional. `frugly doctor` reports an unknown key, a wrong type or a bad pattern; until you
-fix it, the hooks use the defaults.
+edit the file. Every key is optional. `frugly doctor` reports an unknown key, a wrong type or a bad pattern. Until you
+fix it, the hooks ignore that value and use the rest of the file. A file that is not valid JSON gives the defaults.
 
 ## From the terminal
 

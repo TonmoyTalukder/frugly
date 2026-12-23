@@ -119,29 +119,58 @@ def find_root(start: str | os.PathLike | None = None) -> Path:
     return here
 
 
-def _merge(base: dict, extra: dict, where: str = "") -> dict:
+def _wrong(message: str, skipped: list[str] | None) -> None:
+    """A mistake in the file. A command stops at it. A hook notes it in `skipped` and goes on with the rest."""
+    if skipped is None:
+        raise ConfigError(message)
+    skipped.append(message)
+
+
+def _error(name: str, value, want) -> str:
+    # bool is an int in Python, so compare exact types.
+    if type(value) is not type(want):
+        return f"{name!r} must be {type(want).__name__}, got {type(value).__name__}"
+    if type(value) is int and value < 0:
+        return f"{name!r} must not be negative"
+    if name in TEXTS and not all(isinstance(item, str) for item in value):
+        return f"{name!r} must be a list of strings"
+    if name == "generate.skill_line_caps" and not all(type(cap) is int for cap in value.values()):
+        return f"{name!r} must hold whole numbers"
+    if name == "launcher" and value and not (LAUNCHER.match(value) and value.endswith("frugly")):
+        return "'launcher' must be a relative path that ends in 'frugly'"
+    if name == "limit.max_chars" and 0 < value < 2000:
+        return "'limit.max_chars' must be 0 (off) or at least 2000"
+    if name == "search.limit" and not 3 <= value <= 20:
+        return "'search.limit' must be from 3 to 20. To turn it off, set 'search.mode' to off"
+    if name == "search.mode" and value not in SEARCH_MODES:
+        return f"'search.mode' must be one of {', '.join(SEARCH_MODES)}"
+    if name == "search.map" and not re.fullmatch(r"[\w-]+", value):
+        return "'search.map' must be the name of a skill in this project"
+    if name == "compact.window" and not value:
+        return "'compact.window' must be more than 0"
+    return ""
+
+
+def _merge(base: dict, extra: dict, where: str = "", skipped: list[str] | None = None) -> dict:
     for key, value in extra.items():
         if key == "$schema":
             continue
         name = f"{where}{key}"
         if key not in base:
-            raise ConfigError(f"unknown key {name!r}")
+            _wrong(f"unknown key {name!r}", skipped)
+            continue
         want = base[key]
         if isinstance(want, dict) and name != "generate.skill_line_caps":
-            if not isinstance(value, dict):
-                raise ConfigError(f"{name!r} must be an object")
-            _merge(want, value, name + ".")
+            if isinstance(value, dict):
+                _merge(want, value, name + ".", skipped)
+            else:
+                _wrong(f"{name!r} must be an object", skipped)
             continue
-        # bool is an int in Python, so compare exact types.
-        if type(value) is not type(want):
-            raise ConfigError(f"{name!r} must be {type(want).__name__}, got {type(value).__name__}")
-        if type(value) is int and value < 0:
-            raise ConfigError(f"{name!r} must not be negative")
-        if name in TEXTS and not all(isinstance(item, str) for item in value):
-            raise ConfigError(f"{name!r} must be a list of strings")
-        if name == "generate.skill_line_caps" and not all(type(cap) is int for cap in value.values()):
-            raise ConfigError(f"{name!r} must hold whole numbers")
-        base[key] = value
+        error = _error(name, value, want)
+        if error:
+            _wrong(error, skipped)
+        else:
+            base[key] = value
     return base
 
 
@@ -171,31 +200,30 @@ def _profile(raw, where: str, own: bool = False) -> Profile:
                    [_regex(p, where) for p in drop], own)
 
 
-def build(root: Path, user: dict) -> Config:
+def build(root: Path, user: dict, skipped: list[str] | None = None) -> Config:
+    """The configuration from what the file holds. With a list in `skipped`, a mistake costs only the value it is in."""
     if not isinstance(user, dict):
         raise ConfigError("the file must hold a JSON object")
-    data = _merge(copy.deepcopy(DEFAULTS), user)
-    if data["launcher"] and not (LAUNCHER.match(data["launcher"])
-                                 and data["launcher"].endswith("frugly")):
-        raise ConfigError("'launcher' must be a relative path that ends in 'frugly'")
+    data = _merge(copy.deepcopy(DEFAULTS), user, "", skipped)
     unknown = [p for p in data["presets"] if p not in PRESETS]
     if unknown:
-        raise ConfigError(f"unknown preset(s) {unknown}; choose from {sorted(PRESETS)}")
-    if data["limit"]["max_chars"] and data["limit"]["max_chars"] < 2000:
-        raise ConfigError("'limit.max_chars' must be 0 (off) or at least 2000")
-    if data["search"]["limit"] < 3 or data["search"]["limit"] > 20:
-        raise ConfigError("'search.limit' must be from 3 to 20. To turn it off, set 'search.mode' to off")
-    if data["search"]["mode"] not in SEARCH_MODES:
-        raise ConfigError(f"'search.mode' must be one of {', '.join(SEARCH_MODES)}")
-    if not re.fullmatch(r"[\w-]+", data["search"]["map"]):
-        raise ConfigError("'search.map' must be the name of a skill in this project")
-    if not data["compact"]["window"]:
-        raise ConfigError("'compact.window' must be more than 0")
-    own_checks = [_regex(p, "checks", re.M) for p in data["checks"]]
+        _wrong(f"unknown preset(s) {unknown}; choose from {sorted(PRESETS)}", skipped)
+        data["presets"] = [p for p in data["presets"] if p in PRESETS]
+
+    def each(make, items) -> list:
+        made = []
+        for i, item in enumerate(items):
+            try:
+                made.append(make(i, item))
+            except ConfigError as exc:
+                _wrong(str(exc), skipped)
+        return made
+
+    own_checks = each(lambda _, p: _regex(p, "checks", re.M), data["checks"])
     checks, scripts = [], []
-    failures = [_regex(p, "failures", re.M) for p in [*data["failures"], *FAILURES]]
+    failures = each(lambda _, p: _regex(p, "failures", re.M), [*data["failures"], *FAILURES])
     # A repository's own profiles come first, so they win over a preset.
-    profiles = [_profile(p, f"trim.profiles[{i}]", own=True) for i, p in enumerate(data["trim"]["profiles"])]
+    profiles = each(lambda i, p: _profile(p, f"trim.profiles[{i}]", own=True), data["trim"]["profiles"])
     for name in data["presets"]:
         checks += [_regex(p, name, re.M) for p in PRESETS[name]["checks"]]
         scripts += [_regex(p, name, re.M) for p in PRESETS[name].get("scripts", ())]
@@ -204,8 +232,8 @@ def build(root: Path, user: dict) -> Config:
     return Config(root, data, checks, scripts, own_checks, failures, profiles)
 
 
-def load(start: str | os.PathLike | None = None) -> Config:
-    """Read the configuration. Raises ConfigError when the file is wrong."""
+def load(start: str | os.PathLike | None = None, skipped: list[str] | None = None) -> Config:
+    """Read the configuration. Raises ConfigError when the file is wrong, or notes a wrong value in `skipped`."""
     root = find_root(start)
     path = root / FILENAME
     if not path.is_file():
@@ -214,14 +242,15 @@ def load(start: str | os.PathLike | None = None) -> Config:
         user = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as exc:
         raise ConfigError(f"cannot read {path}: {exc}") from exc
-    return build(root, user)
+    return build(root, user, skipped)
 
 
 def load_for_hook(start: str | os.PathLike | None = None) -> Config:
-    """The same, but a broken file gives the defaults: a hook must not break a session.
+    """The same, but a hook must not break a session: a value it cannot use gets its default, and a file that is not
+    JSON gives all the defaults. So a project can have a setting that an older frugly does not know.
     `frugly doctor` reports the error."""
     try:
-        return load(start)
+        return load(start, [])
     except Exception:
         return build(find_root(start), {})
 

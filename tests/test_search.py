@@ -1,6 +1,8 @@
 """The count of look-ups in a row, what the agent is told at the limit, and how the limit moves."""
 import json
 import subprocess
+import sys
+from pathlib import Path
 from unittest import mock
 
 from helpers import TempCase
@@ -380,7 +382,7 @@ class Way(Case):
 
     def test_a_graph_that_saves_nothing_changes_it_to_the_map(self):
         cfg = self.config(files=1)
-        for i in range(search.BATCH):
+        for i in range(2 * search.BATCH):
             case = {"places": [1], "shown": i % 4 > 0, "steps": 9 if i % 4 else 1, "chars": 4000}
             search._learn(cfg, case, "graph", mapped=True)
         self.assertEqual(self.chosen(files=1), "map")
@@ -404,21 +406,35 @@ class Limit(Case):
         return {"start": 5, "limit": 5, "shown": shown, "kept": kept}
 
     def test_it_moves_only_for_a_clear_difference(self):
-        for shown, kept, wanted in (
-                ([20_000, 30_000] * 15, [90_000, 100_000] * 5, 4), ([90_000, 100_000] * 15, [20_000, 30_000] * 5, 7),
-                ([20_000, 90_000] * 15, [20_000, 90_000] * 5, 5), ([1] * 10, [9] * 5, 5), ([1] * 60, [], 5)):
+        low, high, any_ = [20_000, 30_000], [90_000, 100_000], [20_000, 90_000]
+        for shown, kept, wanted in ((low * 30, high * 10, 4), (high * 30, low * 10, 7), (any_ * 30, any_ * 10, 5),
+                                    (low * 15, high * 5, 5), (low * 40, [], 5), (low * 30, high * 9, 5)):
             with self.subTest(shown=shown[:2], kept=kept[:2]):
                 self.assertEqual(search.decide(self.cases(shown, kept))["limit"], wanted)
 
+    def test_it_collects_until_it_is_clear_and_then_starts_again(self):
+        some = self.cases([20_000, 90_000] * 30, [20_000, 90_000] * 10)
+        self.assertEqual(search.decide(some), some)
+        full = search.decide(self.cases([20_000, 90_000] * 150, [20_000, 90_000] * 50))
+        self.assertEqual((full["limit"], full["shown"], full["kept"]), (5, [], []))
+
+    def test_chance_alone_rarely_moves_it(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "research"))
+        import learner
+        self.assertLess(sum(learner.share_of_moves(1.0, 300)), 0.05)
+        earlier, later = learner.share_of_moves(0.6, 100)  # a saving of 40%
+        self.assertGreater(earlier, 0.8)
+        self.assertLess(later, 0.02)
+
     def test_it_stays_in_its_range(self):
-        low = {**self.cases([1] * 30, [9] * 10), "limit": search.LOWEST}
-        high = {**self.cases([9] * 30, [1] * 10), "limit": search.HIGHEST}
+        low = {**self.cases([1] * 60, [90_000] * 20), "limit": search.LOWEST}
+        high = {**self.cases([90_000] * 60, [1] * 20), "limit": search.HIGHEST}
         self.assertEqual(search.decide(low)["limit"], search.LOWEST)
         self.assertEqual(search.decide(high)["limit"], search.HIGHEST)
 
     def test_it_is_kept_for_the_project(self):
         cfg = self.config()
-        for i in range(search.BATCH):
+        for i in range(2 * search.BATCH):
             search._learn(cfg, {"places": [1], "shown": i % 4 > 0, "steps": 1 if i % 4 else 9, "chars": 4000})
         self.assertEqual(search.load_limit(cfg)["limit"], 4)
         self.assertIn("limit 5 -> 4", self.log()[-1])

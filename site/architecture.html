@@ -239,7 +239,7 @@ email. Some files are changed.</pre></div>
   </figure>
   <dl class="trade">
     <div><dt>Chosen</dt><dd>The main agent decides: a new subagent with a short brief, or the same message again. Then it goes through.</dd></div>
-    <div><dt>Not chosen</dt><dd>Always a new one. In 217 real cases, that was cheaper only when it needed fewer than about 15 look-ups.</dd></div>
+    <div><dt>Not chosen</dt><dd>Always a new one. In 160 real cases, that was cheaper only when it needed fewer than about 12 look-ups.</dd></div>
     <div><dt>The price</dt><dd>One more step of the main agent. So it happens only from 150,000 tokens, once for each pause.</dd></div>
   </dl>
   <p>The start matters too. A subagent whose file has no <code>tools</code> line loads every tool and the list of all skills: 34,000 tokens in our test, and 5,000 with the basic tools only. <code>frugly agents</code> shows what yours cost, and can write that line. <a href="docs/subagents.html">Subagents</a></p>
@@ -447,7 +447,7 @@ search(step):
     <li><strong>Unclear:</strong> the name has several definitions. The command counts those and does not guess.</li>
   </ul>
   <h3>How the limit moves</h3>
-  <p>For each search, frugly adds up what came after the limit: 10,000 tokens for each step, because the conversation is sent again, and one token for four characters of new text. After 40 searches it compares the ones with an answer to the ones without. Only a difference larger than its standard error moves the limit: down by 1, or up by 2, between 3 and 20.</p>
+  <p>For each search, frugly adds up what came after the limit: 10,000 tokens for each step, because the conversation is sent again, and one token for four characters of new text. After each 40 searches it compares the ones with an answer to the ones without. Only a difference of more than three standard errors moves the limit: down by 1, or up by 2, between 3 and 20. After 400 searches it starts again.</p>
     </div>
   </details>
   <details id="trim-steps">
@@ -579,7 +579,7 @@ search(step):
     <div class="inside">
 <p>A project has one file, <code>.frugly.json</code>. It holds only what differs from the defaults, and <code>frugly set</code> changes it. These are the defaults for the hooks, taken from the code:</p>
   <!-- DEFAULTS -->
-  <p>The check is strict on purpose. An unknown key, a wrong type, a negative number or a pattern that does not compile is an error with the name of the key. In a command you see the message. In a hook the defaults are used, because a typing mistake must not stop a session.</p>
+  <p>The check is strict on purpose. An unknown key, a wrong type, a negative number or a pattern that does not compile is an error with the name of the key. In a command you see the message. A hook ignores that value and uses the rest, because a typing mistake must not stop a session.</p>
     </div>
   </details>
   <details id="failure">
@@ -590,7 +590,7 @@ search(step):
     <thead><tr><th>What goes wrong</th><th>What happens</th></tr></thead>
     <tbody>
       <tr><td>frugly was removed, but the hook is still there</td><td>The hook ends quietly</td></tr>
-      <tr><td><code>.frugly.json</code> has a mistake</td><td>The hooks use the defaults. <code>frugly doctor</code> shows the mistake</td></tr>
+      <tr><td><code>.frugly.json</code> has a mistake</td><td>The hooks ignore that value and use the rest. When the file is not JSON, they use the defaults. <code>frugly doctor</code> shows the mistake</td></tr>
       <tr><td>The transcript cannot be read</td><td>Compaction runs</td></tr>
       <tr><td>The graph is missing, broken or being written</td><td>The agent searches as it does without frugly</td></tr>
       <tr><td>The disk is full</td><td>Compaction runs, and logs stay whole</td></tr>

@@ -21,6 +21,7 @@ Every failure to read or write state lets compaction run.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -72,13 +73,18 @@ def load_state(session: str, folder: Path | None = None) -> dict:
 def save_state(session: str, state: dict, folder: Path | None = None) -> bool:
     try:
         path = _state_file(session, folder)
-        path.write_text(json.dumps(state), encoding="utf-8")
-        for old in path.parent.glob("*.json"):
-            if time.time() - old.stat().st_mtime > 7 * 86400:
-                old.unlink()
-        return True
+        spare = path.with_name(f"{path.name}.{os.getpid()}")
+        spare.write_text(json.dumps(state), encoding="utf-8")
+        os.replace(spare, path)  # another hook can read it at the same moment
     except OSError:
         return False
+    for old in path.parent.glob("*.json*"):
+        try:
+            if time.time() - old.stat().st_mtime > 7 * 86400:
+                old.unlink()
+        except OSError:  # another hook was faster
+            pass
+    return True
 
 
 def window_in(event: dict) -> int | None:

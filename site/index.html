@@ -154,7 +154,7 @@ All 40 packages pass. Next, the refund email.
           <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them.</p>
         </section>
         <div class="find-foot">
-          <p><b>It switches by itself.</b> Below 500 files, the map is enough, and nothing is built. In a larger project, or when searches cost many tokens, the graph helps too. When it saves nothing in your project, frugly goes back to the map. <a href="docs/search.html#map-or-graph">How it chooses</a></p>
+          <p><b>It switches by itself.</b> Below 500 files, the map is enough, and nothing is built. In a larger project, or when searches cost many tokens, the graph helps too. When it clearly costs more in your project, frugly goes back to the map. <a href="docs/search.html#map-or-graph">How it chooses</a></p>
           <div class="cmd"><pre><code>frugly graph Orders.create</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
         </div>
       </article>
@@ -301,7 +301,7 @@ All 40 packages pass. Next, the refund email.
       <section class="ours"><h4>frugly</h4><ol><li>Get the row of the map that fits your message</li><li>Open the exact files that it names</li><li>Large project, or a long search: get the exact lines from the graph</li></ol><p>frugly switches between the two by itself, by the size of the code and by what searches cost. Markdown is in the graph too, and a PDF, Word file, image or video when you add it. <a class="nb" href="docs/search.html">How it works</a></p></section>
       <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files. Documents, images and videos are in the same graph.</p></section>
     </div>
-    <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our own graph, in long searches only, saved nothing that is larger than chance. So frugly compares in your project, and stops it where it does not pay. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></p>
+    <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our own graph, in long searches only, saved nothing that is larger than chance. So frugly compares in your project, and stops it where it clearly costs more. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></p>
     <p class="source">From the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>

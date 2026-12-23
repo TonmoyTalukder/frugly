@@ -65,7 +65,7 @@ Why frugly does not start with its graph: in our test of Graphify, an agent that
 tokens in one repository and 55% more in the other three, and its answers were not better. On questions that need ten or
 more look-ups it was between 17% fewer and 3% more. So the map comes first, and the graph
 helps only when a search gets long. In our test with short questions and no map, that help saved nothing with Claude Sonnet and
-Claude Haiku. So frugly compares in your own project, and goes back to the map when the graph saves nothing there.
+Claude Haiku. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
 [All the numbers](measurements.md#search-and-the-code-graph).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

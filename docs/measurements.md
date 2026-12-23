@@ -18,8 +18,8 @@ closer look at the same sessions shows where the effect probably came from:
   **expect a smaller difference today**. It was not measured again since.
 - **Not the output trim.** Agents often pipe test output through `tail` already. Of 704 matching
   runs from before the trim, it would have shortened 2.
-- **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%
-  of the tool text that is sent again. The option `limit.max_chars` exists, but it is off.
+- **Not large reads, with the models of that time.** Cutting every long command output at 12,000 characters would have removed
+  at most 2% of the tool text that is sent again. With Claude Opus 5.6 [this is different](#large-reads).
 
 ### In real use
 
@@ -50,16 +50,21 @@ Since then, cache reads became cheaper: on the newest Opus and Sonnet models the
 
 ### When a new subagent is cheaper
 
-339 times, a subagent with more than 60,000 tokens was used again after its cache was gone. We calculated what a new one
-would have cost, one that starts with 60,000 tokens and first needs some look-ups to know what the old one knew. The
-table is for the cases above 150,000 tokens, as a share of the whole cost:
+160 times, a message went to a subagent with more than 150,000 tokens after its cache was gone. In 141 of them frugly holds the message
+once. In the other 19 a tool was still running, or was cut off, and frugly cannot tell which. We calculated what a new subagent
+would have cost, one that starts with 60,000 tokens and first needs some look-ups to know what the old one knew. As a share of
+the whole cost, for the messages that frugly holds:
 
-| The new one needs | A project with 134 cases | A second one with 31 | All projects, 217 |
-|---|---|---|---|
-| 5 look-ups | 1.8% saved | 4.6% saved | 0.6% saved |
-| 10 | 1.0% saved | 2.7% saved | 0.4% saved |
-| 15 | 0.3% saved | 0.6% saved | 0.1% saved |
-| 20 | 0.6% lost | 1.6% lost | 0.2% lost |
+| The new one needs | One project that works mostly with subagents, 95 cases | All projects, 141 |
+|---|---|---|
+| 5 look-ups | 1.0% saved | 0.3% saved |
+| 10 | 0.4% saved | 0.1% saved |
+| 15 | 0.2% lost | 0.1% lost |
+| 20 | 0.8% lost | 0.2% lost |
+
+**Corrected on 23 December 2026.** Before, this table said 217 cases and up to 4.6%. It counted a message again in each resumed copy of a
+session. And until 0.1.0-beta.5 the warning came in only 57 of these cases: Claude Code keeps copies of old messages in its
+transcripts, and frugly took the tools in them for running ones.
 
 So neither is always right, and the main agent has to choose. How well it chooses in real work was not measured yet.
 
@@ -71,12 +76,28 @@ tokens that the agent reads again:
 
 | Window | Cost against 300k |
 |---|---|
-| 150k | 23% to 416% more: it compacts again and again |
-| 200k | From 5% less to 7% more |
+| 150k | 25% to 414% more: it compacts again and again |
+| 200k | From 5% less to 8% more |
 | 250k | Up to 4% less |
 | **300k, the default** | |
 | 400k, near Claude Code's own limit | 4% to 10% more |
 | 1M | 28% to 51% more |
+
+### Large reads
+
+What shell commands print into the context, for each call of a subagent, in all projects:
+
+| Model | Characters for each call | A limit of 12,000 for every command would cut |
+|---|---|---|
+| Claude Opus 5.6 | 22,200 | 29% |
+| Claude Sonnet 5.6 | 9,400 | 19% |
+| Claude Opus 5.5 | 2,700 | 7% |
+| Claude Sonnet 5.5 | 3,100 | 8% |
+
+With Opus 5.6, 78% of it came from reading files and 18% from `git diff`, `show` and `log`. So the newest models read much more
+at once, and a context fills in fewer steps. `limit.max_chars` does not help here yet: it leaves `sed -n`, `head` and `tail`
+alone, and at 20,000 it would cut 1%. A stricter limit was not tested. The agent may only read the rest in a second step, and that costs
+more. It is [on the list](todo.md), and off until a test shows that it saves.
 
 ### Compacting after each stage
 
@@ -85,20 +106,36 @@ user begins a new stage:
 
 | Compact at a new stage, when the context is larger than | Change of the cost |
 |---|---|
-| 120,000 tokens | 8% more |
-| 150,000 | 0% |
+| 120,000 tokens | 5% more |
+| 150,000 | 1% less |
 | 200,000 | 1% less |
 | 230,000 | 1% less |
 
-So it helps a little, above 200,000 tokens, and it costs more below 150,000: a compacted session starts again at 80,000 to 120,000
+In the project that works mostly with subagents, the main threads are larger after a compaction. There it was 48% more from 120,000,
+6% more from 150,000, and no difference from 200,000.
+
+So it helps a little, above 200,000 tokens, and it can cost more below that: a compacted session starts again at 80,000 to 120,000
 tokens, and those have to be written to the cache. A new session for a new task starts smaller than that. frugly now
 [says so at the right moment](configuration.md#the-end-of-a-stage).
 
 In a small test with Claude Haiku, 4 of 4 agents passed this advice on when the rules in `CLAUDE.md` announce it. Without them, 1 of 4 took it
 for text that somebody had slipped in, and said so. That is why frugly then tells the user directly.
 
+### Repeat the calculations
+
+```bash
+python3 scripts/research/calculations.py             # window, stages, subagents, large reads, where the cost is
+python3 scripts/research/learner.py                  # how often the choice of the search limit is right
+```
+
+They are in [the repository](https://github.com/TonmoyTalukder/frugly/tree/main/scripts/research), read the Claude Code sessions on
+your machine, and print totals only. Your numbers will differ from ours. Transcripts change every day, so ours move a little too.
+
 ### What `frugly measure` shows
 
+- **Cost** uses the API prices of December 2026 for each kind of token and each model. An unknown model counts as the newest Opus.
+  Look at it first: many cheap cache reads can be more tokens, and still cost less.
+- **Active days** are days in your time zone, like the date of `--split`.
 - **Tokens per call** covers every call. When you use more or fewer subagents, it changes, also when nothing got better or
   worse. So compare the rows of the main thread and of the subagents, each with itself.
 - **Cache writes per call** rises when sessions are compacted, new subagents start, or a cache was lost in a pause. On
@@ -224,7 +261,7 @@ This is the [answer from the graph](search.md#help-in-a-long-search), off and on
 The number after ± is one standard error.
 
 - **It saves nothing that is larger than chance,** and with it the answers held slightly fewer facts. So the map comes
-  first, and frugly stops the graph where it saves nothing.
+  first, and frugly stops the graph where searches with it clearly cost more.
 - The agent did use it: it made fewer look-ups. But it needed as many steps, and the steps are what costs.
 - The searches were short: 10 look-ups on average with Sonnet, in a new session. In a long session every step costs more.
   That was not measured.

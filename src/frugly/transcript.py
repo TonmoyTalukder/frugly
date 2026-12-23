@@ -5,6 +5,12 @@ import json
 from datetime import datetime
 
 
+def is_copy(entry: dict) -> bool:
+    """Claude Code also keeps the requests it sent. They repeat old messages, so an old tool call or an old failing
+    test would count as a new one."""
+    return str(entry.get("type")).startswith("api-request")
+
+
 def _lines(path: str):
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
@@ -12,7 +18,7 @@ def _lines(path: str):
                 entry = json.loads(line)
             except ValueError:
                 continue
-            if isinstance(entry, dict):
+            if isinstance(entry, dict) and not is_copy(entry):
                 yield entry
 
 

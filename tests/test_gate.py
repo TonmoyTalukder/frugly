@@ -7,7 +7,7 @@ from unittest import mock
 
 from helpers import DEFAULT, TempCase, Transcript
 
-from frugly import builtin, config, gate, rules
+from frugly import builtin, config, gate, rules, transcript
 
 FAIL = "Exit code 1\n--- FAIL: TestX (0.00s)\nFAIL"
 HOLD = "frugly: hold set (final step: push). Automatic compaction waits."
@@ -244,6 +244,32 @@ class Reasons(GateCase):
         for _ in range(DEFAULT["compact"]["hold_calls"] + 1):
             self.t.call()
         self.assertIsNone(self.gate())
+
+
+class Copies(GateCase):
+    def test_a_copy_of_an_old_message_changes_nothing(self):
+        cfg = config.build(self.root, {"presets": ["go"]})
+        t = Transcript(self.dir).bash("go test ./x", "Exit code 1", True)
+        t.bash("go test ./x", "ok  \tx\t0.1s")
+        before = gate.analyse(transcript.read(t.write()), cfg)
+        self.assertFalse(before["debugging"])
+        for line in t.lines[:2]:
+            t.lines.append({"type": "api-request-blob", "hash": "x", "message": line["message"]})
+        self.assertEqual(gate.analyse(transcript.read(t.write()), cfg), before)
+
+
+class State(TempCase):
+    def test_a_reader_never_sees_half_a_file(self):
+        real, seen = os.replace, []
+
+        def replace(new, old):
+            seen.append(gate.load_state("s", self.dir))  # what another hook reads just before the change
+            real(new, old)
+        gate.save_state("s", {"n": 1}, self.dir)
+        with mock.patch.object(gate.os, "replace", replace):
+            self.assertTrue(gate.save_state("s", {"n": 2}, self.dir))
+        self.assertEqual((seen, gate.load_state("s", self.dir)), ([{"n": 1}], {"n": 2}))
+        self.assertEqual([p.name for p in self.dir.glob("s.json*")], ["s.json"])
 
 
 class NeverTooLong(GateCase):

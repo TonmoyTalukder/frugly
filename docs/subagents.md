@@ -51,8 +51,8 @@ the main agent does not see that. So frugly holds such a message once, and tells
 - **Start a new subagent** with a short brief, when the work needs little of what the old one knows.
 - **Send the same message again,** when it needs that. Then it goes through.
 
-It does this only above 150,000 tokens, once for each pause, and not while the subagent still works. In a calculation with 217
-real cases, a new subagent was cheaper when it needed fewer than about 15 look-ups to know enough. So this is a choice, and
+It does this only above 150,000 tokens, once for each pause, and not while the subagent still works. In a [calculation](measurements.md#when-a-new-subagent-is-cheaper) with
+160 real cases, a new subagent was cheaper when it needed fewer than about 12 look-ups to know enough. So this is a choice, and
 not a rule.
 
 ```bash
@@ -75,7 +75,7 @@ change the model by itself, because the answers can get worse, and we have not t
 | Part | What we know |
 |---|---|
 | A smaller start | Measured: about 40,000 tokens less for each subagent. In one project that is up to 6% of its cost, by calculation |
-| The choice before an old one is used again | A calculation: 1.0% and 2.7% of the cost in two projects that work with subagents, 0.4% in all projects, if the new subagent needs ten look-ups. If the main agent always sends again, it costs about 0.2% |
+| The choice before an old one is used again | A calculation: 0.4% of the cost in a project that works mostly with subagents, 0.1% in all projects, if the new subagent needs ten look-ups. If the main agent always sends again, it costs about 0.2% |
 | Sonnet for Opus | The price is half. Whether the work stays as good was not tested |
 
 `frugly measure --split YYYY-MM-DD` shows the average context of the subagents before and after a change.
