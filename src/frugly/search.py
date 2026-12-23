@@ -87,7 +87,7 @@ def of_command(command: str) -> tuple[bool, list[str], list[str]]:
             elif not token.startswith("-"):
                 names += _words(token)
                 state = "paths"
-        elif state == "find" and token.startswith("*") or state == "find" and token.endswith("*"):
+        elif state == "find" and (token.startswith("*") or token.endswith("*")):
             names += _words(token.split(".")[0])
         elif _PATHLIKE.match(token.rstrip(";")) and state != "find":
             opened.append(token.rstrip(";"))

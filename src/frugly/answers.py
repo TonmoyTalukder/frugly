@@ -24,7 +24,7 @@ def _title(row: dict) -> str:
 
 
 def _users(graph: Graph, row: dict, rows: list[dict], most: int) -> list[str]:
-    users, files = graph.users(row)
+    users, _files = graph.users(row)
     lines = []
     if len(rows) > 1:
         # The name has several definitions: which one a place means is only sure when it imports the file.
