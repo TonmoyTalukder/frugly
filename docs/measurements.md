@@ -72,3 +72,47 @@ made for this test. Each had eight planted breaks, of the kinds that the skill n
 So it helps in a larger project whose rules nobody wrote down, and hardly in a small one. Personal data that leaves
 through a route was still missed in most runs on the larger project. There, a Sonnet review cost 9% more with the
 skill, and a Haiku review twice as much. A second Claude model compared each report with the list of breaks.
+
+## Search and the code graph
+
+Two tests, both in December 2026 with questions about private repositories that have known answers.
+
+### Help in a long search
+
+This is the option [`search.enabled`](search.md#help-in-a-long-search), off and on. 20 questions in four repositories with 200 to
+5,300 files (Go and TypeScript), one run each. Another model compared every answer with a list of 5 to 7 facts:
+
+| | Claude Sonnet, off | On | Claude Haiku, off | On |
+|---|---|---|---|---|
+| Cost of one answer | $0.155 | $0.148 (−4% ± 3%) | $0.0143 | $0.0139 (−3% ± 5%) |
+| Tokens | 190,000 | 198,000 (+4% ± 7%) | 331,000 | 331,000 (0% ± 8%) |
+| Steps of the agent | 5.9 | 6.0 | 7.8 | 7.7 |
+| Seconds | 26 | 27 | 34 | 39 |
+| Facts in the answer | 93% | 90% | 90% | 88% |
+| Wrong statements in one answer | 0.10 | 0.35 | 0.30 | 0.35 |
+
+The number after ± is one standard error.
+
+- **It saves nothing that is larger than chance,** and with it the answers held slightly fewer facts. So it is off by default.
+- The agent did use it: it made fewer look-ups. But it needed as many steps, and the steps are what costs.
+- The searches were short: 10 look-ups on average with Sonnet, in a new session. In a long session every step costs more.
+  That was not measured.
+
+How we got there:
+
+1. **First version, only a list of places:** no saving (18 questions, Claude Sonnet: 1% lower cost, 8% more tokens).
+2. **With the code of the places:** 13% lower cost on the same 18 questions.
+3. **A better order of the places:** on the recorded searches, the exact place was right in 38% of the cases, and before in 13%.
+4. **New questions,** which had no part in the first three steps: the table above. The 13% did not come back.
+
+### Asking a graph first
+
+143 runs of 21 questions with [Graphify](https://github.com/Graphify-Labs/graphify), in four repositories of 328,000 to
+751,000 lines of code:
+
+- Installed the normal way, the agent never used the graph (0 of 41 runs). It ignored a hint in a hook.
+- Told to use it first, the agent sent more tokens: 13% more in one repository, 55% more in the other three. It took almost
+  twice as long, and the answers were not better.
+- It did best on questions that need 10 or more look-ups: from 17% fewer tokens to 3% more.
+
+Your codebase can give another result.

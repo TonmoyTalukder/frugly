@@ -25,6 +25,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or
 | Stop the message after a long pause | `frugly set idle.enabled off` |
 | Show that message for a smaller context too | `frugly set idle.min_context 100k` |
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
+| Help the agent [in long searches](search.md#help-in-a-long-search) | `frugly set search.enabled on` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
 | Choose the toolchains | `frugly set presets go,node` |
 | Add your own checks; this replaces the list | `frugly set checks '\bmake verify\b' '\bflake8\b'` |
@@ -81,6 +82,10 @@ frugly compact-window 200k
 | `idle.seconds` | `0` | Prompt cache lifetime. `0` reads it from the session: 1 hour or 5 minutes in Claude Code, and 30 minutes for Codex, which does not report it |
 | `idle.min_context` | `150000` | No message below this context size |
 | `idle.resend_seconds` | `900` | The same session can send again within this time |
+| `search.enabled` | `false` | Count look-ups in a row, and help at the limit. Off by default, see [what we measured](search.md#does-it-help) |
+| `search.limit` | `5` | Look-ups in a row before frugly helps, from 3 to 20 |
+| `search.adapt` | `true` | Move the limit to what saves most in this project. For that, one answer in four is not shown |
+| `search.graph` | `true` | Keep a graph of the code. `false` only suggests a subagent |
 | `trim.enabled` | `true` | The output trim |
 | `trim.save_full_output` | `true` | Keep the full output in the session scratchpad, or for 7 days in `~/.cache/frugly/outputs`. Without it, logs are not trimmed |
 | `limit.max_chars` | `0` | Cut the middle out of a longer `cat`, search, listing or `git diff`, and save the full output. `0` is off, else 2000 or more. An explicit `sed -n`, `head` or `tail` range is never cut |

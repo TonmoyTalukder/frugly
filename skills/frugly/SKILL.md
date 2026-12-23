@@ -17,6 +17,7 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
 | Change when Claude Code compacts | `frugly compact-window 200k`; with `--local` only for this user |
 | See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
+| Find where a name is defined, what uses it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
 | Check the setup | `frugly doctor` |
 | Postpone compaction near the end of a task | `frugly hold "<step>"`, then `frugly release` |
 | Render rules, skills and agents from one source | `frugly generate` |
@@ -30,6 +31,8 @@ two folders above the folder of this file. Run it once with `link`, and after th
   them on. With this plugin on, add `--no-hooks`.
 - A line that starts with `[frugly trim:` names a file with the full output. Search that file
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
+- With `search.enabled` on, a hook adds places from the code graph after several look-ups in a row, with
+  their lines. They are the lines of the files as they are now, so do not open them again.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.
 - The settings are in `.frugly.json`. Change them with `frugly set`, and only when the user asks for it. It applies to
   everyone in the project. `docs/commands.md` and `docs/configuration.md` in the repository of frugly

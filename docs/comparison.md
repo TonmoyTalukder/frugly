@@ -14,7 +14,7 @@ Newer versions of Claude Code do some of this work themselves. This table says w
 | When it compacts | Near 400k tokens on current models with a 1M window. `/autocompact` changes it | At 300k tokens. `frugly compact-window` changes it | **Small** |
 | You come back after a break | From 200k tokens it compacts by itself after about an hour, if the computer stayed awake and the session has the one-hour prompt cache | From 150k tokens it holds your message once and suggests `/compact`. It stays quiet when Claude Code compacts by itself | **Small** in Claude Code, **new** in Codex |
 | After a compaction | The agent gets a summary, `CLAUDE.md` and a fresh Git status | The agent gets the branch, the last commits, the changed files and your changed plan files | **About the same** |
-| The agent looks for code | It searches for names and reads files | The same search, with rules that keep it small. The optional skills add a table: where to start for each kind of task | **Small** |
+| The agent looks for code | It searches for names and reads files | The same search, and a [graph of the code](search.md) that you and the agent can ask. The optional skills add a table: where to start for each kind of task | **New**, as a command. By itself it did not lower the tokens in our test |
 | The work is complete at the end | It depends on your prompt and your own skills | [Optional skills](skills.md) for tests, stored data, access, interfaces and design. With the starter skills 36 of 36 test runs had nothing missing, without them 28 of 36 | **New**, at about 4% more tokens for the starter skills |
 | One set of rules for two assistants | It reads `AGENTS.md` when the project has no `CLAUDE.md` | It writes both from one source, with size limits, and skills and agents too | **New** when you use skills or agents in both |
 | Seeing whether it helped | `/usage` shows what you use now | `frugly measure` compares your sessions before and after a date | **New** |
@@ -37,7 +37,7 @@ All three can save tokens, but they solve different problems.
 | What it works on | The conversation: when it is compacted, and what stays in it | The output of commands | How the agent finds code |
 | Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
-| How the agent finds code | Normal search, [with rules that keep it small](#how-the-agent-finds-code). A graph is planned, not built | Normal search, with shorter output | **It asks a graph of the code** |
+| How the agent finds code | Normal search. [A graph of the code](#how-the-agent-finds-code) when you ask it, or as an option when a search gets long | Normal search, with shorter output | **It asks a graph of the code** |
 | Skills for complete work | **Nine, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |
 | Assistants | Claude Code, and Codex in part | **18** | **More than 20** |
@@ -49,19 +49,20 @@ All three can save tokens, but they solve different problems.
 - **RTK shortens much more output than frugly.** If that is your problem, use RTK. The two were not tested together.
 - **Graphify answers questions that frugly does not.** We tried it in four private repositories, in 143
   runs. It did not lower the tokens there, and it did best on questions that need ten or more look-ups. Your codebase
-  can give another result. The numbers are in [Not built yet](todo.md#search-limit-then-a-code-graph).
+  can give another result. [The numbers](measurements.md#asking-a-graph-first).
 
 ## How the agent finds code
 
 | | How it works | What it costs |
 |---|---|---|
-| **frugly today** | The rules in `CLAUDE.md` or `AGENTS.md` tell the agent to search wide in a subagent, which returns only the answer, and to read a range and not the whole file. With the [starter skills](skills.md), a table names the files to look at first for each kind of task | Nothing to build and nothing to keep up to date. The agent can ignore a rule |
-| **frugly, planned** | Count the searches in a row. At a limit, point the agent to a subagent first, and to a knowledge graph only when the project has one | Not built. It comes only if a test shows that it helps |
+| **Claude Code by itself** | It searches for a name, opens the files that come up, and repeats that | Nothing to build. A long search stays in the conversation |
+| **frugly** | The agent searches as usual. `frugly graph` answers where a name is defined, what uses it and what a change reaches. As an [option](search.md#help-in-a-long-search), frugly asks the graph by itself after five look-ups in a row, and gives the agent up to four exact places with their lines | Nothing, until you use it. The first build takes seconds. The option adds about 0.1 seconds to each step, and is for Claude Code only |
 | **Graphify** | It builds a knowledge graph of the code, and the agent asks the graph before it searches | A graph to build and keep up to date. Strong for questions across many files |
 
 Why frugly does not start with a graph: in our test of Graphify, an agent that had to use the graph first sent 13% more
 tokens in one repository and 55% more in the other three, and its answers were not better. On questions that need ten or
-more look-ups it was between 17% fewer and 3% more. So a graph fits behind a limit, not in front of every search.
-[The plan and all the numbers](todo.md#search-limit-then-a-code-graph).
+more look-ups it was between 17% fewer and 3% more. So we also tried a graph that helps only when a search gets long. With
+Claude Sonnet and Claude Haiku it saved nothing, and that option is off by default.
+[All the numbers](measurements.md#search-and-the-code-graph).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

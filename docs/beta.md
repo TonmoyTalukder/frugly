@@ -21,6 +21,7 @@ these pages.
 | `gate` | A compaction was postponed | The context size, and whether a check failed or a hold was set. For a check: how the failure was seen, and whether frugly knows the tool |
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran |
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
+| `search` | With `search.enabled` on: a long search ended, or the limit moved | After how many look-ups help came, how many places were shown and opened, and how many look-ups followed |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |
 | `note` | A person or an agent ran `frugly note` | The text of the note |
@@ -95,6 +96,7 @@ For the maintainer. These rows point to something to look at:
 | "seen in its output, other tool" | A tool that no preset describes | A new preset, or an example in [integration](integration.md#any-other-toolchain) |
 | "after a compaction by hand, while the gate waited" | The gate was in the way | The questions of the gate |
 | "sent again without /compact" often | The idle rule asks too early | `idle.min_context`, `idle.seconds` |
+| "places not shown, to compare; 0 of them opened" often | The graph names the wrong places | The order in `places`, in `src/frugly/search.py` |
 | No `trim` rows in a project with many tests | Unknown commands, or output that is piped already | The presets |
 | The same question in several files | The documentation is not clear | The page that they name |
 

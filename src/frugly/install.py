@@ -32,6 +32,7 @@ HOOKS = (
     ("PreCompact", "auto", "gate", 15, "Checking whether compaction should wait"),
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
+    ("PostToolBatch", None, "search", 15, None),
 )
 # Codex: no gate, because Codex ends the whole turn when a hook stops a compaction; the recap names the
 # failing check instead. No trim, because a hook there can only reject an output, not shorten it.
@@ -39,7 +40,7 @@ CODEX_HOOKS = (
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
 )
-OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap)\b")
+OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap|search)\b")
 
 # In a committed settings file: a teammate without frugly gets no error.
 SETTINGS_COMMAND = "command -v frugly >/dev/null 2>&1 || exit 0; frugly hook {name}"
@@ -50,6 +51,8 @@ LAUNCHER_COMMAND = ('r="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2
 PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
                   'python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
 CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
+# This one runs after every step, and is off by default. So it looks at the settings before it starts Python.
+SEARCH_GUARD = """grep -qs '"search"' "${CLAUDE_PROJECT_DIR:-.}/.frugly.json" || exit 0; """
 IGNORED_FOLDERS = {"node_modules", "vendor", "third_party", "testdata", "dist", "build", "target", "venv"}
 
 
@@ -58,8 +61,9 @@ def hook_groups(command: str, hooks: tuple = HOOKS) -> dict[str, list[dict]]:
     groups: dict[str, list[dict]] = {}
     for event, matcher, name, timeout, message in hooks:
         group: dict = {"matcher": matcher} if matcher else {}
-        group["hooks"] = [{"type": "command", "command": command.format(name=name),
-                           "timeout": timeout, "statusMessage": message}]
+        start = (SEARCH_GUARD if name == "search" else "") + command.format(name=name)
+        group["hooks"] = [{"type": "command", "command": start, "timeout": timeout,
+                           **({"statusMessage": message} if message else {})}]
         groups.setdefault(event, []).append(group)
     return groups
 

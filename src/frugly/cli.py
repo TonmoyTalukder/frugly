@@ -9,7 +9,7 @@ from . import __version__, findings, gate, trim
 from . import config as cfg
 
 # A hook starts on every command, so `_hook` runs before the imports the other commands need.
-HOOK_NAMES = ("trim", "gate", "idle", "recap")
+HOOK_NAMES = ("trim", "gate", "idle", "recap", "search")
 
 
 def _hook(name: str) -> int:
@@ -34,9 +34,17 @@ def _hook(name: str) -> int:
                 print(gate.SUMMARY_INSTRUCTIONS)  # becomes instructions for the summary
         elif name == "idle":
             result = gate.idle(event, config)
+            if not result:
+                from . import search
+                search.new_message(event, config)
+        elif name == "search":
+            from . import search
+            result = search.hook(event, config)
         elif name == "recap":
+            from . import search
             from .recap import recap
             result = recap(config, event)
+            search.forget(event)
         if result:
             json.dump(result, sys.stdout)
         return 0
@@ -104,6 +112,14 @@ def _parser():
     p.add_argument("text", nargs="+", help="what happened, without names or secrets")
     sub.add_parser("findings", help="show where the findings file is, and what it holds")
 
+    p = sub.add_parser("graph", help="where a name is defined, what uses it, and the map of this project")
+    p.add_argument("words", nargs="*", metavar="name",
+                   help="a name such as Orders.create, or words in quotes; without it, show the map")
+    p.add_argument("--path", nargs=2, metavar=("FROM", "TO"), help="how one definition reaches another")
+    p.add_argument("--affected", metavar="NAME", help="what uses a definition, and what uses that")
+    p.add_argument("--depth", type=int, default=2, help="how many steps --affected follows (default 2)")
+    p.add_argument("--remove", action="store_true", help="delete the graph of this project")
+
     p = sub.add_parser("measure", help="token use from local Claude Code transcripts")
     p.add_argument("--split", metavar="YYYY-MM-DD", help="compare before and after this date")
     p.add_argument("--project", type=Path, action="append", help="a project folder; repeatable")
@@ -141,6 +157,48 @@ def _measure(args) -> int:
     print(json.dumps(result, indent=2) if args.json else measure.table(result))
     if split is not None:
         print("Different work before and after changes these numbers too.", file=sys.stderr)
+    return 0
+
+
+def _build_graph() -> int:
+    """Started by the search hook, in the background."""
+    import os
+
+    from . import graph
+    if hasattr(os, "nice"):
+        os.nice(19)
+    built = graph.build(cfg.find_root(), wait=False)
+    if built:
+        built.close()
+    graph.clean()
+    return 0
+
+
+def _graph(args) -> int:
+    from . import answers, graph
+
+    config = cfg.load_for_hook()
+    if not any((config.root / name).exists() for name in (".git", cfg.FILENAME)):
+        print(f"{config.root} is no project: it has no .git and no {cfg.FILENAME}", file=sys.stderr)
+        return 2
+    if args.remove:
+        print("removed" if graph.remove(graph.path_for(config.root)) else "there is no graph of this project")
+        return 0
+    if not graph.existing(config.root):
+        print("Reading the code. This happens once, later only what changed.", file=sys.stderr)
+    code = graph.build(config.root)
+    if args.path:
+        lines = answers.path_between(code, *args.path)
+    elif args.affected:
+        lines = answers.affected(code, args.affected, max(1, min(args.depth, 5))) or \
+            [f"nothing found for {args.affected!r}"]
+    else:
+        lines = answers.answer(code, args.words) if args.words else answers.overview(code)
+        if not args.words:
+            from . import search
+            lines += search.about(config)
+    code.close()
+    print("\n".join(lines))
     return 0
 
 
@@ -194,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
         # Never status 2 from the parser: for a hook that means "block".
         print(f"frugly hook: choose from {', '.join(HOOK_NAMES)}", file=sys.stderr)
         return 1
+    if argv == ["graph", "--background"]:
+        return _build_graph()
     args = _parser().parse_args(argv)
     if args.cmd == "hold":
         # The gate reads this line back from the transcript, so a hold applies to one session.
@@ -210,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
         from . import terminal
         print("\n".join(terminal.link() or ["nothing to do: your terminal has frugly, or this is no plugin"]))
         return 0
+    if args.cmd == "graph":
+        return _graph(args)
     if args.cmd == "note":
         return _note(" ".join(args.text))
     if args.cmd == "findings":

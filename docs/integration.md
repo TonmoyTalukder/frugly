@@ -210,7 +210,7 @@ This one is for a runner that prints `[ok]` for each passing case:
 | | Rules | Skills and agents | Hooks |
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` | yes | yes |
-| Codex | `AGENTS.md` | yes | idle rule and recap |
+| Codex | `AGENTS.md` | yes | idle rule and recap; `frugly graph` as a command |
 | Other tools that read `AGENTS.md` | `AGENTS.md` | no | no |
 | Gemini CLI | `GEMINI.md` | no | no |
 
@@ -223,6 +223,9 @@ open Codex in the repository and enter `/hooks`. Two parts stay out on purpose:
 - **The gate.** When a hook stops a compaction, Codex ends the whole turn. So compaction runs, and the
   recap then names the check that was failing, with the end of its output.
 - **The output trim.** A Codex hook can only reject an output, not shorten it.
+
+The [code graph](search.md) works with Codex too: tell it to use `frugly graph <name>`, or run it yourself. The option to
+help by itself in a long search is for Claude Code only.
 
 ## Monorepos
 

@@ -8,8 +8,15 @@
   for the Claude Code plugin only.
 - A new optional skill, `architecture-review`, finds code that breaks the structure of a project: skipped layers,
   circles, data with two owners, and a rule that exists twice. Add it with `frugly init --skills architecture-review`.
+- `frugly graph` answers questions about your code from a graph: where a name is defined, what uses it, what a change
+  reaches, how one definition reaches another, and a map of the project. It reads Python, Go, TypeScript, Java, PHP and
+  many others, needs nothing but Python, and later reads only what changed. See [search and the code graph](docs/search.md).
+- A new option, `frugly set search.enabled on`, counts the look-ups of the agent in a row, and gives it the exact lines from
+  the graph when a search gets long. The limit adapts to the project. It is off by default, because
+  [in our test](docs/measurements.md#search-and-the-code-graph) it saved nothing.
+- After an update, run `frugly init` once in each project that has the hooks in its settings: there is a new one.
 - A new page compares [Claude Code by itself, frugly, RTK and Graphify](docs/comparison.md), and says where frugly adds
-  little. It also says how each one finds code, and what we plan there.
+  little. It also says how each one finds code.
 - The home page has a new design, with the comparison, the common questions, and what the skills changed in tests.
 
 ## 0.1.0-beta.3 - 2026-12-23

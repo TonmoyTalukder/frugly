@@ -14,6 +14,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Gate** | Lets automatic compaction wait while a check is failing or the agent is almost done, but never until the context is full |
 | **Trim** | Hides routine output of passing tests, linters and logs, and saves the full text to a file |
 | **Idle rule** | After a long pause on a large context, suggests `/compact` before the next message |
+| **Code graph** | `frugly graph <name>` shows where something is defined, what uses it and what a change reaches. Optional: help by itself in a long search |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
@@ -85,6 +86,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Integration](docs/integration.md) | Go, Next.js, Java, Python, Laravel and others; monorepos, CI, teams |
 | [Commands](docs/commands.md) | Every command and its options |
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
+| [Search and the code graph](docs/search.md) | What happens in a long search, and how to ask the graph |
 | [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |

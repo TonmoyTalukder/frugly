@@ -29,6 +29,12 @@ DEFAULTS: dict = {
         "min_context": 150_000,
         "resend_seconds": 900,
     },
+    "search": {
+        "enabled": False,      # off: in our tests it saved nothing and the answers were a little less complete
+        "limit": 5,            # look-ups in a row before frugly names the places to open next
+        "adapt": True,         # move the limit to what saves most in this project
+        "graph": True,         # keep a graph of the code; false: only suggest a subagent
+    },
     "trim": {"enabled": True, "save_full_output": True, "profiles": []},
     "limit": {"max_chars": 0},  # cut a longer file read or search; 0 is off
     "checks": [],
@@ -170,6 +176,8 @@ def build(root: Path, user: dict) -> Config:
         raise ConfigError(f"unknown preset(s) {unknown}; choose from {sorted(PRESETS)}")
     if data["limit"]["max_chars"] and data["limit"]["max_chars"] < 2000:
         raise ConfigError("'limit.max_chars' must be 0 (off) or at least 2000")
+    if data["search"]["limit"] < 3 or data["search"]["limit"] > 20:
+        raise ConfigError("'search.limit' must be from 3 to 20. To turn it off, set 'search.enabled' to false")
     if not data["compact"]["window"]:
         raise ConfigError("'compact.window' must be more than 0")
     own_checks = [_regex(p, "checks", re.M) for p in data["checks"]]

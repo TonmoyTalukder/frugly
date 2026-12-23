@@ -71,6 +71,18 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | `frugly note "what happened"` | Adds a note to the [findings file](beta.md) |
 | `frugly findings` | Shows where the findings file is, and what is in it |
 
+## Find code
+
+| Command | What it does |
+|---|---|
+| `frugly graph` | Shows the map of the project: its areas, the most used files, circles of imports |
+| `frugly graph Orders.create` | Shows where a name is defined, what uses it and what it calls. Several names, or words in quotes, work too |
+| `frugly graph --affected Orders.create` | Shows what uses it, and what uses that. `--depth 3` follows one step more |
+| `frugly graph --path FROM TO` | Shows how one definition reaches another |
+| `frugly graph --remove` | Deletes the graph. The next use builds it again |
+
+[Search and the code graph](search.md) explains the graph, and when the agent gets an answer from it by itself.
+
 ## Rules, skills and numbers
 
 | Command | What it does |
