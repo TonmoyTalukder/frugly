@@ -10,8 +10,8 @@ Newer versions of Claude Code do some of this work themselves. This table says w
 | In a session | Claude Code by itself | With frugly | Difference |
 |---|---|---|---|
 | The context fills up while a test fails | It compacts at its limit. Its documentation names no wait for a failing check | Compaction waits until the check passes, but never until the context is full | **New** |
-| Tests pass and print a lot | The agent gets all of it, up to about 30,000 characters. Longer output goes to a file | The agent gets one line. The full output is in a file | **New**, but small when your agent already shortens output with `tail` |
-| When it compacts | Near 400k tokens on current models with a 1M window. `/autocompact` changes it | At 300k tokens. `frugly compact-window` changes it | **Small** |
+| Tests pass and print a lot | The agent gets all of it, up to about 30,000 characters. Longer output goes to a file | The agent gets one line. The full output is in a file | **New**, but it saved nothing in our own sessions, where the agent already shortens output with `tail` |
+| When it compacts | Near 400k tokens on current models with a 1M window. `/autocompact` changes it | Near 300k tokens. `frugly compact-window` changes it | **Small**: [about 4% to 9% of the cost](measurements.md#the-compaction-window) in a calculation |
 | You come back after a break | From 200k tokens it compacts by itself after about an hour, if the computer stayed awake and the session has the one-hour prompt cache | From 150k tokens it holds your message once and suggests `/compact`. It stays quiet when Claude Code compacts by itself | **Small** in Claude Code, **new** in Codex |
 | After a compaction | The agent gets a summary, `CLAUDE.md` and a fresh Git status | The agent gets the branch, the last commits, the changed files and your changed plan files | **About the same** |
 | The agent looks for code | It searches for names and reads files | The same search, and a [graph of the code](search.md) that you and the agent can ask. The optional skills add a table: where to start for each kind of task | **New**, as a command. By itself it did not lower the tokens in our test |

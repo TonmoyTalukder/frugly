@@ -2,6 +2,22 @@
 
 Ideas that are written down but not built. Nothing here is a promise.
 
+## Back to the aim: smaller sessions
+
+[Real use](measurements.md#in-real-use) showed that most of the cost is where frugly does nothing. In this order, and each one
+stays only if a test shows that it saves:
+
+1. [ ] **Subagents that are used again after their cache is gone.** Tell the main agent that a new subagent with a short
+       brief can cost less. It was 1% to 6% of the cost.
+2. [ ] **The starting size.** Let `frugly doctor` show how large a session and a subagent are before they do anything, and what
+       to leave out, such as tools and `CLAUDE.md` for subagents that do not need them.
+3. [ ] **More than one look-up in a step.** Test a rule for it: 86% of the subagent calls used one tool only.
+4. [ ] **The idle rule before the cache is lost,** not after it.
+5. [ ] **Cost in `frugly measure`,** with the price of each kind of token, because calls and tokens alone mislead.
+
+Until then: no new part that does not make sessions smaller. Take out what still saves nothing: the trim, and the search
+option.
+
 ## Help in a long search: find out where it pays
 
 **Status:** [the option is built](search.md#help-in-a-long-search), and off by default. In

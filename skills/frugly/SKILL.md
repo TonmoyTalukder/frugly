@@ -15,7 +15,7 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | Let Claude Code update the plugin by itself | Ask the user first, then `frugly auto-update on` |
 | Add starter skills | `frugly init --skills`, then the user runs `/frugly-setup` |
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
-| Change when Claude Code compacts | `frugly compact-window 200k`; with `--local` only for this user |
+| Change when Claude Code compacts | `frugly compact-window 250k`; with `--local` only for this user |
 | See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
 | Find where a name is defined, what uses it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
 | Check the setup | `frugly doctor` |

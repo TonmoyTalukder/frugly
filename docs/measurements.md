@@ -21,6 +21,55 @@ closer look at the same sessions shows where the effect probably came from:
 - **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%
   of the tool text that is sent again. The option `limit.max_chars` exists, but it is off.
 
+### In real use
+
+In December 2026 we looked at all the Claude Code sessions of one developer: 179,591 model calls in 1,004 sessions, most
+of them from before frugly. The costs are API prices for each model. A subscription counts in its own way.
+
+| Part of frugly | What it saves there |
+|---|---|
+| Compacting near 300k tokens | About 4% to 9% against Claude Code's own limit near 400k. A calculation, see below |
+| Trim | Nothing. Of 26,699 test, build and lint runs, the agent had put 24,760 through a pipe already. The trim would have changed 32 outputs |
+| Gate | Nothing. It protects the work while a check fails, and a session that waits gets larger. A check was failing at 112 of 804 automatic compactions |
+| Idle rule | Little. It speaks after the cache is lost, and then most of the cost is there already |
+| Search help and the code graph | [Nothing](#search-and-the-code-graph) |
+| Starter skills | They [cost a little more](#what-the-skills-change), for more complete work |
+
+Where the cost was, in one project that works mostly with subagents (69,600 calls):
+
+- **Subagents were 65% of the cost**, and 73% of the calls. No part of frugly makes them smaller, except the window.
+- **Starting size.** A subagent began with about 60,000 tokens before it did anything. Carrying that along
+  through every step was 11% of the cost.
+- **Subagents that were used again after more than 5 minutes.** Their cache was gone, so about 170,000 tokens were written
+  again each time: 4% of the cost.
+- **One look-up for each step.** 86% of the calls of subagents used one tool only. Each step reads the whole context again.
+
+Since then, cache reads became cheaper: on the newest Opus and Sonnet models they cost 5% of the input price, and before
+10%. So old text in the context costs less than it did, and writing a lost cache again weighs more.
+
+### The compaction window
+
+A calculation with the same sessions: the same work, compacted at another size. It uses the real size after a compaction.
+It cannot show whether an answer gets better or worse. The range is one project and all of them, with and without 8,000
+tokens that the agent reads again:
+
+| Window | Cost against 300k |
+|---|---|
+| 150k | 23% to 416% more: it compacts again and again |
+| 200k | From 5% less to 7% more |
+| 250k | Up to 4% less |
+| **300k, the default** | |
+| 400k, near Claude Code's own limit | 4% to 10% more |
+| 1M | 28% to 51% more |
+
+### What `frugly measure` shows
+
+- **Tokens per call** covers every call. When you use more or fewer subagents, it changes, also when nothing got better or
+  worse. So compare the rows of the main thread and of the subagents, each with itself.
+- **Cache writes per call** rises when sessions are compacted, new subagents start, or a cache was lost in a pause. On
+  Opus and Sonnet a written token costs 12 to 40 times as much as one that is read from the cache.
+- One day says little. Compare weeks.
+
 ## What the skills change
 
 This compares the optional starter skills only, off and on. It is not a test of frugly's token saving, which is

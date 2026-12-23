@@ -56,7 +56,7 @@ For pipx, uv and Codex, [update by hand](docs/installation.md#update).
 
 ```bash
 frugly set                  # show every setting
-frugly compact-window 200k  # when Claude Code compacts; the default is 300k
+frugly compact-window 250k  # when Claude Code compacts; the default is 300k
 frugly set findings off     # change any other setting
 ```
 
@@ -64,6 +64,10 @@ Your own settings and text stay, and `init` keeps a backup of each file it chang
 the rules out again.
 
 ## Does it save tokens?
+
+**A little, and less than we hoped.** In the sessions of one developer, compacting near 300k tokens instead of 400k is worth
+about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing there. The gate and
+the skills protect the work, and do not save tokens. [What we measured](docs/measurements.md#in-real-use) also says where the cost really was.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The
 work before and after was different, so take that as a hint. Most of it probably came from compacting earlier, which

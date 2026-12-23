@@ -13,7 +13,7 @@ frugly init --dry-run        # only show the changes
 frugly init                  # set up the project
 frugly doctor                # check the setup
 frugly set                   # show every setting
-frugly compact-window 200k   # optional: compact earlier
+frugly compact-window 250k   # optional: compact earlier
 frugly auto-update on        # optional: plugin only
 ```
 
@@ -52,8 +52,8 @@ Options of `init`:
 | `frugly set <name> <value>` | Changes it, for everyone in the project |
 | `frugly set <name> default` | Goes back to the default |
 | `frugly compact-window` | Shows when Claude Code compacts, and which file says so |
-| `frugly compact-window 200k` | Changes that for the project. The default is 300k, and the smallest is 100k |
-| `frugly compact-window 200k --local` | Changes it only for you |
+| `frugly compact-window 250k` | Changes that for the project. The default is 300k, and the smallest is 100k |
+| `frugly compact-window 250k --local` | Changes it only for you |
 | `frugly compact-window default` | Goes back to 300k. With `--local`, it takes your own value out |
 | `frugly auto-update` | Shows whether Claude Code updates the plugin by itself |
 | `frugly auto-update on` | Turns that on. `off` ends it |
@@ -89,7 +89,7 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 |---|---|
 | `frugly generate` | Writes the rules, skills and agents from `agent-system`. `--check` only reports a difference, for CI. `--force` replaces files that you wrote by hand, and keeps a backup |
 | `frugly suggest` | Lists the optional skills, and skills by others, with when each one fits |
-| `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date |
+| `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. The main thread and the subagents have rows of their own |
 
 `measure` takes `--project FOLDER` for another project, `--all-projects` for all of them, and `--json`.
 

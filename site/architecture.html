@@ -237,6 +237,7 @@ email. Some files are changed.</pre></div>
     <figcaption>Each dot is one run. The agent often piped its output through <code>tail</code> already.</figcaption>
   </figure>
   <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
+  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing. In a project that works with subagents, these were 65% of the cost, and frugly hardly touches them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
   <p>It also happened in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
   </section>
 
@@ -433,6 +434,7 @@ email. Some files are changed.</pre></div>
 <pre><code>gate(event):
   you started the compaction                  → run
   the session is from Codex                   → run
+  the event comes from a subagent             → run
   facts = analyse(transcript)                 # an error → run
   no check is failing, and there is no hold   → run
   limit = min(700k, 92% of the model window)
@@ -447,7 +449,7 @@ email. Some files are changed.</pre></div>
     <li><strong>The latest check.</strong> Each result is paired with its command. A result that says nothing certain changes nothing.</li>
     <li><strong>The hold.</strong> It counts only when the output of <code>frugly hold</code> is in the session. Writing the words is not enough.</li>
   </ul>
-  <p>Work of subagents is skipped, because it has a context of its own.</p>
+  <p>Work of subagents is skipped, because it has a context of its own. When a subagent itself compacts, the gate never lets it wait: the hook only names the session of the main thread.</p>
   <p>Three of the questions exist only for safety:</p>
   <ul>
     <li><strong>The ceiling</strong> is 700,000 tokens or 92% of the model's window, whichever is lower. An unknown window counts as 200,000, until the session has held more than that.</li>
@@ -555,13 +557,14 @@ email. Some files are changed.</pre></div>
     </div>
   </details>
   <details id="edge-cases">
-    <summary><b>Edge cases and their tests</b><span>Sixteen risky cases, and the test for each</span></summary>
+    <summary><b>Edge cases and their tests</b><span>Seventeen risky cases, and the test for each</span></summary>
     <div class="inside">
 <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
     <thead><tr><th>Case</th><th>Behaviour</th><th>Test</th></tr></thead>
     <tbody>
       <tr><td>The context is full, and the gate is asked again</td><td>Compaction runs</td><td><code data-test>test_the_same_call_is_never_blocked_twice</code></td></tr>
+      <tr><td>A subagent compacts while a test fails in the main thread</td><td>Compaction runs</td><td><code data-test>test_a_subagent_never_waits</code></td></tr>
       <tr><td>The search hook fails</td><td>The agent goes on</td><td><code data-test>test_it_never_stops_the_agent</code></td></tr>
       <tr><td>The code changed after the graph was built</td><td>The new line is shown</td><td><code data-test>test_an_answer_never_shows_a_place_that_moved</code></td></tr>
       <tr><td>The agent may not read a file</td><td>Its code is not shown</td><td><code data-test>test_a_file_that_the_agent_may_not_read_is_not_shown</code></td></tr>

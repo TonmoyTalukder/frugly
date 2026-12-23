@@ -238,7 +238,7 @@ All 40 packages pass. Next, the refund email.
       <tbody>
         <tr><th scope="row">The context fills up while a test fails</th><td data-label="Claude Code"><div>Compacts at its limit</div></td><td class="ours" data-label="With frugly"><div>Waits until the check passes, but never until the context is full</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">Passing tests print 40 lines</th><td data-label="Claude Code"><div>All 40 lines go to the agent</div></td><td class="ours" data-label="With frugly"><div>One line goes to the agent, all 40 go to a file</div></td><td data-label="Difference"><div><span class="diff new">New</span>Little, if your agent uses <code>tail</code> already</div></td></tr>
-        <tr><th scope="row">When it compacts</th><td data-label="Claude Code"><div>Near 400k tokens on the newest models</div></td><td class="ours" data-label="With frugly"><div>At 300k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>Both let you change it</div></td></tr>
+        <tr><th scope="row">When it compacts</th><td data-label="Claude Code"><div>Near 400k tokens on the newest models</div></td><td class="ours" data-label="With frugly"><div>Near 300k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>Both let you change it</div></td></tr>
         <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
         <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>The same, and a graph of the code that you and the agent can ask</div></td><td data-label="Difference"><div><span class="diff new">New</span>A command, and an option</div></td></tr>
@@ -277,7 +277,7 @@ All 40 packages pass. Next, the refund email.
     <div>
       <h2 id="measured-title">Measure it on your own work</h2>
       <p>An earlier internal version was measured on one developer's machine, in three projects. Tokens per model call were 47% to 54% lower after it. The work before and after was different, so take that as a hint and not as a promise.</p>
-      <p><b>Expect less today.</b> Claude Code compacted much later at that time.</p>
+      <p><b>Expect less today: about 4% to 9% of the cost.</b> That is what compacting near 300k tokens instead of 400k is worth, in a calculation with 1,004 sessions of one developer. <a href="docs/measurements.html#in-real-use">What we measured in real use</a></p>
       <p>This command compares your own sessions before and after a date:</p>
       <div class="cmd"><pre><code>frugly measure --split 2026-10-03</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
     </div>
@@ -285,7 +285,7 @@ All 40 packages pass. Next, the refund email.
       <caption>Where the saving probably came from</caption>
       <tbody>
         <tr><th scope="row">Compacting earlier, at 300k tokens</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
-        <tr><th scope="row">Hiding routine output</th><td><b>Very little there.</b> Of 704 matching runs, it would have shortened 2. That agent piped its test output through <code>tail</code> already.</td></tr>
+        <tr><th scope="row">Hiding routine output</th><td><b>Nothing there.</b> Of 26,699 test, build and lint runs, it would have shortened 32. That agent piped its output through <code>tail</code> already.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
     </table>
@@ -305,7 +305,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row"><code>frugly init</code></th><td>Sets up the project. <code>--dry-run</code> only shows the changes</td></tr>
         <tr><th scope="row"><code>frugly doctor</code></th><td>Checks the setup, and says what to run when something is wrong</td></tr>
         <tr><th scope="row"><code>frugly set</code></th><td>Shows every setting. <code>frugly set findings off</code> changes one</td></tr>
-        <tr><th scope="row"><code>frugly compact-window 200k</code></th><td>Changes when Claude Code compacts. The default is 300k</td></tr>
+        <tr><th scope="row"><code>frugly compact-window 250k</code></th><td>Changes when Claude Code compacts. The default is 300k</td></tr>
         <tr><th scope="row"><code>frugly auto-update on</code></th><td>Claude Code updates the plugin by itself</td></tr>
         <tr><th scope="row"><code>frugly uninstall</code></th><td>Takes the hooks and the rules out again</td></tr>
       </tbody>

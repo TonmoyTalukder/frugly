@@ -52,7 +52,7 @@ The defaults fit most projects. To see and change them:
 
 ```bash
 frugly set
-frugly compact-window 200k
+frugly compact-window 250k
 ```
 
 The second command lets Claude Code compact earlier than at 300,000 tokens. [Commands](commands.md) lists every command,

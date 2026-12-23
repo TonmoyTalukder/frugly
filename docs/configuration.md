@@ -13,7 +13,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or
 | See every setting, and which ones you changed | `frugly set` |
 | Change one | `frugly set <name> <value>` |
 | Go back to the default | `frugly set <name> default` |
-| Change [when Claude Code compacts](#the-compaction-window) | `frugly compact-window 200k` |
+| Change [when Claude Code compacts](#the-compaction-window) | `frugly compact-window 250k` |
 | Let Claude Code [update its plugin](installation.md#automatic-updates) | `frugly auto-update on` or `off` |
 
 [Commands](commands.md) lists every command of frugly. Some examples of `frugly set`:
@@ -41,20 +41,24 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or
 ## The compaction window
 
 Claude Code summarizes the conversation when the context reaches this size. frugly sets it to 300,000 tokens.
+It starts a little earlier, so that the summary fits too: at about 267,000 with this window.
 
 ```bash
-frugly compact-window 200k
+frugly compact-window 250k
 ```
 
 | To do this | Run |
 |---|---|
 | See the window, and which file sets it | `frugly compact-window` |
-| Change it for the project | `frugly compact-window 200k` |
-| Change it only for you | `frugly compact-window 200k --local` |
+| Change it for the project | `frugly compact-window 250k` |
+| Change it only for you | `frugly compact-window 250k --local` |
 | Go back to 300,000 | `frugly compact-window default` |
 | Take your own value out again | `frugly compact-window default --local` |
 
 - **Smaller** means fewer tokens in each call, and more summaries, which can lose details. **Larger** means the opposite.
+- **Smaller is not always cheaper.** A compacted session does not start at zero: in our sessions it held 80,000 to 120,000
+  tokens again. In a [calculation](measurements.md#the-compaction-window) 250k cost about the same as 300k, 200k was
+  sometimes cheaper and sometimes not, and 150k cost much more.
 - The smallest window is 100,000 tokens. On a model with a smaller context than your window, Claude Code compacts earlier.
 - New sessions use the new value.
 - The project's value is in `.claude/settings.json`, and yours in `.claude/settings.local.json`. Do not commit the

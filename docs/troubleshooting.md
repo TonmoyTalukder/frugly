@@ -14,7 +14,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | The agent gets places from the code graph that do not help | It happens: they are a guess from its own searches. `frugly set search.limit 10` lets them come later, and `frugly set search.enabled off` stops them |
 | `frugly graph` does not find a definition | It reads code with patterns, so an unusual form can be missing. Git must know the file, or not ignore it, and the language must be [one of these](search.md#what-the-graph-is) |
 | You look for a command or an option | [Commands](commands.md) has all of them, and `frugly <command> --help` shows them in the terminal |
-| Compaction comes too early or too late | Change the window: `frugly compact-window 200k`. The project's window wins over a size saved with `/autocompact`. See [the compaction window](configuration.md#the-compaction-window) |
+| Compaction comes too early or too late | Change the window: `frugly compact-window 250k`. The project's window wins over a size saved with `/autocompact`. See [the compaction window](configuration.md#the-compaction-window) |
 | Compaction does not run | A check failed last, or the agent asked for a hold. A passing run ends the first, `frugly release` the second. It always runs near the limit of the window. `/compact` always works |
 | Compaction runs while a check is failing | The check is not known, or its failure was not seen behind a pipe. Add it to `checks` and `failures`; see [integration](integration.md#any-other-toolchain) |
 | *"this session was idle for ..."* | The prompt cache has probably expired, so the next message costs more. Run `/compact`, or send the message again to go on. Set `idle.enabled` to `false` to turn it off |

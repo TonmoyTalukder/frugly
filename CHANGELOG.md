@@ -14,6 +14,11 @@
 - A new option, `frugly set search.enabled on`, counts the look-ups of the agent in a row, and gives it the exact lines from
   the graph when a search gets long. The limit adapts to the project. It is off by default, because
   [in our test](docs/measurements.md#search-and-the-code-graph) it saved nothing.
+- `frugly measure` shows the calls and the average context of the main thread and of the subagents in rows of their own, and
+  the cache writes per call. Before, a change in the use of subagents looked like a change in efficiency.
+- Fixed: the gate judged a subagent by the size and the checks of the main thread. A failing test there could hold back the
+  compaction of a subagent until its context was full. A subagent now always compacts at once.
+- The documentation says [what frugly saves in real use](docs/measurements.md#in-real-use), and what it does not.
 - After an update, run `frugly init` once in each project that has the hooks in its settings: there is a new one.
 - A new page compares [Claude Code by itself, frugly, RTK and Graphify](docs/comparison.md), and says where frugly adds
   little. It also says how each one finds code.
