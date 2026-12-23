@@ -122,6 +122,10 @@ def _parser():
     p.add_argument("--affected", metavar="NAME", help="what uses a definition, and what uses that")
     p.add_argument("--depth", type=int, default=2, help="how many steps --affected follows (default 2)")
     p.add_argument("--remove", action="store_true", help="delete the graph of this project")
+    p.add_argument("--add", nargs="*", metavar="FILE",
+                   help="read PDF, Word, image and video files, or a folder of them; without FILE, those that changed")
+    p.add_argument("--text", metavar="TEXT", help="with --add: what one file shows, in your words")
+    p.add_argument("--drop", nargs="*", metavar="FILE", help="forget files that --add read; without FILE, all")
 
     p = sub.add_parser("measure", help="token use from local Claude Code transcripts")
     p.add_argument("--split", metavar="YYYY-MM-DD", help="compare before and after this date")
@@ -212,6 +216,15 @@ def _graph(args) -> int:
     if args.remove:
         print("removed" if graph.remove(graph.path_for(config.root)) else "there is no graph of this project")
         return 0
+    if args.text is not None and args.add is None:
+        print("error: --text belongs to --add FILE", file=sys.stderr)
+        return 2
+    if args.add is not None or args.drop is not None:
+        from . import documents
+        lines, status = documents.command_drop(config.root, args.drop) if args.drop is not None else \
+            documents.command_add(config.root, args.add, args.text, config.launcher)
+        print("\n".join(lines))
+        return status
     if not graph.existing(config.root):
         print("Reading the code. This happens once, later only what changed.", file=sys.stderr)
     code = graph.build(config.root)
@@ -221,10 +234,14 @@ def _graph(args) -> int:
         lines = answers.affected(code, args.affected, max(1, min(args.depth, 5))) or \
             [f"nothing found for {args.affected!r}"]
     else:
-        lines = answers.answer(code, args.words) if args.words else answers.overview(code)
-        if not args.words:
+        from . import documents
+        old = documents.refresh(config.root)
+        if args.words:
+            lines = answers.answer(code, args.words)
+        else:
             from . import search
-            lines += search.about(config)
+            lines = [*answers.overview(code), *documents.about(config.root, old, config.launcher),
+                     *search.about(config)]
     code.close()
     print("\n".join(lines))
     return 0

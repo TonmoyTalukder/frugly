@@ -491,13 +491,32 @@ def new_message(event: dict, config: Config) -> dict | None:
     _end(state, config)
     prompt = str(event.get("prompt") or "")
     state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
-    rows = [] if prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED) else _new_rows(config, state)
+    person = not prompt.lstrip().startswith("/") and not any(m in prompt for m in AUTOMATED)
+    rows = _new_rows(config, state) if person else []
+    pages = _new_pages(config, state, prompt) if person else []
     save_state(key, state)
-    if not rows or is_codex(event.get("transcript_path")):  # not tested there
+    if not (rows or pages) or is_codex(event.get("transcript_path")):  # not tested there
         return None
-    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join([
-        f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it does, "
-        "open its files now, without a search:", *(f"- {row}" for row in rows)])}}
+    lines = [f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it "
+             "does, open its files now, without a search:", *(f"- {row}" for row in rows)] if rows else []
+    if pages:
+        lines += ["frugly: these documents may fit too. If you need them, read only these lines, and not the document "
+                  "itself:", *(f"- {page}" for page in pages)]
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(lines)}}
+
+
+def _new_pages(config: Config, state: dict, prompt: str) -> list[str]:
+    """At most two sections of the documents that someone added with `graph --add`. Most projects have none."""
+    from .findings import folder_for
+
+    if not (folder_for(config.root) / "text").is_dir():
+        return []
+    from . import documents
+    words = [w for w in prompt[:20_000].split() if w.strip(".,;:!?\"'()").lower() not in _COMMON]
+    given = state.get("given", [])
+    found = [row for row in documents.find(config.root, words, 2, 3, 0.5) if row["at"] not in given]
+    state["given"] = [*given, *(row["at"] for row in found)][-60:]
+    return [documents.line(row) for row in found]
 
 
 def _new_rows(config: Config, state: dict) -> list[str]:

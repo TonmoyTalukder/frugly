@@ -9,7 +9,7 @@ import re
 import time
 from collections import Counter
 
-from . import structure
+from . import documents, structure
 from .graph import LANGUAGES, Graph, _full, is_test, subwords
 
 MOST = 12
@@ -192,16 +192,22 @@ def import_cycles(graph: Graph) -> list[list[str]]:
 
 
 def answer(graph: Graph, words: list[str]) -> list[str]:
-    """One name or several: each is explained. Other words are a question."""
+    """One name or several: each is explained. Other words are a question. Added documents answer too."""
     lines, rest = [], []
     for word in words:
         # several words in one argument are a question
         found = explain(graph, word, 8 if len(words) > 1 else MOST) if re.fullmatch(r"[\w$.:#>?!-]+", word) else []
         lines += found
-        if not found:
+        if found:
+            lines += [f"  in documents: {documents.line(row)}" for row in documents.mentions(graph.root, word)]
+        else:
             rest.append(word)
     if rest:
-        found = find(graph, rest)
-        lines += [f"files that fit {' '.join(rest)!r}:", *(f"  {x}" for x in found)] if found else \
-            [f"nothing found for {' '.join(rest)!r}"]
+        asked, found, pages = " ".join(rest), find(graph, rest), documents.find(graph.root, rest)
+        if found:
+            lines += [f"files that fit {asked!r}:", *(f"  {x}" for x in found)]
+        if pages:
+            lines += ["documents that fit, with the lines of their text:", *(f"  {documents.line(p)}" for p in pages)]
+        if not found and not pages:
+            lines.append(f"nothing found for {asked!r}")
     return lines
