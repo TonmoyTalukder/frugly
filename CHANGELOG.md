@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.5 - 2026-12-23
 
 - [PDF, Word, images and videos](docs/documents.md), on request: `frugly graph --add docs/spec.pdf` reads a file once, and then the agent
   gets only the page, chapter or minute that it needs. In a small test an answer from a PDF cost half as much. frugly reads

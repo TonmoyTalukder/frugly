@@ -6,8 +6,6 @@ and then give the agent only the page, chapter or minute that it needs.
 **This is off until you ask for it.** frugly reads only the files that you add. Markdown is different: it is part of the
 [code graph](search.md#what-the-graph-is) already, so do not add it.
 
-*It comes with the version after 0.1.0-beta.4.*
-
 ## Add a file
 
 Run this in your project:

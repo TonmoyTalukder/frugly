@@ -6,7 +6,7 @@ fix it, the hooks use the defaults.
 
 ## From the terminal
 
-Run these in the project, after `frugly init`. They need version 0.1.0-beta.4 or later: `frugly --version` shows yours.
+Run these in the project, after `frugly init`. They need version 0.1.0-beta.5 or later: `frugly --version` shows yours.
 
 | To do this | Run |
 |---|---|
@@ -87,7 +87,7 @@ its answer with this advice. It comes again only when the session has grown by 5
   you the message itself, after a commit only. We did not test where each app shows it.
 - **Expect little.** Compacting at this point saves [about 1%](measurements.md#compacting-after-each-stage). A new session for a new task saves more.
 - `frugly set compact.stage 250k` moves the size, and `frugly set compact.stage 0` turns the advice off.
-- It is for Claude Code only, and it comes with the version after 0.1.0-beta.4.
+- It is for Claude Code only.
 
 ## Every setting
 
