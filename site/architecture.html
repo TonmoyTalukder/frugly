@@ -245,7 +245,7 @@ email. Some files are changed.</pre></div>
     <div><span>One for each decision</span><p><code>trim.py</code><code>gate.py</code><code>recap.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code></p></div>
-    <div class="apart"><span>Commands only</span><p><code>install.py</code><code>generate.py</code><code>skills.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code></p></div>
+    <div class="apart"><span>Commands only</span><p><code>install.py</code><code>generate.py</code><code>skills.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
@@ -443,7 +443,7 @@ email. Some files are changed.</pre></div>
   <details id="settings">
     <summary><b>Settings</b><span>The defaults, and what happens to a mistake</span></summary>
     <div class="inside">
-<p>A project has one file, <code>.frugly.json</code>. It holds only what differs from the defaults. These are the defaults for the hooks, taken from the code:</p>
+<p>A project has one file, <code>.frugly.json</code>. It holds only what differs from the defaults, and <code>frugly set</code> changes it. These are the defaults for the hooks, taken from the code:</p>
   <!-- DEFAULTS -->
   <p>The check is strict on purpose. An unknown key, a wrong type, a negative number or a pattern that does not compile is an error with the name of the key. In a command you see the message. In a hook the defaults are used, because a typing mistake must not stop a session.</p>
     </div>

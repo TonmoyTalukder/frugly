@@ -1,7 +1,70 @@
 # Configuration
 
-`.frugly.json` is in the root of the repository. Every key is optional. `frugly doctor`
-reports an unknown key, a wrong type or a bad pattern; until you fix it, the hooks use the defaults.
+The settings of a project are in `.frugly.json`, in its root. Change them [from the terminal](#from-the-terminal), or
+edit the file. Every key is optional. `frugly doctor` reports an unknown key, a wrong type or a bad pattern; until you
+fix it, the hooks use the defaults.
+
+## From the terminal
+
+Run these in the project, after `frugly init`. They are newer than version 0.1.0-beta.2: `frugly --version` shows yours.
+
+| To do this | Run |
+|---|---|
+| See every setting, and which ones you changed | `frugly set` |
+| Change one | `frugly set <name> <value>` |
+| Go back to the default | `frugly set <name> default` |
+| Change [when Claude Code compacts](#the-compaction-window) | `frugly compact-window 200k` |
+| Let Claude Code [update its plugin](installation.md#automatic-updates) | `frugly auto-update on` or `off` |
+
+Some examples:
+
+| To do this | Run |
+|---|---|
+| Stop hiding routine output | `frugly set trim.enabled off` |
+| Shorten long command output too | `frugly set limit.max_chars 20000` |
+| Stop the message after a long pause | `frugly set idle.enabled off` |
+| Show that message for a smaller context too | `frugly set idle.min_context 100k` |
+| Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
+| Stop the [findings file](beta.md) | `frugly set findings off` |
+| Choose the toolchains | `frugly set presets go,node` |
+| Add your own checks; this replaces the list | `frugly set checks '\bmake verify\b' '\bflake8\b'` |
+
+- A value is `on` or `off`, a number such as `200000` or `200k`, or a text. Put a text with spaces in quotes.
+- A wrong name or value changes nothing, and the command says what is wrong.
+- The command shows the old and the new value. It keeps no backup of `.frugly.json`.
+- The hooks use the new value at once. When a setting is also in the hooks or in the rules block, the command updates
+  those files too.
+- `.frugly.json` is committed, so a change counts for everyone in the project.
+- `trim.profiles` and `generate.skill_line_caps` are structures: edit them in the file.
+
+## The compaction window
+
+Claude Code summarizes the conversation when the context reaches this size. frugly sets it to 300,000 tokens.
+
+```bash
+frugly compact-window 200k
+```
+
+| To do this | Run |
+|---|---|
+| See the window, and which file sets it | `frugly compact-window` |
+| Change it for the project | `frugly compact-window 200k` |
+| Change it only for you | `frugly compact-window 200k --local` |
+| Go back to 300,000 | `frugly compact-window default` |
+| Take your own value out again | `frugly compact-window default --local` |
+
+- **Smaller** means fewer tokens in each call, and more summaries, which can lose details. **Larger** means the opposite.
+- The smallest window is 100,000 tokens. On a model with a smaller context than your window, Claude Code compacts earlier.
+- New sessions use the new value.
+- The project's value is in `.claude/settings.json`, and yours in `.claude/settings.local.json`. Do not commit the
+  second one.
+- The command `/autocompact` of Claude Code saves its size in your personal settings. The project's value wins over
+  that, so use `frugly compact-window` in a project with frugly.
+- The variable `CLAUDE_CODE_AUTO_COMPACT_WINDOW` wins over all of them.
+- From `compact.ceiling` on, compaction never waits for a failing check. With a window above 700,000, raise that too.
+- Codex has a setting of its own for this, which frugly does not change.
+
+## Every setting
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -10,7 +73,7 @@ reports an unknown key, a wrong type or a bad pattern; until you fix it, the hoo
 | `presets` | found by `init`, else all | `go`, `node`, `python`, `rust`, `make`, `java`, `dotnet`, `ruby`, `php`, `docker` |
 | `checks` | `[]` | More patterns for test, build and lint commands. A failure of one postpones compaction. See [below](#how-a-check-is-found) |
 | `failures` | `[]` | More patterns for output lines that only a failing check prints. `^` matches at the start of each line. They find a failure when a pipe hides the exit status |
-| `compact.window` | `300000` | `init` writes it to `autoCompactWindow` when that is not set |
+| `compact.window` | `300000` | The context size at which Claude Code compacts, 100000 or more. Change it with [`frugly compact-window`](#the-compaction-window), which writes it to Claude Code's settings too. `init` writes it when nothing is set there |
 | `compact.ceiling` | `700000` | Compaction is never postponed from this size on. The limit is lower on a smaller model: 92% of its window |
 | `compact.hold_calls` | `40` | A hold ends after this many model calls |
 | `compact.debug_calls` | `60` | An older failure no longer postpones compaction |

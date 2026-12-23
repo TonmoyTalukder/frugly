@@ -236,7 +236,8 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         want = config["compact"]["window"]
         if new.setdefault("autoCompactWindow", want) != want:
             notes.append(f"Kept your autoCompactWindow of {new['autoCompactWindow']} "
-                         f"(compact.window is {want}).")
+                         f"(compact.window is {want}). To change it, run: "
+                         f"{config.launcher} compact-window <size>")
         if subagent_model:
             env = new.setdefault("env", {})
             if not isinstance(env, dict):
@@ -283,8 +284,8 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         ignore = log.parent / ".gitignore"
         writes += [*([] if ignore.exists() else [(ignore, "*\n")]), (log, findings.head(config))]
         notes.append(f"Beta: the hooks log what they do in {findings.FOLDER}/{findings.NAME}. It stays on "
-                     f"this machine, and Git ignores it. To turn it off, set 'findings' to false in "
-                     f"{cfg.FILENAME}.")
+                     f"this machine, and Git ignores it. To turn it off, run: "
+                     f"{config.launcher} set findings off")
     return (describe(apply(writes, dry_run)) or ["nothing to change"]) + notes
 
 
@@ -458,7 +459,9 @@ def _check_claude(root: Path, config: cfg.Config, settings: dict, local: dict, r
         report("ok", f"autoCompactWindow is {window}")
     else:
         report("warning", f"autoCompactWindow is {window or 'not set'} in {SETTINGS}; "
-                          f"compact.window is {want}")
+                          f"compact.window is {want}. Run: {config.launcher} compact-window {want}")
+    if want < cfg.SMALLEST_WINDOW:
+        report("warning", f"compact.window is {want}, and Claude Code takes {cfg.SMALLEST_WINDOW} or more")
     # `local` is a personal file, not committed, that wins over the project settings.
     if local.get("autoCompactWindow", want) != want:
         report("warning", f"{LOCAL_SETTINGS} overrides autoCompactWindow: {local['autoCompactWindow']}")

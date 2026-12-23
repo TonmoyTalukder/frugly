@@ -49,7 +49,15 @@ frugly doctor
 **4. Optional: automatic updates** of the Claude Code plugin, with `frugly auto-update on`.
 For pipx, uv and Codex, [update by hand](docs/installation.md#update).
 
-Your own settings and text stay, and each changed file gets a backup. `frugly uninstall` takes the hooks and
+**5. Optional: change the settings** from the terminal. [Configuration](docs/configuration.md) explains each one:
+
+```bash
+frugly set                  # show every setting
+frugly compact-window 200k  # when Claude Code compacts; the default is 300k
+frugly set findings off     # change any other setting
+```
+
+Your own settings and text stay, and `init` keeps a backup of each file it changes. `frugly uninstall` takes the hooks and
 the rules out again.
 
 ## Does it save tokens?
@@ -72,7 +80,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 |---|---|
 | [Installation](docs/installation.md) | Every install method, updating, removing |
 | [Integration](docs/integration.md) | Go, Next.js, Java, Python, Laravel and others; monorepos, CI, teams |
-| [Configuration](docs/configuration.md) | Every key of `.frugly.json`, trim profiles, the generator |
+| [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |
 | [How it is designed](https://tonmoytalukder.github.io/frugly/architecture.html) | The problem, the decisions and what each one costs |

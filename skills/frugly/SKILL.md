@@ -14,6 +14,8 @@ The plugin puts the `frugly` command on the PATH of this session. In the user's 
 | Let Claude Code update the plugin by itself | Ask the user first, then `frugly auto-update on` |
 | Add starter skills | `frugly init --skills`, then the user runs `/frugly-setup` |
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
+| Change when Claude Code compacts | `frugly compact-window 200k`; with `--local` only for this user |
+| See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
 | Check the setup | `frugly doctor` |
 | Postpone compaction near the end of a task | `frugly hold "<step>"`, then `frugly release` |
 | Render rules, skills and agents from one source | `frugly generate` |
@@ -28,4 +30,5 @@ The plugin puts the `frugly` command on the PATH of this session. In the user's 
 - A line that starts with `[frugly trim:` names a file with the full output. Search that file
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.
-- The settings are in `.frugly.json`. `docs/configuration.md` in the repository lists them.
+- The settings are in `.frugly.json`. Change them with `frugly set`, and only when the user asks for it. It applies to
+  everyone in the project. `docs/configuration.md` in the repository of frugly explains each one.

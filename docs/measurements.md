@@ -13,7 +13,7 @@ Tokens per model call were 47% to 54% lower after it. The work before and after 
 closer look at the same sessions shows where the effect probably came from:
 
 - **Compacting at 300k tokens** instead of close to the window. This is one Claude Code setting,
-  `autoCompactWindow`, which `init` writes. The gate makes it safe to use while you debug.
+  `autoCompactWindow`, which `init` writes and [`frugly compact-window`](configuration.md#the-compaction-window) changes. The gate makes it safe to use while you debug.
 - **Not the output trim.** Agents often pipe test output through `tail` already. Of 704 matching
   runs from before the trim, it would have shortened 2.
 - **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%

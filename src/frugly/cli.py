@@ -70,6 +70,15 @@ def _parser():
 
     sub.add_parser("link", help="as a Claude Code plugin: add the command to your own terminal")
 
+    p = sub.add_parser("set", help="show or change the settings of this project")
+    p.add_argument("name", nargs="?", help="such as compact.window; without it, show every setting")
+    p.add_argument("values", nargs="*", metavar="value",
+                   help="on, off, a number such as 200k, a text or several; 'default' takes your value out")
+
+    p = sub.add_parser("compact-window", help="show or change the context size at which Claude Code compacts")
+    p.add_argument("size", nargs="?", help="such as 200k, or 'default' for 300k")
+    p.add_argument("--local", action="store_true", help="only for you, not for the others in this project")
+
     p = sub.add_parser("auto-update", help="let Claude Code update its frugly plugin by itself")
     p.add_argument("state", nargs="?", choices=("on", "off"), help="without it, show whether it is on")
 
@@ -217,6 +226,18 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "suggest":
             from .skills import listing
             lines = listing(cfg.load(root))
+        elif args.cmd == "set":
+            from . import settings
+            if args.values:
+                lines = settings.change(root, args.name, args.values)
+            else:
+                lines = settings.show(root, args.name) if args.name else settings.listing(root)
+        elif args.cmd == "compact-window":
+            from . import settings
+            if args.local and not args.size:
+                raise FileError("--local needs a size, such as 200k, or 'default'")
+            lines = settings.change(root, settings.WINDOW, [args.size], args.local) if args.size \
+                else settings.window(root)
         elif args.cmd == "auto-update":
             from . import updates
             lines = updates.set_to(args.state == "on") if args.state else updates.status()

@@ -11,6 +11,7 @@ from .presets import FAILURES, LIKELY_FAILURES, LIKELY_PASSES, PASSES, PRESETS
 from .shell import commands, runnable
 
 FILENAME = ".frugly.json"
+SMALLEST_WINDOW = 100_000  # Claude Code takes no smaller one
 
 DEFAULTS: dict = {
     "launcher": "",         # a copy inside the repository, instead of the installed command

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `frugly compact-window 200k` changes when Claude Code compacts, for the project or with `--local` only for you.
+- `frugly set` shows every setting, and `frugly set <name> <value>` changes one. Before, you had to edit `.frugly.json`.
+- `doctor` warns about a window below 100,000 tokens, which Claude Code does not take.
+
 ## 0.1.0-beta.2 - 2026-12-22
 
 - With the Claude Code plugin, `frugly init` also adds the command to your own terminal, as a link in `~/.local/bin`.

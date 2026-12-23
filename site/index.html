@@ -168,7 +168,7 @@ FAIL    shop/internal/refund    0.004s</span>
     <div class="scroll"><table class="facts">
       <caption>Where the saving probably came from</caption>
       <tbody>
-        <tr><th scope="row">Compacting at 300k tokens, not close to the limit</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
+        <tr><th scope="row">Compacting at 300k tokens, not close to the limit</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. <code>frugly compact-window 200k</code> <a href="docs/configuration.html#the-compaction-window">changes it</a>. The wait during a failing check makes it safe while you debug.</td></tr>
         <tr><th scope="row">Hiding routine output</th><td><b>Very little there.</b> Of 704 matching runs, it would have shortened 2. That agent piped its test output through <code>tail</code> already.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
@@ -220,7 +220,7 @@ frugly generate --check</code></pre><button class="copy" type="button"><svg clas
   <div class="wrap split">
     <div>
       <h2 id="fit-title">Fits the project you have</h2>
-      <p><code>frugly init</code> finds the toolchains in every folder and learns which commands are checks. Your own commands take one line in <code>.frugly.json</code>.</p>
+      <p><code>frugly init</code> finds the toolchains in every folder and learns which commands are checks. <code>frugly set</code> shows <a href="docs/configuration.html#from-the-terminal">every setting</a> and changes it from the terminal, your own checks too.</p>
       <div class="scroll" style="margin-top:26px"><table class="facts">
         <thead><tr><th scope="col">Toolchain</th><th scope="col">Knows its checks</th><th scope="col">Hides routine output</th></tr></thead>
         <tbody>

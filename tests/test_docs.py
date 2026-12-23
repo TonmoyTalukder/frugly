@@ -8,7 +8,7 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (finds the package)
 
-from frugly import __version__, config, gate
+from frugly import __version__, config, gate, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [*sorted(ROOT.glob("*.md")), *sorted((ROOT / "docs").glob("*.md"))]
@@ -56,7 +56,7 @@ class Docs(unittest.TestCase):
                 text = (ROOT / page).read_text(encoding="utf-8")
                 found = re.findall(r"\d+\.\d+\.\d+-(?:beta|rc)\.\d+", text)
                 self.assertEqual(set(found), {__version__})
-        latest = re.search(r"^## (\S+)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+        latest = re.search(r"^## (\d\S+)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
         self.assertEqual(latest.group(1), __version__)
 
     def test_every_setting_is_documented(self):
@@ -65,6 +65,19 @@ class Docs(unittest.TestCase):
             for name in [f"{key}.{sub}" for sub in value] if isinstance(value, dict) else [key]:
                 with self.subTest(name=name):
                     self.assertIn(f"| `{name}` |", text)
+
+    def test_the_commands_for_settings(self):
+        """Every `frugly set NAME VALUE` that is promised names a setting that takes the value."""
+        found = set()
+        for page in [*PAGES, *sorted((ROOT / "site").glob("*.html")), ROOT / "skills/frugly/SKILL.md"]:
+            text = page.read_text(encoding="utf-8")
+            found |= set(re.findall(r"frugly set ([a-z_]+(?:\.[a-z_]+)?) ([\w.,]+)", text))
+        self.assertGreater(len(found), 6)
+        for name, value in found:
+            with self.subTest(name=name, value=value):
+                self.assertIn(name, settings.names())
+                if value != "default":
+                    settings.parse(name, [value])
 
     def test_the_commands_in_the_toolchain_table(self):
         for preset, commands in {

@@ -15,7 +15,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
   They are in the scratch folder of the session, or in `~/.cache/frugly`. There, old files are removed after 7 days,
   the next time that frugly saves one. `trim.save_full_output` turns saving off.
 - In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no
-  commands, output, file names or branches. Git ignores it. `findings` in `.frugly.json` turns it off;
+  commands, output, file names or branches. Git ignores it. `frugly set findings off` turns it off;
   [beta feedback](beta.md) shows every kind of row.
 - `measure` reads the transcripts on your machine when you run it, and prints totals.
 - `auto-update on` changes one setting in `~/.claude/settings.json`. Claude Code then downloads new versions from GitHub.
