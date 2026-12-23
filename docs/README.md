@@ -7,6 +7,7 @@
 | [Commands](commands.md) | Every command and its options, and the usual setup |
 | [Configuration](configuration.md) | Changing settings from the terminal, the compaction window, every setting, the generator |
 | [Skills](skills.md) | The starter skills, their task table, and skills by others |
+| [Comparison](comparison.md) | Claude Code by itself and with frugly; frugly, RTK and Graphify |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes, and the known limits |
 | [Beta feedback](beta.md) | The findings file: what is in it, how to add a note, how to share it |
 | [Measurements](measurements.md) | What was measured about tokens and skills, and what that does not show |

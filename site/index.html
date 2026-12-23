@@ -158,102 +158,101 @@ FAIL    shop/internal/refund    0.004s</span>
   </div>
 </section>
 
-<section class="section soft" id="measured" aria-labelledby="measured-title">
+<section class="section soft" id="compare" aria-labelledby="compare-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="compare-title">What it adds to Claude Code</h2>
+      <p>Claude Code has learned to do some of this by itself. Here is what is still different, and what is not.</p>
+    </div>
+    <table class="compare" id="compare-alone">
+      <thead><tr><th scope="col">In a session</th><th scope="col">Claude Code by itself</th><th scope="col" class="ours">With frugly</th><th scope="col">Difference</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The context fills up while a test fails</th><td data-label="Claude Code"><div>Compacts at its limit</div></td><td class="ours" data-label="With frugly"><div>Waits until the check passes, but never until the context is full</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
+        <tr><th scope="row">Passing tests print 40 lines</th><td data-label="Claude Code"><div>All 40 lines go to the agent</div></td><td class="ours" data-label="With frugly"><div>One line goes to the agent, all 40 go to a file</div></td><td data-label="Difference"><div><span class="diff new">New</span>Little, if your agent uses <code>tail</code> already</div></td></tr>
+        <tr><th scope="row">When it compacts</th><td data-label="Claude Code"><div>Near 400k tokens on the newest models</div></td><td class="ours" data-label="With frugly"><div>At 300k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>Both let you change it</div></td></tr>
+        <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
+        <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
+        <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
+      </tbody>
+    </table>
+    <h3 id="compare-tools">Or do you need another tool?</h3>
+    <p class="sub">RTK and Graphify save tokens in other ways. For those problems, they are the better choice.</p>
+    <table class="compare tools">
+      <thead><tr><td></td><th scope="col" class="ours">frugly</th><th scope="col"><a href="https://github.com/rtk-ai/rtk">RTK</a></th><th scope="col"><a href="https://github.com/Graphify-Labs/graphify">Graphify</a></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pick it when</th><td class="ours" data-label="frugly"><div>Sessions get long, and you debug in them</div></td><td data-label="RTK"><div>Commands print a lot</div></td><td data-label="Graphify"><div>The agent has to find its way in a large codebase</div></td></tr>
+        <tr><th scope="row">Shortens command output</th><td class="ours" data-label="frugly"><div>Passing checks and container logs</div></td><td data-label="RTK"><div><b>More than 100 commands</b></div></td><td data-label="Graphify"><div>Not its purpose</div></td></tr>
+        <tr><th scope="row">Compaction waits for a failing check</th><td class="ours" data-label="frugly"><div><b>Yes</b></div></td><td data-label="RTK"><div>Not documented</div></td><td data-label="Graphify"><div>Not documented</div></td></tr>
+        <tr><th scope="row">Answers questions about the code</th><td class="ours" data-label="frugly"><div>No</div></td><td data-label="RTK"><div>No</div></td><td data-label="Graphify"><div><b>Yes, from a graph</b></div></td></tr>
+        <tr><th scope="row">Assistants</th><td class="ours" data-label="frugly"><div>Claude Code, and Codex in part</div></td><td data-label="RTK"><div><b>18</b></div></td><td data-label="Graphify"><div><b>More than 20</b></div></td></tr>
+        <tr><th scope="row">Windows</th><td class="ours" data-label="frugly"><div>Not tested</div></td><td data-label="RTK"><div><b>Yes</b></div></td><td data-label="Graphify"><div><b>Yes</b></div></td></tr>
+      </tbody>
+    </table>
+    <p class="source">From the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
+  </div>
+</section>
+
+<section class="section" id="measured" aria-labelledby="measured-title">
   <div class="wrap split">
     <div>
       <h2 id="measured-title">Measure it on your own work</h2>
       <p>An earlier internal version was measured on one developer's machine, in three projects. Tokens per model call were 47% to 54% lower after it. The work before and after was different, so take that as a hint and not as a promise.</p>
-      <p>This command compares your own sessions before and after a date. It reads the transcripts on your machine and prints totals.</p>
+      <p><b>Expect less today.</b> Claude Code compacted much later at that time.</p>
+      <p>This command compares your own sessions before and after a date:</p>
       <div class="cmd"><pre><code>frugly measure --split 2026-10-03</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
     </div>
-    <div class="scroll"><table class="facts">
+    <table class="facts stack">
       <caption>Where the saving probably came from</caption>
       <tbody>
-        <tr><th scope="row">Compacting at 300k tokens, not close to the limit</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. <code>frugly compact-window 200k</code> <a href="docs/configuration.html#the-compaction-window">changes it</a>. The wait during a failing check makes it safe while you debug.</td></tr>
+        <tr><th scope="row">Compacting earlier, at 300k tokens</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
         <tr><th scope="row">Hiding routine output</th><td><b>Very little there.</b> Of 704 matching runs, it would have shortened 2. That agent piped its test output through <code>tail</code> already.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
-    </table></div>
+    </table>
   </div>
 </section>
 
-<section class="section" id="rules" aria-labelledby="rules-title">
-  <div class="wrap split">
-    <div>
-      <h2 id="rules-title">Write a rule once, for every assistant</h2>
-      <p>Keep your rules, skills and agents in one folder. <code>frugly generate</code> writes the files that each assistant reads, with size limits. It does not replace a file that you wrote by hand.</p>
-      <div class="cmd"><pre><code>frugly init --rules
-frugly generate
-frugly generate --check</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-      <p>The last one is for CI: it fails when a generated file differs from its source. <a href="docs/configuration.html">Configuration</a> has the details.</p>
+<section class="section soft" id="extras" aria-labelledby="extras-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="extras-title">Two extras, off until you add them</h2>
+      <p>You do not need them for smaller sessions.</p>
     </div>
+    <div class="split extras">
+      <div id="rules">
+        <h3>One set of rules for every assistant</h3>
+        <p>Keep rules, skills and agents in one folder. <code>frugly generate</code> writes the files that each assistant reads. It does not replace a file that you wrote by hand.</p>
     <div class="flow" role="img" aria-label="The folder agent-system holds rules, skills and agents. From it, frugly generate writes CLAUDE.md, AGENTS.md, and the skills folders of Claude Code and Codex.">
       <ul><li>agent-system/rules<small>Rules</small></li><li>agent-system/skills<small>Skills</small></li><li>agent-system/agents<small>Agents</small></li></ul>
       <svg viewBox="0 0 64 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#8757f2"/><stop offset="1" stop-color="#0f62fe"/></linearGradient></defs><g fill="none" stroke="url(#fg)" stroke-width="2" vector-effect="non-scaling-stroke"><path d="M0 30C40 30 24 24 64 24"/><path d="M0 30C40 30 24 71 64 71"/><path d="M0 95C40 95 24 119 64 119"/><path d="M0 95C40 95 24 166 64 166"/><path d="M0 160C40 160 24 119 64 119"/></g></svg>
       <ul><li>CLAUDE.md</li><li>AGENTS.md</li><li>.claude/</li><li>.agents/</li></ul>
     </div>
-  </div>
-</section>
-
-<section class="section soft" id="skills" aria-labelledby="skills-title">
-  <div class="wrap split">
-    <div>
-      <h2 id="skills-title">Optional skills, for more complete work</h2>
-      <p>These are an extra, and off until you add them. Three starter skills tell the agent where to look for each kind of task, what else to update and how to prove it. They also make it ask before a choice that is hard to undo. Five more cover system design, database changes, APIs, access and visual styles.</p>
-      <p>They fit any language: their task table starts empty and is filled in from your own repository. <a href="skills.html">See all the skills</a></p>
-      <div class="cmd"><pre><code>frugly init --skills</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-    </div>
-    <div class="scroll"><table class="facts numbers">
-      <caption>What the agent left out, in 36 runs each</caption>
-      <thead><tr><td></td><th scope="col">Skills off</th><th scope="col">Skills on</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">The regression test</th><td>6 runs</td><td><b>Never</b></td></tr>
-        <tr><th scope="row">The README entry</th><td>2 runs</td><td><b>Never</b></td></tr>
-        <tr><th scope="row">Runs with nothing missing</th><td>28 of 36</td><td><b>36 of 36</b></td></tr>
-      </tbody>
-    </table>
-    <p class="small">Six small tasks in Go, Python, PHP and Java, six runs each, with Claude Sonnet in December 2026. This compares the skills only. It is not a test of the token saving above.</p>
-    <p class="small"><b>What the skills cost:</b> on average 4% more tokens, about one cent and 7 seconds more per run. If you only want smaller sessions, leave them out.</p></div>
-  </div>
-</section>
-
-<section class="section" id="fit" aria-labelledby="fit-title">
-  <div class="wrap split">
-    <div>
-      <h2 id="fit-title">Fits the project you have</h2>
-      <p><code>frugly init</code> finds the toolchains in every folder and learns which commands are checks. <code>frugly set</code> shows <a href="docs/configuration.html#from-the-terminal">every setting</a> and changes it from the terminal, your own checks too.</p>
-      <div class="scroll" style="margin-top:26px"><table class="facts">
-        <thead><tr><th scope="col">Toolchain</th><th scope="col">Knows its checks</th><th scope="col">Hides routine output</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Go, Node, Python, Rust</th><td>Yes</td><td>Yes</td></tr>
-          <tr><th scope="row">Java, .NET, Ruby, PHP, Make</th><td>Yes</td><td>With a pattern you add</td></tr>
-          <tr><th scope="row">Docker</th><td>No checks of its own</td><td>Container logs</td></tr>
-          <tr><th scope="row">Anything else</th><td>What you add</td><td>What you add</td></tr>
-        </tbody>
-      </table></div>
-      <p><a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p>
-    </div>
-    <div>
-      <h2>Good to know before you start</h2>
-      <ul class="plain">
-        <li><b>Nothing leaves your machine.</b> No network calls and no usage data. <a href="docs/privacy.html">What each hook reads and keeps</a></li>
-        <li><b>It is a beta.</b> This is version <!-- VERSION -->, installed from GitHub. Settings and commands can still change. Claude Code can <a href="docs/installation.html#automatic-updates">update it by itself</a>. Your project keeps a <a href="docs/beta.html">file with findings</a> that you can share to help.</li>
-        <li><b>Linux and macOS.</b> It needs Python 3.10 or later and Git. Windows is not tested.</li>
-        <li><b>Codex gets less.</b> The idle rule and the recap work there. Hiding output and delaying compaction do not.</li>
-        <li><b>Easy to remove.</b> <code>frugly uninstall</code> takes the hooks and the rules out of a project again.</li>
-      </ul>
+        <div class="cmd"><pre><code>frugly init --rules</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+        <p class="small">In CI, <code>frugly generate --check</code> fails when a generated file differs from its source. <a href="docs/configuration.html">Configuration</a></p>
+      </div>
+      <div id="skills">
+        <h3>Skills for more complete work</h3>
+        <p>They tell the agent what else to update, how to prove it, and when to ask you first. They fit any language. <a href="skills.html">See all eight skills</a></p>
+        <dl class="bars">
+          <div><dt>Without the skills</dt><dd><span class="bar" style="--part:77.8%"></span>28 of 36</dd></div>
+          <div class="on"><dt>With the skills</dt><dd><span class="bar" style="--part:100%"></span>36 of 36</dd></div>
+        </dl>
+        <p class="small">Runs with nothing missing: no forgotten test and no forgotten README entry. Six small tasks, six runs each, Claude Sonnet, December 2026.</p>
+        <div class="cmd"><pre><code>frugly init --skills</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+        <p class="small"><b>What they cost:</b> on average 4% more tokens and 7 seconds more per run. <a href="docs/measurements.html#what-the-skills-change">All the numbers</a></p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="section soft" id="commands" aria-labelledby="commands-title">
+<section class="section" id="commands" aria-labelledby="commands-title">
   <div class="wrap split">
     <div>
       <h2 id="commands-title">Set it up from your terminal</h2>
-      <p>You do not have to edit a file. One command sets up a project, and others show or change how it works. A wrong value changes nothing, and the command says what is wrong.</p>
+      <p>You do not have to edit a file. <code>frugly init</code> finds the toolchains in your project and learns which commands are checks. A wrong value changes nothing, and the command says what is wrong.</p>
       <p><a href="docs/commands.html">Every command and its options</a></p>
     </div>
-    <div class="scroll"><table class="facts">
+    <table class="facts stack">
       <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
       <tbody>
         <tr><th scope="row"><code>frugly init</code></th><td>Sets up the project. <code>--dry-run</code> only shows the changes</td></tr>
@@ -263,14 +262,50 @@ frugly generate --check</code></pre><button class="copy" type="button"><svg clas
         <tr><th scope="row"><code>frugly auto-update on</code></th><td>Claude Code updates the plugin by itself</td></tr>
         <tr><th scope="row"><code>frugly uninstall</code></th><td>Takes the hooks and the rules out again</td></tr>
       </tbody>
-    </table></div>
+    </table>
+  </div>
+</section>
+
+<section class="section soft" id="questions" aria-labelledby="questions-title">
+  <div class="wrap split asks">
+    <div>
+      <h2 id="questions-title">Questions before you start</h2>
+      <p>Something else? <a href="https://github.com/TonmoyTalukder/frugly/issues">Ask on GitHub</a></p>
+    </div>
+    <div class="faq">
+      <details open><summary>Claude Code compacts by itself now. Do I still need this?</summary><p>Maybe not. If you use the newest version, rarely debug in long sessions and work with one assistant, frugly adds little. It helps most when a compaction would come in the middle of a failing test. <a href="docs/comparison.html">See the whole comparison</a></p></details>
+      <details><summary>Can it hide an error from the agent?</summary><p>frugly never shortens a failing run. Only routine lines of a passing run are hidden, and the full output stays in a file that the agent can read.</p></details>
+      <details><summary>Does anything leave my machine?</summary><p>No. frugly makes no network calls and sends no usage data. If you turn on automatic updates, Claude Code downloads new versions from GitHub. <a href="docs/privacy.html">What each hook reads and keeps</a></p></details>
+      <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the idle rule and the recap work. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
+      <details><summary>Which systems and languages does it support?</summary><p>Linux and macOS, with Python 3.10 or later and Git. Windows is not tested. It knows the checks of Go, Node, Python, Rust, Java, .NET, Ruby, PHP and Make, and hides routine output for the first four. You can add your own. <a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p></details>
+      <details><summary>Is it ready for daily work?</summary><p>It is a beta, version <!-- VERSION -->. Settings and commands can still change. Each project keeps a <a href="docs/beta.html">file with findings</a> that you can share to help.</p></details>
+      <details><summary>How do I remove it?</summary><p><code>frugly uninstall</code> takes the hooks and the rules out of a project again. Your own text and settings stay. <a href="docs/installation.html">Installation</a> has the rest.</p></details>
+    </div>
   </div>
 </section>
 
 <section class="section" id="docs" aria-labelledby="docs-title">
   <div class="wrap">
-    <div class="section-head"><h2 id="docs-title">Documentation</h2><p>For the reasons behind it, read <a href="architecture.html">How frugly is designed</a>: the problem, five decisions and what each one costs.</p></div>
+    <div class="section-head"><h2 id="docs-title">Documentation</h2><p>For the reasons behind it, read <a href="architecture.html">How frugly is designed</a>.</p></div>
     <!-- DOCS-LIST -->
+    <p class="source"><a href="docs/">All pages</a></p>
+  </div>
+</section>
+
+<section class="section closing" id="start" aria-labelledby="start-title">
+  <div class="wrap split">
+    <div>
+      <h2 id="start-title">Try it on one project</h2>
+      <p>Install it, then give this to your agent. It shows you every change first.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="docs/installation.html">Install frugly <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="docs/integration.html">Do it by hand</a>
+      </div>
+    </div>
+    <div>
+      <div class="cmd"><pre><code>Set up frugly in this repository. Run `frugly init <span class="nb">--dry-run</span>`, show me what it would change, and wait for my yes. Then run `frugly init` and `frugly doctor`, and tell me the result.</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+      <p class="small">The Codex plugin needs <a href="docs/installation.html#codex-plugin">one more command</a> first.</p>
+    </div>
   </div>
 </section>
 

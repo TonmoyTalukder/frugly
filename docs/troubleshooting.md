@@ -35,6 +35,9 @@ your version. Remove private paths and names first. Report a security problem [p
 - Behind a pipe the exit status is lost, so the gate reads the output. For a tool it does not know, it
   looks for general signs of a failure or a pass. When it finds neither, the result before that one
   still counts. If your tool has an unusual format, add its pattern to `failures`.
+- Claude Code compacts a long idle session by itself from 200k tokens, see [the comparison](comparison.md). In VS Code
+  and the desktop app it does so on your next message, so frugly can hold a message that did not need it. If you see
+  that, run `frugly set idle.enabled off`.
 - Codex does not say how long its prompt cache lasts. The idle rule uses 30 minutes, taken from a small
   number of pauses in past sessions. Set `idle.seconds` to change it.
 - The Codex hooks were tested with Codex 0.147 and a stand-in for the model, not with a paid session.

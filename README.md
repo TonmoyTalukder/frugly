@@ -66,7 +66,8 @@ the rules out again.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The
 work before and after was different, so take that as a hint. Most of it probably came from compacting earlier, which
-the gate makes safe. [Measurements](docs/measurements.md) has the details. Measure your own work with
+the gate makes safe. Newer Claude Code versions compact earlier by themselves, so expect less today:
+[the comparison](docs/comparison.md) says what frugly still adds. [Measurements](docs/measurements.md) has the details. Measure your own work with
 `frugly measure --split YYYY-MM-DD`.
 
 ## Privacy
@@ -84,6 +85,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Integration](docs/integration.md) | Go, Next.js, Java, Python, Laravel and others; monorepos, CI, teams |
 | [Commands](docs/commands.md) | Every command and its options |
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
+| [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |
 | [How it is designed](https://tonmoytalukder.github.io/frugly/architecture.html) | The problem, the decisions and what each one costs |

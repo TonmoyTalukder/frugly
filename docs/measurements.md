@@ -14,6 +14,8 @@ closer look at the same sessions shows where the effect probably came from:
 
 - **Compacting at 300k tokens** instead of close to the window. This is one Claude Code setting,
   `autoCompactWindow`, which `init` writes and [`frugly compact-window`](configuration.md#the-compaction-window) changes. The gate makes it safe to use while you debug.
+  Since version 2.1.334, Claude Code compacts near 400k tokens by itself on current models with a 1M window. So
+  **expect a smaller difference today**. It was not measured again since.
 - **Not the output trim.** Agents often pipe test output through `tail` already. Of 704 matching
   runs from before the trim, it would have shortened 2.
 - **Not large reads.** Cutting every long command output at 12,000 characters would remove at most 2%

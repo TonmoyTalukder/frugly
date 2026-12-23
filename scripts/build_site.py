@@ -38,6 +38,8 @@ DOCS = [
     ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
+    ("comparison", "docs/comparison.md", "Comparison", "Claude Code by itself and with frugly; frugly, RTK and "
+     "Graphify"),
     ("troubleshooting", "docs/troubleshooting.md", "Troubleshooting", "Common problems and fixes, and the known "
      "limits"),
     ("beta", "docs/beta.md", "Beta feedback", "The findings file of your project: what is in it, how to add a note, how to "
@@ -50,6 +52,8 @@ DOCS = [
     ("changelog", "CHANGELOG.md", "Changelog", "What changed in each version"),
     ("todo", "docs/todo.md", "Not built yet", "Ideas that are written down, with what was measured"),
 ]
+# the pages that the home page names; the others are one link away
+FIRST = ("installation", "integration", "commands", "configuration", "comparison", "troubleshooting")
 PAGES = {source: f"{page}.html" for page, source, *_ in DOCS} | {"docs/README.md": "index.html"}
 
 # the examples of the architecture page; what frugly makes of them is worked out by the code itself
@@ -76,7 +80,7 @@ def header(base: str, current: str = "") -> str:
     home = base or "./"
     front = home if current or base else ""  # on the home page itself, its sections are plain anchors
     links = [(f"{front}#moments", "What it does", ""), (f"{base}skills.html", "Skills", "skills"),
-             (f"{front}#measured", "Measured", ""), (f"{base}architecture.html", "Architecture", "architecture"),
+             (f"{front}#compare", "Compare", ""), (f"{base}architecture.html", "Architecture", "architecture"),
              (f"{base}docs/installation.html", "Install", "installation"), (f"{base}docs/", "Docs", "docs"),
              (f"{base}docs/changelog.html", "Changelog", "changelog")]
     section = current if current in ("", "installation", "changelog", "skills", "architecture") else "docs"
@@ -97,7 +101,7 @@ def header(base: str, current: str = "") -> str:
 def footer(base: str) -> str:
     home = base or "./"
     docs = "".join(f'<li><a href="{base}docs/{page}.html">{title}</a></li>' for page, _, title, _ in DOCS if page in
-                   ("installation", "integration", "commands", "configuration", "troubleshooting"))
+                   ("installation", "integration", "commands", "configuration", "comparison", "troubleshooting"))
     return f"""<footer class="foot"><div class="foot-inner">
   <div class="foot-brand"><a class="brand" href="{home}"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
@@ -262,11 +266,11 @@ def article(page: str) -> tuple[str, list[dict]]:
     return page, index
 
 
-def doc_list(base: str) -> str:
+def doc_list(base: str, only: tuple[str, ...] = ()) -> str:
     arrow = '<svg viewBox="0 0 22 12" aria-hidden="true"><use href="#i-arrow"/></svg>'
     return '<ul class="doclist">' + "".join(
         f'<li><a href="{base}{page}.html"><span><b>{title}</b><span>{html.escape(about)}</span></span>{arrow}</a></li>'
-        for page, _, title, about in DOCS) + "</ul>"
+        for page, _, title, about in DOCS if not only or page in only) + "</ul>"
 
 
 def doc_page(sprite: str, name: str, title: str, about: str, body: str, contents=(), source: str = "") -> str:
@@ -366,7 +370,7 @@ def main() -> None:
     (out / "docs/index.html").write_text(
         doc_page(sprite, "index", "Documentation", about, f"<p>{about}</p>{doc_list('')}"), encoding="utf-8")
     for mark, text in {"THEME": THEME, "HEADER": header(""), "FOOTER": footer(""), "VERSION": __version__,
-                       "FILM-STILL": diagrams.still(), "DOCS-LIST": doc_list("docs/")}.items():
+                       "FILM-STILL": diagrams.still(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
         if f"<!-- {mark} -->" not in home:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)
