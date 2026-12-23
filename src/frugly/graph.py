@@ -200,16 +200,24 @@ def is_test(path: str) -> bool:
 # --- the store ------------------------------------------------------------------------------
 
 class Graph:
-    def __init__(self, root: Path, path: Path | None = None, wait: float = 10.0):
+    def __init__(self, root: Path, path: Path | None = None, wait: float = 10.0, create: bool = True):
         self.root = Path(root)
         self.path = path or path_for(self.root)
         self.db = sqlite3.connect(self.path, timeout=wait)
         try:
-            version = self.meta("version")
-        except sqlite3.OperationalError:  # a new file
-            version = None
-        if version != VERSION:
-            self._create()
+            if self._version() != VERSION:
+                if not create:  # another process may be filling this file now
+                    raise sqlite3.OperationalError("no graph of this version")
+                self._create()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _version(self) -> str | None:
+        """None for a new file. A locked file is an error: it is not new."""
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE name='meta'").fetchone():
+            return None
+        return self.meta("version")
 
     def _create(self) -> None:
         os.chmod(self.path, 0o600)
@@ -639,13 +647,13 @@ def remove(path: Path) -> bool:
 
 
 def existing(root: Path, wait: float = 0.3) -> Graph | None:
-    """The graph of this project when there is a complete one."""
+    """The graph of this project when there is a complete one. It never creates or changes the file."""
     path = path_for(root)
     if not path.is_file():
         return None
     graph = None
     try:
-        graph = Graph(root, path, wait)
+        graph = Graph(root, path, wait, create=False)
         if graph.ready():
             return graph
     except sqlite3.Error:

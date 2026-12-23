@@ -180,6 +180,32 @@ class Store(Project):
             if code:
                 break
             time.sleep(0.1)
+        self.assertIsNotNone(code, "the background build made no graph")
+        self.addCleanup(code.close)
+        self.assertTrue(code.defs("show_money"))
+
+    def test_a_reader_leaves_a_half_made_graph_alone(self):
+        path = graph.path_for(self.root)
+        other = sqlite3.connect(path)
+        self.addCleanup(other.close)
+        other.execute("CREATE TABLE files (path TEXT)")  # another process has just started
+        other.execute("INSERT INTO files VALUES ('a.py')")
+        other.commit()
+        self.assertIsNone(graph.existing(self.root))
+        self.assertEqual(other.execute("SELECT path FROM files").fetchall(), [("a.py",)])
+
+    def test_a_locked_graph_is_not_a_new_one(self):
+        self.build().close()
+        path = graph.path_for(self.root)
+        other = sqlite3.connect(path)
+        self.addCleanup(other.close)
+        other.execute("PRAGMA journal_mode=DELETE")
+        other.execute("BEGIN EXCLUSIVE")
+        with self.assertRaises(sqlite3.OperationalError):
+            graph.Graph(self.root, path, wait=0)
+        self.assertIsNone(graph.existing(self.root, wait=0))
+        other.rollback()
+        code = graph.existing(self.root)
         self.addCleanup(code.close)
         self.assertTrue(code.defs("show_money"))
 
