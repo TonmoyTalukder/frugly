@@ -5,7 +5,8 @@ description: "Use when setting up, checking or changing frugly in a repository, 
 # frugly
 
 The plugin puts the `frugly` command on the PATH of this session. In the user's own terminal it works after
-`frugly init` or `frugly link`.
+`frugly init` or `frugly link`. When the command is not found, as in Codex, start it from the plugin: `bin/frugly` is
+two folders above the folder of this file. Run it once with `link`, and after that `frugly` works.
 
 | Need | Command |
 |---|---|

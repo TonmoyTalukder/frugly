@@ -33,7 +33,9 @@ You need Python 3.10 or later and Git, on Linux or macOS. There are no other dep
 | Claude Code only, as a plugin | `/plugin install frugly --marketplace TonmoyTalukder/frugly` |
 | A whole team, with nothing to install | [Put a copy in the repository](docs/installation.md#a-copy-in-the-repository) |
 
-The plugin's command works inside Claude Code only, until `init` adds it to your own terminal. So with the plugin, ask
+For Codex, there is [a plugin too](docs/installation.md#codex-plugin).
+
+The Claude Code plugin's command works inside Claude Code only, until `init` adds it to your own terminal. So with the plugin, ask
 Claude Code to do the first setup: *"Set up frugly in this repository. Show me the dry run first."*
 
 **2. Set up a project.** The first command only shows the changes:

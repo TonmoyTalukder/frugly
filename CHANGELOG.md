@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `frugly link` and `frugly init` add the command to your own terminal with the Codex plugin too. Before, they did that
+  for the Claude Code plugin only.
+
 ## 0.1.0-beta.3 - 2026-12-23
 
 - `frugly compact-window 200k` changes when Claude Code compacts, for the project or with `--local` only for you.

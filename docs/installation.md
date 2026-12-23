@@ -106,12 +106,19 @@ claude.ai and Cowork do not install plugins that have a `bin/` folder.
 ```bash
 codex plugin marketplace add TonmoyTalukder/frugly
 codex plugin add frugly@frugly
+python3 ~/.codex/.tmp/marketplaces/frugly/bin/frugly link
 ```
 
-Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do. For the command in your own
-terminal, [install it with pipx or uv](#pipx-or-uv) too.
+The first two install the plugin. The third adds the `frugly` command to your own terminal, as a link in
+`~/.local/bin`: Codex does not do that. That folder must be on your `PATH`. Then set up a project with
+`frugly init --platform agents`.
 
-Without the plugin, `frugly init --platform agents` writes the same hooks to `.codex/hooks.json`.
+Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do.
+
+The third command needs Codex to keep its marketplaces in that folder, as version 0.147 does. When the file is not there,
+[install frugly with pipx or uv](#pipx-or-uv) too.
+
+Without the plugin, `init` writes the same hooks to `.codex/hooks.json`. With it, `init` adds no second copy.
 
 ## A copy in the repository
 
@@ -224,5 +231,5 @@ leaves in place, such as `.frugly.json`, the backups and the folder `.frugly` wi
 
 Then remove the tool: `pipx uninstall frugly`, `uv tool uninstall frugly`,
 `claude plugin uninstall frugly@frugly` or `codex plugin remove frugly@frugly`.
-With the Claude Code plugin, delete the link in your terminal too: `rm ~/.local/bin/frugly`.
+With a plugin, delete the link in your terminal too: `rm ~/.local/bin/frugly`.
 Saved outputs in `~/.cache/frugly` are safe to delete.

@@ -3,8 +3,8 @@
 Everything in frugly is set up and changed from the terminal. Run the commands in the folder of your project.
 `frugly --help` lists them, and `frugly <command> --help` shows the options.
 
-**Is the command not found?** With the Claude Code plugin, it works in your own terminal after
-[one step](installation.md#the-command-in-your-own-terminal).
+**Is the command not found?** With a plugin, it works in your own terminal after one step: see
+[Claude Code](installation.md#the-command-in-your-own-terminal) or [Codex](installation.md#codex-plugin).
 
 ## The usual setup
 
@@ -26,7 +26,7 @@ Then start a new session of your assistant.
 | `frugly init` | Sets up the project: hooks, rules and `.frugly.json`. Run it again after an update of frugly |
 | `frugly doctor` | Checks the setup, and says what to run when something is wrong |
 | `frugly uninstall` | Takes the hooks and the rules out again. It lists what stays |
-| `frugly link` | Adds the plugin's command to your own terminal. `init` does this too |
+| `frugly link` | Adds the command of a Claude Code or Codex plugin to your own terminal. `init` does this too |
 | `frugly --version` | Shows the version |
 
 Options of `init`:

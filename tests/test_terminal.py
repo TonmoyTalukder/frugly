@@ -36,6 +36,25 @@ class Terminal(TempCase):
         self.assertEqual(Path(os.readlink(self.command)), self.market)  # no version in the path
         self.assertEqual(terminal.link(source=self.cached), [])
 
+    def test_the_codex_plugin(self):
+        codex = self.home / ".codex"
+        cached = codex / "plugins/cache/frugly/frugly/1.0/bin/frugly"
+        market = codex / ".tmp/marketplaces/frugly/bin/frugly"
+        for path in (cached, market):
+            path.parent.mkdir(parents=True)
+            path.write_text("#!/bin/sh\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"CODEX_HOME": str(codex), "PATH": str(self.command.parent)}):
+            for source in (cached, market):
+                with self.subTest(source=source):
+                    self.assertTrue(terminal.link(source=source)[0].startswith("created"))
+                    self.assertEqual(Path(os.readlink(self.command)), market)
+                    self.assertEqual(terminal.link(source=self.cached), [])  # the other plugin is there too
+                    self.command.unlink()
+            self.command.symlink_to(market)
+            market.unlink()  # the Codex plugin is gone, the one of Claude Code takes over
+            self.assertTrue(terminal.link(source=self.cached)[0].startswith("created"))
+            self.assertEqual(Path(os.readlink(self.command)), self.market)
+
     def test_another_command_stays(self):
         other = self.dir / "pipx/frugly"
         other.parent.mkdir()

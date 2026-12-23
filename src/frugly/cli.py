@@ -67,10 +67,10 @@ def _parser():
                    help="add starter skills; NAMES is a comma-separated list or 'all'")
     p.add_argument("--subagent-model", metavar="MODEL", help="set CLAUDE_CODE_SUBAGENT_MODEL")
     p.add_argument("--no-link", action="store_true",
-                   help="as a Claude Code plugin: do not add the command to your own terminal")
+                   help="as a plugin: do not add the command to your own terminal")
     p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
 
-    sub.add_parser("link", help="as a Claude Code plugin: add the command to your own terminal")
+    sub.add_parser("link", help="as a plugin: add the command to your own terminal")
 
     p = sub.add_parser("set", help="show or change the settings of this project")
     p.add_argument("name", nargs="?", help="such as compact.window; without it, show every setting")

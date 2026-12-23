@@ -229,7 +229,13 @@ kbd {
 .trim.moving .ln { transition: max-height 0.45s var(--ease), opacity 0.3s var(--ease), filter 0.3s var(--ease), transform 0.45s var(--ease); transition-delay: calc(var(--i) * 16ms); }
 .trim.moving .foot-ln { transition: max-height 0.5s var(--ease) 0.62s, opacity 0.5s var(--ease) 0.62s; }
 
+/* Codex: three long lines, on one line each, so the first screen still fits */
+.hero #p-cx pre { overflow-x: auto; scrollbar-width: none; font-size: 0.82rem; }
+.hero #p-cx pre, .hero #p-cx code { white-space: pre; overflow-wrap: normal; }
+.hero #p-cx wbr { display: none; }
 @media (max-height: 690px) { .hero .btn { height: 42px; } .hero .lede .wide { display: none; } .hero h1 { font-size: clamp(1.6rem, min(var(--page) * 0.0535, 6svh), 5rem); } .hero .panel > p, .hero .shot figcaption { display: none; } }
+@media (min-width: 981px) and (max-height: 780px) { .hero h1 { font-size: clamp(1.6rem, min(var(--page) * 0.0535, 6.6svh), 5rem); } .hero .panel { padding: 11px; } }
+@media (min-width: 981px) and (max-height: 600px) { .hero h1 { font-size: clamp(1.5rem, min(var(--page) * 0.0535, 5svh), 5rem); } .hero .install, .hero .btn-row { margin-top: 10px; } }
 /* phones and tablets held upright: one column, and the window fills the rest of the screen */
 @media (max-width: 980px), (max-aspect-ratio: 1/1) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: clamp(14px, 2.4svh, 32px); }
@@ -248,9 +254,10 @@ kbd {
   .hero .btn-row { flex-wrap: nowrap; gap: 8px; }
   .hero .btn { flex: 1; height: 44px; padding: 0 10px; font-size: 0.92rem; white-space: nowrap; }
 }
-@media (max-width: 560px) and (max-height: 700px) {
+@media (max-width: 560px) and (max-height: 780px), (max-width: 340px) {
   .hero h1 { font-size: calc(var(--page) * 0.0735); } /* two lines */
   .hero .lede { margin-top: 10px; line-height: 1.45; }
+  .hero .trim { min-height: 78px; }
   .hero .install, .hero .btn-row { margin-top: 12px; }
   .hero .panel { padding: 8px; }
   .hero .cmd pre { padding: 9px 4px 9px 12px; font-size: 0.78rem; line-height: 1.5; }

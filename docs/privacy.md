@@ -19,7 +19,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
   [beta feedback](beta.md) shows every kind of row.
 - `measure` reads the transcripts on your machine when you run it, and prints totals.
 - `auto-update on` changes one setting in `~/.claude/settings.json`. Claude Code then downloads new versions from GitHub.
-- `init`, `generate` and `uninstall` change files of a project only when someone runs them. As a Claude Code plugin,
+- `init`, `generate` and `uninstall` change files of a project only when someone runs them. As a plugin,
   `init` and `link` also add a link to the command in `~/.local/bin`.
 
 To delete what frugly kept, delete `~/.cache/frugly`, and `.frugly` in each project. [Security](../SECURITY.md) lists the risks and their limits.
