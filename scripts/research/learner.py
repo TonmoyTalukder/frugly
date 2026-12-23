@@ -22,7 +22,7 @@ def share_of_moves(effect: float, series: int, seed: int = 7) -> tuple[float, fl
     chance, moved = random.Random(seed), [0, 0]
     for _ in range(series):
         data = {"limit": 5, "shown": [], "kept": []}
-        for i in range(search.MOST):
+        for _ in range(search.MOST):
             shown = chance.random() >= 0.25
             cost = min(25 * search.STEP_TOKENS, 25_000 * chance.lognormvariate(0, 1) * (effect if shown else 1))
             data["shown" if shown else "kept"].append(cost)
@@ -37,5 +37,6 @@ def share_of_moves(effect: float, series: int, seed: int = 7) -> tuple[float, fl
 if __name__ == "__main__":
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 5000
     with ProcessPoolExecutor(4) as pool:
-        for effect, (earlier, later) in zip(EFFECTS, pool.map(share_of_moves, EFFECTS, [count] * len(EFFECTS))):
+        moves = pool.map(share_of_moves, EFFECTS, [count] * len(EFFECTS))
+        for effect, (earlier, later) in zip(EFFECTS, moves, strict=True):
             print(f"a search with places costs {effect:.0%}: earlier {earlier:.1%}, later {later:.1%}")

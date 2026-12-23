@@ -127,7 +127,7 @@ def play(threads: list[dict], window: int, again: int = READ_AGAIN, stage: int =
     """The cost of the same steps, compacted at another size, and also at each message of the user above `stage`."""
     after = {}
     for side in (False, True):
-        first = [b for t in threads if t["side"] == side for a, b in zip(t["order"], t["order"][1:])
+        first = [b for t in threads if t["side"] == side for a, b in zip(t["order"], t["order"][1:], strict=False)
                  if a is None and b and b["context"] < 200_000] or [
                      {"context": 100_000, "cache_creation_input_tokens": 60_000}]
         after[side] = median(c["context"] for c in first), median(c["cache_creation_input_tokens"] for c in first)
@@ -161,7 +161,7 @@ def window(threads: list[dict]) -> None:
     for size in (150, 200, 250, 300, 400, 500, 1000):
         cells = [play(threads, size * 1000, again) for again in base]
         print(f"  {size:>5}k" + "".join(f"{spent / base[again][0] - 1:>+9.1%} ({count})"
-                                        for again, (spent, count) in zip(base, cells)))
+                                        for again, (spent, count) in zip(base, cells, strict=True)))
 
 
 def stages(threads: list[dict]) -> None:
@@ -239,7 +239,7 @@ def output(threads: list[dict]) -> None:
             kinds[kind] += chars
         print(f"  {'subagents' if side else 'main':10}{model:28}{size / calls[side, model]:>8,.0f} for each call; "
               + ", ".join(f"{kind} {chars / size:.0%}" for kind, chars in kinds.most_common(3))
-              + f"; a limit of 12,000 for every command would cut {sum(max(0, r[0] - 12_000) for r in rows) / size:.0%}")
+              + f"; a limit of 12,000 for each command would cut {sum(max(0, r[0] - 12_000) for r in rows) / size:.0%}")
     print("Tests, builds and lint:", dict(trims))
 
 

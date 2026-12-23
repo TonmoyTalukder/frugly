@@ -13,10 +13,9 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import companions, findings
+from . import companions, findings, team
 from . import config as cfg
 from . import skills as starter
-from . import team
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
 from .generate import SourceError, generate, is_generated
 from .presets import MARKERS
