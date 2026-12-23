@@ -67,6 +67,27 @@ def context_size(usage: dict) -> int:
                ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
 
 
+def latest_context(path, tail: int = 2_000_000) -> int:
+    """The context of the main thread at its latest call, from the end of the file. 0 when it is not there."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(max(0, fh.seek(0, 2) - tail))
+            lines = fh.read().splitlines()
+    except (OSError, TypeError):
+        return 0
+    for line in reversed(lines):
+        if b'"usage"' not in line:
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        usage = usage_of(entry) if isinstance(entry, dict) and not entry.get("isSidechain") else None
+        if usage:
+            return context_size(usage)
+    return 0
+
+
 def text_of(content) -> str:
     if isinstance(content, str):
         return content

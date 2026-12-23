@@ -6,6 +6,8 @@ from .files import FileError
 START = "<!-- frugly:start -->"
 END = "<!-- frugly:end -->"
 
+STAGE_RULE = "**The end of a stage.**"  # the gate looks for it before it tells the agent
+
 BUDGET_RULES = """\
 ## Token budget
 
@@ -13,6 +15,9 @@ Every model call sends the whole conversation again, so what stays in it is paid
 
 - **One session, one task.** When the user starts an unrelated task, suggest a new or cleared
   session first. A follow-up on the same task stays here.
+- **The end of a stage.** After a commit or a passing check, frugly can say how large the session
+  is. When your work on the request is done, tell the user in one line: `/compact` before more of
+  the same task, a new session for a new one.
 - **Search wide in a subagent.** Use one when an answer needs many files and only the
   conclusion matters.
 - **Read narrow.** Search for the place, then read that range, not the whole file.
@@ -41,7 +46,7 @@ question without such a line, look at the map before you search. Load only the s
 """
 
 # These need the hooks, which only Claude Code runs for every command.
-_NEED_HOOKS = ("- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
+_NEED_HOOKS = (f"- {STAGE_RULE}", "- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
 
 
 def _without(rules: str, starts: str | tuple[str, ...]) -> str:

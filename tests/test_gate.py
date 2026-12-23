@@ -7,7 +7,7 @@ from unittest import mock
 
 from helpers import DEFAULT, TempCase, Transcript
 
-from frugly import builtin, config, gate
+from frugly import builtin, config, gate, rules
 
 FAIL = "Exit code 1\n--- FAIL: TestX (0.00s)\nFAIL"
 HOLD = "frugly: hold set (final step: push). Automatic compaction waits."
@@ -416,6 +416,76 @@ class Idle(TempCase):
         gate.save_state("s", {"window": 5})
         self.idle()
         self.assertEqual(json.loads(json.dumps(gate.load_state("s")))["window"], 5)
+
+
+class Stage(GateCase):
+    def setUp(self):
+        super().setUp()
+        self.cfg = config.build(self.root, {})
+        self.put("CLAUDE.md", rules.add_block("", rules.budget_rules()))
+
+    def stage(self, command, output="", context=210_000, cfg=None, **event):
+        self.t.call(context)
+        event = {"session_id": "s", "transcript_path": self.t.write(), **event}
+        return gate.stage(event, cfg or self.cfg, command, output)
+
+    def test_after_a_commit_or_a_passing_check(self):
+        for i, (command, output, told) in enumerate((
+                ("git commit -qm 'x'", "", True), ("cd api && git -C . commit -m x && git push", "", True),
+                ("go test ./x", "ok", True), ("git status", "", False), ("echo git commit", "", False),
+                ("git commit --dry-run", "", False), ("go test ./x | tail", "--- FAIL: TestX (0.00s)\nFAIL", False))):
+            with self.subTest(command):
+                self.t = Transcript(self.dir)
+                text = self.stage(command, output, session_id=str(i))
+                self.assertEqual(bool(text), told)
+                if told:
+                    self.assertIn("210k tokens", text["additionalContext"])
+                    self.assertIn("/compact", text["additionalContext"])
+                    self.assertIn("new session", text["additionalContext"])
+
+    def test_without_the_rule_the_user_gets_it_and_not_the_agent(self):
+        (self.root / "CLAUDE.md").unlink()
+        self.assertIsNone(self.stage("go test ./x", "ok"))
+        self.assertEqual(list(self.stage("git commit -m x")), ["systemMessage"])
+
+    def test_only_in_a_large_session(self):
+        self.assertIsNone(self.stage("git commit -m x", context=199_000))
+        self.assertIsNone(self.stage("git commit -m x", agent_id="a"))
+        off = config.build(self.root, {"compact": {"stage": 0}})
+        self.assertIsNone(self.stage("git commit -m x", cfg=off))
+        self.assertIsNone(self.stage("git commit -m x", transcript_path=str(self.dir / "none")))
+        self.assertTrue(self.stage("git commit -m x"))
+
+    def test_it_does_not_repeat(self):
+        self.assertTrue(self.stage("go test ./x", "ok"))
+        self.assertIsNone(self.stage("go test ./x", "ok", 220_000))
+        self.assertTrue(self.stage("git commit -m x", "", 220_000))  # the surer sign comes once more
+        self.assertIsNone(self.stage("git commit -m x", "", 230_000))
+        self.assertIsNone(self.stage("go test ./x", "ok", 230_000))
+        self.assertTrue(self.stage("git commit -m x", "", 271_000))
+        self.assertTrue(self.stage("git commit -m x", "", 205_000))  # compacted, and full again
+
+    def test_not_while_a_check_fails_or_a_hold_is_set(self):
+        self.failing(210_000)
+        self.assertIsNone(self.stage("git commit -m wip"))
+        self.assertTrue(self.stage("go test ./x", "ok"))
+        self.t.bash("frugly hold 'push'", HOLD, context=210_000)
+        self.assertIsNone(self.stage("git commit -m x", session_id="other"))
+
+    def test_it_comes_with_the_trimmed_output(self):
+        from frugly import trim
+        self.t.call(210_000)
+        output = "".join(f"ok  \texample.com/p{i}\t0.01s\n" for i in range(30))
+        event = {"session_id": "s", "transcript_path": self.t.write(), "hook_event_name": "PostToolUse",
+                 "tool_name": "Bash", "tool_input": {"command": "go test ./..."}, "tool_response": {"stdout": output}}
+        result = trim.hook(event, self.cfg)["hookSpecificOutput"]
+        self.assertIn("routine line(s)", result["updatedToolOutput"]["stdout"])
+        self.assertIn("/compact", result["additionalContext"])
+        event["tool_input"] = {"command": "ls"}
+        self.assertIsNone(trim.hook(event, self.cfg))
+        (self.root / "CLAUDE.md").unlink()
+        event["tool_input"], event["session_id"] = {"command": "git commit -m x"}, "t"
+        self.assertEqual(list(trim.hook(event, self.cfg)), ["systemMessage"])
 
 
 if __name__ == "__main__":

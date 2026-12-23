@@ -241,7 +241,12 @@ def hook(event: dict, config: Config) -> dict | None:
         findings.add(config, "trim", "a saved full output was opened in the shell")
     pad = event.get("scratchpad_dir")
     trimmed = trim(command, stdout, config, pad) or limit(command, stdout, config, pad)
-    if trimmed is None:
-        return None
-    return {"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                   "updatedToolOutput": dict(response, stdout=trimmed)}}
+    from . import gate
+    advice = gate.stage(event, config, command, stdout) or {}
+    result = {k: v for k, v in advice.items() if k == "systemMessage"}  # the one field outside of the inner part
+    inner = {k: v for k, v in advice.items() if k not in result}
+    if trimmed is not None:
+        inner["updatedToolOutput"] = dict(response, stdout=trimmed)
+    if inner:
+        result["hookSpecificOutput"] = {"hookEventName": "PostToolUse", **inner}
+    return result or None

@@ -21,7 +21,7 @@ FOLDER, NAME = ".frugly", "findings.md"
 TITLE = "# frugly findings"
 MAX_BYTES = 300_000  # about 3,000 rows
 MAX_NOTE = 500
-PARTS = ("trim", "gate", "idle", "recap", "search", "reuse", "error", "note")
+PARTS = ("trim", "gate", "idle", "recap", "search", "reuse", "stage", "error", "note")
 ROW = re.compile(r"^\| \d{4}-\d\d-\d\d \d\d:\d\d \| [^|]+ \| (\w+) \|", re.M)
 
 HEAD = f"""{TITLE}

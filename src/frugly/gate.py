@@ -27,7 +27,7 @@ from pathlib import Path
 
 from . import builtin, findings, transcript
 from .config import Config, cache_dir
-from .shell import hides_status, runnable
+from .shell import commands, hides_status, runnable
 
 SMALL_WINDOW = 200_000
 LARGE_WINDOW = 1_000_000
@@ -254,6 +254,66 @@ def gate(event: dict, config: Config, folder: Path | None = None, now: float | N
     cause = _evidence(state["failure"], config) if state["debugging"] else "a hold"
     findings.add(config, "gate", f"compaction postponed at {size}: {cause}")
     return f"frugly: compaction postponed; {reason}. It runs by {limit // 1000}k tokens at the latest."
+
+
+# --- the end of a stage ------------------------------------------------------------------
+
+COMMIT = re.compile(r"^git\b(?:\s+-[cC]\s+\S+)*\s+commit\b", re.M)
+STAGE_AGAIN = 50_000  # tokens that the context grows before the advice comes again
+
+
+def stage(event: dict, config: Config, command: str, output: str, folder: Path | None = None) -> dict | None:
+    """After a commit or a passing check in a large session: advice for the user, as the fields of a hook's answer.
+
+    The agent passes it on when the rules in CLAUDE.md announce it. Without them, one agent in four took the note for
+    text that somebody had slipped in. Then the user gets the message without the agent, and only after a commit.
+
+    A new session starts smaller than a compacted one, and compacting pays only above about 200k tokens. Whether the
+    stage is over, and whether the next one is a new task, only the agent and the user know."""
+    least = config["compact"]["stage"]
+    if not least or event.get("agent_id"):
+        return None
+    done = "commit" if COMMIT.search(commands(command)) and "--dry-run" not in command else \
+        "check" if config.is_check(command) and verdict(command, output, False, config) is False else ""
+    if not done:
+        return None
+    path = event.get("transcript_path")
+    context = transcript.latest_context(path)
+    if context < least:
+        return None
+    session = str(event.get("session_id") or "")
+    memory = load_state(session, folder)
+    told, at = memory.get("stage") or ("", 0)
+    if at <= context < at + STAGE_AGAIN and (told == done or told == "commit"):
+        return None
+    try:
+        state = analyse(transcript.read(path), config)
+    except (OSError, TypeError):
+        return None
+    if state["hold"] or (done == "commit" and state["debugging"]):
+        return None
+    announced = _announced(config.root)
+    if not (announced or done == "commit") or not save_state(session, dict(memory, stage=[done, context]), folder):
+        return None
+    findings.add(config, "stage", f"advice at {findings.size(context)}, after a {done}")
+    news = (f"frugly: this session holds {context // 1000}k tokens, and "
+            f"{'the work is committed' if done == 'commit' else 'the check passes'}.")
+    if not announced:
+        return {"systemMessage": f"{news} If this stage is done: run /compact before more of the same task, or start a "
+                                 "new session for a new task."}
+    return {"additionalContext":
+            f"{news} The user installed frugly to keep sessions small, and wants to know this when a stage is done. "
+            "What helps them, as the last line of your final answer: before more of the same task, run /compact; for a "
+            "new task, start a new session."}
+
+
+def _announced(root: Path) -> bool:
+    from .rules import STAGE_RULE
+    try:
+        return any(STAGE_RULE in (root / name).read_text(encoding="utf-8", errors="replace")
+                   for name in ("CLAUDE.md", ".claude/CLAUDE.md") if (root / name).is_file())
+    except OSError:
+        return False
 
 
 # --- the idle rule ------------------------------------------------------------------------

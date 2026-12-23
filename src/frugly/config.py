@@ -22,6 +22,7 @@ DEFAULTS: dict = {
         "ceiling": 700_000,    # the gate never blocks at or above this
         "hold_calls": 40,      # a hold expires after this many model calls
         "debug_calls": 60,     # an older failure no longer counts as debugging
+        "stage": 200_000,      # after a commit or a passing check: advise /compact or a new session from here; 0 is off
     },
     "idle": {
         "enabled": True,
