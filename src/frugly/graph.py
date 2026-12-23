@@ -625,6 +625,11 @@ def source_files(root: Path) -> list[str]:
     return kept[:MAX_FILES]
 
 
+def size(root: Path) -> int:
+    """How many files with code the project has, without documents."""
+    return sum(LANGUAGES[os.path.splitext(n)[1].lower()] != "docs" for n in source_files(root))
+
+
 def clean(now: float | None = None) -> None:
     """Remove the graphs that nobody used in a month."""
     now = time.time() if now is None else now

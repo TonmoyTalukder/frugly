@@ -189,6 +189,16 @@ class Skills(TempCase):
         with self.assertRaises(ValueError):
             skills.choose("ask-first,nope")
 
+    def test_a_name_in_the_map_must_be_in_the_file(self):
+        from frugly.skills import _wrong_place
+        self.put("shop/orders.py", "class Orders:\n    def create(self):\n        pass\n")
+        for token, wrong in (("shop/orders.py:Orders.create", ""), ("shop/orders.py", ""),
+                             ("shop/orders.py:cancel", "has no"), ("shop/gone.py:create", "does not exist"), ("shop:create", ""), ("make test:unit", ""),
+                             ("https://x.dev/a", "")):
+            with self.subTest(token=token):
+                self.assertIn(wrong, _wrong_place(self.root, token))
+                self.assertEqual(bool(wrong), bool(_wrong_place(self.root, token)))
+
 
 if __name__ == "__main__":
     unittest.main()

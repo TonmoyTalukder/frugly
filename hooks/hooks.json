@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -qs '\"search\"' \"${CLAUDE_PROJECT_DIR:-.}/.frugly.json\" || exit 0; [ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook search",
+            "command": "f=\"${CLAUDE_PROJECT_DIR:-.}/.frugly.json\"; [ -f \"$f\" ] || exit 0; ! grep -Eq '\"mode\": *\"off\"' \"$f\" || exit 0; [ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook search",
             "timeout": 15
           }
         ]

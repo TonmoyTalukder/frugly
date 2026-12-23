@@ -1,13 +1,14 @@
 ---
 name: change-workflow
-description: "Load first for any edit in this repository: code, tests, configuration or docs. Its table names the project skills, files and checks that each kind of task needs."
+description: "Load first for any task in this repository, before you search or edit. Its table is the map: the files to open, the project skills and the checks for each kind of task."
 ---
 # Change workflow
 
-## 1. Find the task
+## 1. Find the task on the map
 
-Pick the row that fits. Of the project's skills, load only those it names, and start with the files
-it names. If two rows fit, use both. If none fits, follow the closest existing example in the code, and say in
+This table is the map of the project. Pick the row that fits. **Your next step is to open the files it
+names,** not to search. For `path:Name`, search for that name in that file and read that range. Of the
+project's skills, load only those it names. If two rows fit, use both. If none fits, follow the closest existing example in the code, and say in
 the report that a row is missing.
 
 <!-- frugly:unfilled -->
@@ -19,8 +20,8 @@ the `frugly-setup` skill fills it in.
 
 ## 2. Read narrowly
 
-- Search for the name, then read that range. Read one existing example of the same kind of change
-  before you write a new one.
+- Search the project only for what the map does not name. Then read that range, not the whole file.
+- Read one existing example of the same kind of change before you write a new one.
 - Stop reading when you can name each file you will change.
 
 ## 3. Settle what cannot be undone

@@ -34,10 +34,11 @@ DEFAULTS: dict = {
         "min_context": 150_000,
     },
     "search": {
-        "enabled": False,      # off: in our tests it saved nothing and the answers were a little less complete
+        "mode": "auto",        # auto: the map or the graph, by the size of the code and what searches cost here
+        "map": "change-workflow",  # the skill whose table names the files for each kind of task
+        "files": 500,          # auto: from this many code files on, start with the graph
         "limit": 5,            # look-ups in a row before frugly names the places to open next
         "adapt": True,         # move the limit to what saves most in this project
-        "graph": True,         # keep a graph of the code; false: only suggest a subagent
     },
     "trim": {"enabled": True, "save_full_output": True, "profiles": []},
     "limit": {"max_chars": 0},  # cut a longer file read or search; 0 is off
@@ -57,6 +58,7 @@ DEFAULTS: dict = {
 }
 
 
+SEARCH_MODES = ("auto", "map", "graph", "off")
 TEXTS = ("presets", "checks", "failures", "recap.plan_paths")
 LAUNCHER = re.compile(r"^[\w-][\w.-]*(?:/[\w-][\w.-]*)*$")  # a relative path, safe in a shell
 
@@ -181,7 +183,11 @@ def build(root: Path, user: dict) -> Config:
     if data["limit"]["max_chars"] and data["limit"]["max_chars"] < 2000:
         raise ConfigError("'limit.max_chars' must be 0 (off) or at least 2000")
     if data["search"]["limit"] < 3 or data["search"]["limit"] > 20:
-        raise ConfigError("'search.limit' must be from 3 to 20. To turn it off, set 'search.enabled' to false")
+        raise ConfigError("'search.limit' must be from 3 to 20. To turn it off, set 'search.mode' to off")
+    if data["search"]["mode"] not in SEARCH_MODES:
+        raise ConfigError(f"'search.mode' must be one of {', '.join(SEARCH_MODES)}")
+    if not re.fullmatch(r"[\w-]+", data["search"]["map"]):
+        raise ConfigError("'search.map' must be the name of a skill in this project")
     if not data["compact"]["window"]:
         raise ConfigError("'compact.window' must be more than 0")
     own_checks = [_regex(p, "checks", re.M) for p in data["checks"]]

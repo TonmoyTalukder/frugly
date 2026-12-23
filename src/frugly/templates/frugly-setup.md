@@ -17,26 +17,26 @@ Read only. Start with the first source; it is the most reliable.
    the task runner, and any container setup a check needs.
 2. **Parts:** each folder with its own package or build file is a part. A repository can hold several,
    in different languages. Note how to test one part, and one single test in it.
-3. **Written rules:** README, contributing guide, pull request template, agent rules, docs on
-   structure.
+3. **Written rules:** README, contributing guide, pull request template, agent rules, structure docs.
 4. **History:** which files change together. This shows what people must remember to update.
 
    ```bash
    git log -n 100 --no-merges --name-only --format='--- %s'
    ```
 
-5. **One example** of each common kind of change: open a commit that made one, with `git show --stat`.
+5. **The code:** `{launcher} graph` lists its areas, where each starts, and the files that most others use.
+6. **One example** of each common kind of change: open a commit that made one, with `git show --stat`.
 
 ## 2. Draft the table
 
-- 5 to 12 rows, for the kinds of change that the history shows most. No row for a task that never
-  happens here.
+- 5 to 12 rows, for the kinds of change that the history shows most, and none that never happens here.
 - **Task:** in the words this project uses. In a repository with several parts, name the part.
 - **Skills:** the project's own skills for that kind of work, in backticks, or `-`. Leave out
   `ask-first`, because section 3 of the skill says when to use it, and `project-notes` while it has no
   notes.
 - **Look at first:** one or two full paths from the root of the repository, in backticks, never
-  shortened with `...`: the best existing example, not a whole folder of them.
+  shortened with `...`: the best existing example, not a whole folder. In a long file, add the name but no
+  line number: `src/orders.py:create_order`.
 - **Also update:** what the history shows is changed together with it, such as docs, generated files,
   translations, a changelog or a client. This column is the most valuable one.
 - **Prove it with:** the narrowest command first, then the wider check. Read what a command

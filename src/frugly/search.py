@@ -1,8 +1,12 @@
-"""Look-ups in a row, and what to say when they become many.
+"""Look-ups in a row, and where the agent finds the exact place: on the map or in the graph.
+
+The map is the table of one skill. It names the files for each kind of task, so the agent opens them without a search.
+It costs nothing to keep, and is enough for a small project. The graph is built from the code, and knows every name.
+`way` chooses between them, by the size of the code and by what the searches in this project really cost.
 
 A call counts when it searches or reads, also when several run at once. An edit, a test or a message from the
-user sets the count to zero. At the limit the graph is asked with the names that the agent searched for, and its answer
-goes beside the result that the agent is about to read, so it costs no extra model call.
+user sets the count to zero. At the limit the map or the graph is asked with the names that the agent searched for, and
+the answer goes beside the result that the agent is about to read, so it costs no extra model call.
 """
 from __future__ import annotations
 
@@ -14,8 +18,9 @@ from pathlib import Path
 
 from . import findings
 from .config import Config, cache_dir
-from .gate import load_state, save_state
+from .gate import AUTOMATED, load_state, save_state
 from .shell import commands
+from .transcript import is_codex
 
 _SEARCHES = {"grep", "egrep", "fgrep", "rg", "ugrep", "ag", "ack"}
 _FINDS = {"find", "fd", "bfs", "fdfind"}
@@ -278,10 +283,59 @@ def _code(root: Path, found: list[dict]) -> list[str]:
     return shown
 
 
-# --- the limit, for each project ----------------------------------------------------------
+# --- the map ----------------------------------------------------------------------------------
+
+def the_map(config: Config) -> list[list[str]]:
+    """The task table, its header first. Nothing when no such skill is here, or nobody filled it in yet."""
+    from . import skills
+    name = config["search"]["map"]
+    for path in (skills.skill_path(config, tree, name) for tree in skills.TREES.values()):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        table = [] if skills.UNFILLED in text else skills.table(text)
+        return table if len(table) > 1 else []
+    return []
+
+
+def _opens_map(tool: str, values: dict, name: str) -> bool:
+    asked = values.get("skill") if tool == "Skill" else values.get("file_path") if tool == "Read" else ""
+    asked = str(asked or "")
+    return asked == name if tool == "Skill" else asked.endswith(f"/{name}/SKILL.md")
+
+
+MOST_ROW = 700  # characters of one row
+
+
+def on_map(table: list[list[str]], state: dict, most: int = 2) -> list[str]:
+    """The rows that fit the task: those that share rare words with it. A word in the name of the task counts more
+    than one in the skills or the files. The columns after those say other things, so they do not count."""
+    from .graph import stem, subwords
+
+    def words(text: str) -> set[str]:
+        return {stem(w) for word in _IDENT.findall(text) for w in subwords(word) if w not in _COMMON and len(w) > 2}
+
+    asked = words(" ".join([*state.get("names", [])[-16:], *state.get("words", [])]))
+    rows = [(words(row[0]), words(" ".join(row[1:3]))) for row in table[1:]]
+    count = {w: sum(w in task or w in rest for task, rest in rows) for w in asked}
+    scores = [(sum((1 if w in task else 0.4) / count[w] for w in asked & (task | rest)), -i)
+              for i, (task, rest) in enumerate(rows, 1)]
+    best = sorted(scores, reverse=True)[:most]
+    # The second row only when it fits nearly as well.
+    return [_row(table[0], table[-i]) for score, i in best if score >= 1 and score >= 0.6 * best[0][0]]
+
+
+def _row(header: list[str], row: list[str]) -> str:
+    cells = [f"{name}: {cell}" for name, cell in zip(header[1:], row[1:], strict=False) if cell.strip(" `-–—")]
+    return f"{row[0]}. {'; '.join(cells)}"[:MOST_ROW]
+
+
+# --- the limit and the way, for each project ----------------------------------------------
 
 LOWEST, HIGHEST = 3, 20
 BATCH = 40         # cases between two decisions
+BAR = 10_000       # tokens after the limit, on average for each search: more than that, and the map is not enough
 STEP_TOKENS = 10_000  # what one more step costs: the conversation again, from the cache
 
 
@@ -291,17 +345,36 @@ def _limit_file(root: Path) -> Path:
 
 
 def load_limit(config: Config) -> dict:
+    """What was learned here. `costs` holds the tokens that each of the last searches took after the limit, `way` what
+    they decided, and `bar` the average from which the map is not enough."""
     rule = config["search"]
-    fresh = {"start": rule["limit"], "limit": rule["limit"], "shown": [], "kept": []}
-    if not rule["adapt"]:
-        return fresh
+    fresh = {"start": rule["limit"], "limit": rule["limit"], "shown": [], "kept": [], "costs": [], "way": "",
+             "bar": BAR}
     try:
-        data = json.loads(_limit_file(config.root).read_text(encoding="utf-8"))
+        data = {**fresh, **json.loads(_limit_file(config.root).read_text(encoding="utf-8"))}
         ok = data["start"] == rule["limit"] and LOWEST <= data["limit"] <= HIGHEST and all(
-            isinstance(data[k], list) and all(isinstance(n, (int, float)) for n in data[k]) for k in ("shown", "kept"))
-        return data if ok else fresh  # another start value in the settings begins again
+            isinstance(data[k], list) and all(isinstance(n, (int, float)) for n in data[k])
+            for k in ("shown", "kept", "costs")) and data["way"] in ("", "map", "graph") and data["bar"] >= BAR
     except (OSError, ValueError, KeyError, TypeError):
         return fresh
+    if not ok:  # another start value in the settings begins again
+        return fresh
+    return data if rule["adapt"] else {**data, "limit": rule["limit"], "shown": [], "kept": []}
+
+
+def way(config: Config, data: dict, files: int, mapped: bool) -> tuple[str, str]:
+    """`map` or `graph`, and why."""
+    mode = config["search"]["mode"]
+    if mode != "auto":
+        return mode, "search.mode says so"
+    if not mapped:
+        return "graph", "this project has no map yet"
+    if data["way"] == "graph":
+        return "graph", "searches with the map alone took many tokens here"
+    if data["way"] == "map":
+        return "map", "the graph saved nothing here"
+    large = files >= config["search"]["files"]
+    return "graph" if large else "map", f"{files:,} code files is a {'large' if large else 'small'} project"
 
 
 def decide(data: dict) -> dict:
@@ -323,15 +396,33 @@ def decide(data: dict) -> dict:
             "before": {"limit": data["limit"], "shown": round(a), "kept": round(b)}}
 
 
-def _learn(config: Config, case: dict) -> None:
+def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool = False) -> None:
+    """After each search: move the limit, and change between the map and the graph when the other one is cheaper."""
     data = load_limit(config)
-    cost = case["steps"] * STEP_TOKENS + case["chars"] // 4
-    data["shown" if case["shown"] else "kept"].append(min(cost, 25 * STEP_TOKENS))
-    after = decide(data)
-    if after["limit"] != data["limit"]:
-        findings.add(config, "search", f"limit {data['limit']} -> {after['limit']}, from {BATCH} searches: "
-                                       f"{after['before']['shown']} tokens with places, "
-                                       f"{after['before']['kept']} without")
+    cost = min(case["steps"] * STEP_TOKENS + case["chars"] // 4, 25 * STEP_TOKENS) if case else 0
+    free = mapped and config["search"]["mode"] == "auto"
+    after = data
+    if now == "graph" and case and case["places"] and config["search"]["adapt"]:
+        data["shown" if case["shown"] else "kept"].append(cost)
+        after = decide(data)
+        if after["limit"] != data["limit"]:
+            numbers = (f"from {BATCH} searches: {after['before']['shown']} tokens with places, "
+                       f"{after['before']['kept']} without")
+            if after["limit"] > data["limit"] and free:
+                after = {**after, "limit": data["limit"], "way": "map", "bar": data["bar"] * 2, "costs": []}
+                findings.add(config, "search", f"graph -> map, {numbers}")
+            else:
+                findings.add(config, "search", f"limit {data['limit']} -> {after['limit']}, {numbers}")
+    elif now == "map" and free:
+        costs = [*data["costs"], cost][-BATCH:]
+        mean = sum(costs) / len(costs)
+        after = {**data, "costs": costs}
+        if len(costs) == BATCH and mean >= data["bar"]:
+            after = {**data, "way": "graph", "costs": []}
+            findings.add(config, "search", f"map -> graph, {BATCH} searches took {mean:.0f} tokens each "
+                                           "after the limit")
+    else:
+        return
     try:
         path = _limit_file(config.root)
         spare = path.with_suffix(f".{os.getpid()}")
@@ -342,27 +433,28 @@ def _learn(config: Config, case: dict) -> None:
 
 
 def about(config: Config) -> list[str]:
-    """One line on the limit, for the map."""
+    """How the agent finds code here, and why, for `frugly graph` and `frugly doctor`."""
     rule = config["search"]
-    if not rule["enabled"]:
-        return [f"help in a long search: off. To turn it on: {config.launcher} set search.enabled on"]
+    if rule["mode"] == "off":
+        return [f"search: off. To turn it on: {config.launcher} set search.mode auto"]
     data = load_limit(config)
-    lines = [f"search limit: after {data['limit']} look-ups in a row"
+    now, why = way(config, data, _files(config), bool(the_map(config)))
+    lines = [f"search: the {now}, because {why}",
+             f"search limit: after {data['limit']} look-ups in a row"
              + (f" (started at {data['start']})" if data["limit"] != data["start"] else "")]
-    if rule["adapt"]:
-        lines[0] += f"; {len(data['shown']) + len(data['kept'])} of {BATCH} searches until it is checked again"
+    if rule["adapt"] and now == "graph":
+        lines[1] += f"; {len(data['shown']) + len(data['kept'])} of {BATCH} searches until it is checked again"
     return lines
 
 
 # --- the hook -------------------------------------------------------------------------------
 
-REFRESH = 600  # seconds between two updates of the graph in one session
+REFRESH = 600  # seconds between two looks at the size of the project, and two updates of the graph, in one session
+KEPT = ("ranges", "words", "built", "files", "mapped", "opened", "given")  # from one search to the next
 
 
-def _graph(config: Config):
-    """The module for the graph, or None: it is turned off, or this Python was built without SQLite."""
-    if not config["search"]["graph"]:
-        return None
+def _graph():
+    """The module for the graph, or None: this Python was built without SQLite."""
     try:
         from . import graph
     except ImportError:
@@ -370,39 +462,72 @@ def _graph(config: Config):
     return graph
 
 
+def _files(config: Config) -> int:
+    graph = _graph()
+    return graph.size(config.root) if graph else 0
+
+
+def _on(config: Config) -> bool:
+    from .config import FILENAME
+    return config["search"]["mode"] != "off" and (config.root / FILENAME).is_file()
+
+
+def _way(config: Config, state: dict) -> str:
+    return way(config, load_limit(config), state.get("files", 0), state.get("mapped", False))[0]
+
+
 def _key(event: dict) -> str:
     agent = event.get("agent_id")
     return f"{event.get('session_id') or 'unknown'}-search" + (f"-{agent}" if agent else "")
 
 
-def new_message(event: dict, config: Config) -> None:
-    """A message from the user starts a new search. Its words are kept, not the text."""
-    if not config["search"]["enabled"]:
-        return
+def new_message(event: dict, config: Config) -> dict | None:
+    """A message from the user starts a new search. Its words are kept, not the text. The agent gets the row of the map
+    that fits, so it does not have to remember that there is a map."""
+    if not _on(config):
+        return None
     key = _key(event)
     state = load_state(key)
     _end(state, config)
-    words = _words(str(event.get("prompt") or "")[:20_000])[:60]
-    save_state(key, {"ranges": state.get("ranges", {}), "words": words, "built": state.get("built", 0)})
+    prompt = str(event.get("prompt") or "")
+    state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
+    rows = [] if prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED) else _new_rows(config, state)
+    save_state(key, state)
+    if not rows or is_codex(event.get("transcript_path")):  # not tested there
+        return None
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join([
+        f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it does, "
+        "open its files now, without a search:", *(f"- {row}" for row in rows)])}}
+
+
+def _new_rows(config: Config, state: dict) -> list[str]:
+    """The fitting rows that the agent did not get yet. They stay in the conversation until it is compacted."""
+    given = state.get("given", [])
+    rows = [row for row in on_map(the_map(config), state) if row.partition(". ")[0] not in given]
+    state["given"] = [*given, *(row.partition(". ")[0] for row in rows)][-60:]
+    return rows
 
 
 def forget(event: dict) -> None:
     """After a compaction the agent has to open its files again."""
     key = _key(event)
     state = load_state(key)
-    if state.pop("ranges", None):
+    if state.pop("ranges", None) or state.get("given"):
+        state.pop("given", None)
         save_state(key, state)
 
 
 def _end(state: dict, config: Config) -> None:
     """The search is over: note what happened after the limit, and learn from it."""
     case = state.pop("case", None)
+    if state.get("count"):
+        _learn(config, case, case.get("way", "graph") if case else _way(config, state), state.get("mapped", False))
     if not case:
         return
-    if case["places"] and config["search"]["adapt"]:
-        _learn(config, case)
     after = f"{case['more']} more look-ups"
-    if not case["places"]:
+    if case.get("way") == "map":
+        what = "the map was named" if case["shown"] else "the agent had the map already"
+    elif not case["places"]:
         what = "nothing in the graph, a subagent was suggested" if case["shown"] else "nothing in the graph"
     elif case["shown"]:
         what = f"{len(case['places'])} places shown"
@@ -423,21 +548,29 @@ def _size(response) -> int:
 
 def hook(event: dict, config: Config, now: float | None = None, chance: int | None = None) -> dict | None:
     """After each step of the agent: count it, and at the limit name the places to open next."""
-    rule = config["search"]
     calls = event.get("tool_calls")
-    if not rule["enabled"] or not isinstance(calls, list):
+    if not isinstance(calls, list) or not _on(config):
         return None
+    opened = any(isinstance(c, dict) and _opens_map(str(c.get("tool_name")), c.get("tool_input") or {},
+                                                    config["search"]["map"]) for c in calls)
     seen = [(of_call(str(c.get("tool_name")), c.get("tool_input") or {}), c) for c in calls if isinstance(c, dict)]
     seen = [(found, call) for found, call in seen if found[0] is not None]
-    if not seen:
+    if not seen and not opened:
         return None
     now = time.time() if now is None else now
     key = _key(event)
     state = load_state(key)
+    if opened:
+        state["opened"] = True
+        if not seen:
+            save_state(key, state)
+            return None
     if not all(found[0] for found, _ in seen):
         if state.get("count"):
             _end(state, config)
-            save_state(key, {k: v for k, v in state.items() if k in ("ranges", "words", "built")})
+            save_state(key, {k: v for k, v in state.items() if k in KEPT})
+        elif opened:
+            save_state(key, state)
         return None
     state["count"] = state.get("count", 0) + len(seen)
     for found, call in seen:
@@ -450,36 +583,62 @@ def hook(event: dict, config: Config, now: float | None = None, chance: int | No
         case["chars"] += sum(_size(call.get("tool_response")) for _, call in seen)
         case["hits"] = sum(any(a <= last and line <= b for a, b in state.get("ranges", {}).get(path, ())[-9:])
                            for path, line, last in case["places"])
-    if now - state.get("built", 0) > REFRESH and (config.root / ".git").exists() and _graph(config):
-        state["built"] = now
-        _graph(config).start(config.root)
+    if now - state.get("built", 0) > REFRESH:
+        state.update(built=now, files=_files(config), mapped=bool(the_map(config)))
+        if _way(config, state) == "graph" and (config.root / ".git").exists() and _graph():
+            _graph().start(config.root)
     limit = load_limit(config)["limit"]
     text = None
     if state["count"] >= limit and not case:
         text = _at_limit(event, config, state, chance)
-    elif case and case["shown"] and state["count"] >= 3 * limit and not case.get("again"):
+    elif case and case["shown"] and case.get("way") != "map" and state["count"] >= 3 * limit and not case.get("again"):
         case["again"] = True
         text = _ask(config, state, event, again=True)[0]
+    elif case and case.get("way") == "map" and state["count"] >= 3 * limit and not case.get("again"):
+        case["again"] = True
+        text = None if event.get("agent_id") else _SUBAGENT[1:]
     save_state(key, state)
     if not text:
         return None
     return {"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": text}}
 
 
+_SUBAGENT = (" If the answer needs many more files, give the rest of the search to a subagent that returns only the "
+             "conclusion.")
+
+
+def _from_map(config: Config, state: dict) -> str | None:
+    """The rows of the map that fit, for an agent that searches and did not open the map."""
+    if state.get("opened") or not the_map(config):
+        return None
+    fits = _new_rows(config, state)
+    if not fits and state.get("given"):
+        return None
+    return "\n".join([
+        f"frugly: {state['count']} look-ups in a row. The `{config['search']['map']}` skill has the map of this "
+        "project: which files to open for each kind of task." + (" The rows that fit:" if fits else " Load it."),
+        *(f"- {row}" for row in fits)])
+
+
 def _at_limit(event: dict, config: Config, state: dict, chance: int | None) -> str | None:
+    if _way(config, state) == "map":
+        text = _from_map(config, state)
+        state["case"] = {"way": "map", "at": state["count"], "places": [], "shown": bool(text),
+                         "more": 0, "steps": 0, "chars": 0, "hits": 0}
+        return text
     text, found = _ask(config, state, event)
     if chance is None:
         chance = os.urandom(1)[0] if config["search"]["adapt"] else 255
     # One case in four gets no answer: without it nobody could tell whether the answers save anything.
     shown = bool(text) and not (found and chance < 64)
-    state["case"] = {"at": state["count"], "places": found, "shown": shown,
+    state["case"] = {"way": "graph", "at": state["count"], "places": found, "shown": shown,
                      "more": 0, "steps": 0, "chars": 0, "hits": 0}
     return text if shown else None
 
 
 def _ask(config: Config, state: dict, event: dict, again: bool = False) -> tuple[str | None, list[list]]:
     found: list[dict] = []
-    graph = _graph(config)
+    graph = _graph()
     if graph:
         code = graph.existing(config.root)
         if code:
@@ -494,9 +653,10 @@ def _ask(config: Config, state: dict, event: dict, again: bool = False) -> tuple
         lines = [f"frugly: {count} look-ups in a row. Likely to matter, and not read yet, from the code graph:",
                  *(f"- {p['path']}:{p['line']}-{p['last']} {p['name']}" for p in found),
                  f"For another name: {config.launcher} graph <name>",
+                 *([f"The map of the project: the `{config['search']['map']}` skill"]
+                   if state.get("mapped") and not state.get("opened") else []),
                  *(_code(config.root, found))]
     if (again or not found) and not event.get("agent_id"):
-        lines.append(("" if found else f"frugly: {count} look-ups in a row, and they stay in the conversation. ")
-                     + "If the answer needs many more files, give the rest of the search to a subagent that "
-                       "returns only the conclusion.")
+        lines.append(("" if found else f"frugly: {count} look-ups in a row, and they stay in the conversation.")
+                     + (_SUBAGENT[1:] if found else _SUBAGENT))
     return "\n".join(lines) or None, [[p["path"], p["line"], p["last"]] for p in found]

@@ -52,8 +52,10 @@ LAUNCHER_COMMAND = ('r="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2
 PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
                   'python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
 CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
-# This one runs after every step, and is off by default. So it looks at the settings before it starts Python.
-SEARCH_GUARD = """grep -qs '"search"' "${CLAUDE_PROJECT_DIR:-.}/.frugly.json" || exit 0; """
+# This one runs after every step. So it looks at the settings before it starts Python: a project that was not set
+# up, or that turned it off, does not wait for it.
+SEARCH_GUARD = ("""f="${CLAUDE_PROJECT_DIR:-.}/.frugly.json"; [ -f "$f" ] || exit 0; """
+                """! grep -Eq '"mode": *"off"' "$f" || exit 0; """)
 IGNORED_FOLDERS = {"node_modules", "vendor", "third_party", "testdata", "dist", "build", "target", "venv"}
 
 
@@ -291,7 +293,11 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         notes.append(f"Beta: the hooks log what they do in {findings.FOLDER}/{findings.NAME}. It stays on "
                      f"this machine, and Git ignores it. To turn it off, run: "
                      f"{config.launcher} set findings off")
-    return (describe(apply(writes, dry_run)) or ["nothing to change"]) + notes
+    changes = describe(apply(writes, dry_run))
+    if changes and not skills and not any((root / tree / starter.ENTRY).is_dir() for tree in starter.TREES.values()):
+        notes.append(f"This project has no map yet: a table that names the files to open for each kind of task. "
+                     f"To add it, run: {config.launcher} init --skills")
+    return (changes or ["nothing to change"]) + notes
 
 
 def _claude_hooks(root: Path, old: dict, config: cfg.Config, notes: list[str]) -> dict:
@@ -421,6 +427,9 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
         report("ok", f"findings are logged in {findings.path_for(config)}")
     for level, text in starter.check(config):
         report(level, text)
+    if "claude" in platforms or "frugly" in companions.active(root):
+        from . import search
+        report("ok", search.about(config)[0])
     return lines, int(any(line.startswith(("error:", "warning:") if strict else "error:") for line in lines))
 
 

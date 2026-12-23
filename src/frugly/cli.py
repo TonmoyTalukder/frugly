@@ -36,7 +36,7 @@ def _hook(name: str) -> int:
             result = gate.idle(event, config)
             if not result:
                 from . import search
-                search.new_message(event, config)
+                result = search.new_message(event, config)
         elif name == "search":
             from . import search
             result = search.hook(event, config)

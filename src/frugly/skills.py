@@ -157,8 +157,14 @@ def untouched(root: Path) -> list[Path]:
 
 
 def rows(text: str) -> list[list[str]]:
-    """The cells of the task table: the first table whose header starts with Task."""
-    out, inside = [], False
+    """The cells of the task table, without its header."""
+    return table(text)[1:]
+
+
+def table(text: str) -> list[list[str]]:
+    """The first table whose header starts with Task: the header, then the rows."""
+    out: list[list[str]] = []
+    inside = False
     for line in text.splitlines():
         line = line.strip()
         if not line.startswith("|"):
@@ -170,7 +176,7 @@ def rows(text: str) -> list[list[str]]:
             if not all(re.fullmatch(r":?-+:?", c) for c in cells):
                 out.append(cells)
         elif cells[0].lower() == "task":
-            inside = True
+            out, inside = [cells], True
     return out
 
 
@@ -194,6 +200,20 @@ def _missing(name: str, known: set[str], plugins: set[str]) -> str:
         return ""
     return (f"{name!r} is from a plugin that .claude/settings.json does not turn on, so others may not "
             f"have it. Install it with --scope project")
+
+
+def _wrong_place(root: Path, token: str) -> str:
+    """What is wrong with `path` or `path:Name` in the map, or nothing."""
+    path, colon, name = token.partition(":")
+    if not is_path(path) or (colon and not re.fullmatch(r"[A-Za-z_$][\w$.]*", name)):
+        return ""
+    if not (root / path).exists():
+        return f"{path} does not exist"
+    if name and (root / path).is_file() and not re.search(
+            rf"(?<![\w$]){re.escape(name.rsplit('.', 1)[-1])}(?![\w$])",
+            (root / path).read_text(encoding="utf-8", errors="replace")):
+        return f"{path} has no {name}"
+    return ""
 
 
 def check(config: Config) -> list[tuple[str, str]]:
@@ -224,6 +244,7 @@ def check(config: Config) -> list[tuple[str, str]]:
             if problem:
                 out.append(("warning", f"{where}, row {task!r}: {problem}"))
         for token in _CODE.findall(" ".join(paths)):
-            if is_path(token) and not (root / token.strip()).exists():
-                out.append(("warning", f"{where}, row {task!r}: {token} does not exist"))
+            problem = _wrong_place(root, token.strip())
+            if problem:
+                out.append(("warning", f"{where}, row {task!r}: {problem}"))
     return out or [("ok", f"task table in {where}, {len(table)} row(s)")]

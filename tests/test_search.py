@@ -49,7 +49,7 @@ class Case(TempCase):
         self.addCleanup(patch.stop)
 
     def config(self, **values):
-        return config.build(self.root, {"search": {"enabled": True, **values}})
+        return config.build(self.root, {"search": values})
 
     def response(self, values):
         path = values.get("file_path", "")
@@ -188,12 +188,12 @@ class Hook(Case):
         self.assertEqual(self.started, [])
 
     def test_off(self):
-        off = self.config(enabled=False)
+        off = self.config(mode="off")
         self.assertEqual([self.step(cfg=off) for _ in range(6)], [None] * 6)
         self.assertEqual(self.state(), {})
-        no_graph = self.config(graph=False)
-        self.assertIn("subagent", [self.step(cfg=no_graph) for _ in range(5)][-1])
-        self.assertEqual(self.started, [])
+        (self.root / ".frugly.json").unlink()  # nobody set this project up
+        self.assertEqual([self.step() for _ in range(6)], [None] * 6)
+        self.assertEqual((self.state(), self.started), ({}, []))
 
     def test_a_python_without_sqlite(self):
         import sys
@@ -279,6 +279,126 @@ class Evidence(Case):
         self.assertNotIn(("shop/big.py", "first_part"), found)
 
 
+MAP = """---
+name: change-workflow
+description: x
+---
+| Task | Skills | Look at first | Also update | Prove it with |
+|---|---|---|---|---|
+| Add a payment method | `api-changes` | `shop/orders.py:create_order` | `docs/pay.md` | `make test` |
+| Change how money is shown | - | `shop/money.py` | - | `make unit` |
+"""
+
+
+class Way(Case):
+    """The map or the graph: the size of the code decides first, then what the searches cost."""
+
+    def setUp(self):
+        super().setUp()
+        self.put(".claude/skills/change-workflow/SKILL.md", MAP)
+
+    def chosen(self, **values):
+        cfg = self.config(**values)
+        return search.way(cfg, search.load_limit(cfg), search._files(cfg), bool(search.the_map(cfg)))[0]
+
+    def search_once(self, steps, **values):
+        for _ in range(steps):
+            self.step(**values)
+        self.step("Edit", file_path="a")
+
+    def test_the_size_decides_first(self):
+        self.put("docs/a.md", "# Not code\n")
+        self.assertEqual(search._files(self.config()), 3)
+        self.assertEqual((self.chosen(), self.chosen(files=3), self.chosen(files=4)), ("map", "graph", "map"))
+        self.assertEqual((self.chosen(mode="graph"), self.chosen(mode="map", files=1)), ("graph", "map"))
+
+    def test_without_a_map_it_is_the_graph(self):
+        for text in (MAP.replace("| Task", "| Other"), f"{MAP}<!-- frugly:unfilled -->"):
+            self.put(".claude/skills/change-workflow/SKILL.md", text)
+            self.assertEqual(self.chosen(), "graph")
+        self.put(".claude/skills/my-map/SKILL.md", MAP)
+        self.assertEqual(self.chosen(map="my-map"), "map")
+
+    def test_a_small_project_gets_the_fitting_row(self):
+        self.step("Grep", pattern="moneyShown")
+        texts = [self.step() for _ in range(4)]
+        texts.insert(0, None)
+        self.assertEqual(texts[:4], [None] * 4)
+        self.assertIn("`change-workflow` skill has the map", texts[4])
+        self.assertIn("- Change how money is shown. Look at first: `shop/money.py`; Prove it with: `make unit`",
+                      texts[4])
+        self.assertNotIn("payment", texts[4])
+        self.assertEqual(self.started, [])  # and no graph is built
+
+    def message(self, prompt, **values):
+        found = search.new_message({"session_id": "s", "prompt": prompt}, self.config(**values))
+        return found and found["hookSpecificOutput"]["additionalContext"]
+
+    def test_the_row_comes_with_the_message(self):
+        text = self.message("Why is the money shown with a comma?")
+        self.assertIn("- Change how money is shown. Look at first: `shop/money.py`", text)
+        self.assertNotIn("payment", text)
+        self.assertIsNone(self.message("and the money that is shown there?"))  # it has that row
+        self.assertIsNone([self.step() for _ in range(5)][-1])
+        search.forget({"session_id": "s"})  # a compaction took it away
+        self.assertIsNotNone(self.message("the money is shown twice"))
+        self.assertIn("payment", self.message("Add a payment method", files=1))  # with the graph too
+
+    def test_a_message_that_fits_no_row_gets_nothing(self):
+        for prompt in ("yes, do it", "make test fails", "/compact the money is shown",
+                       "<task-notification>money shown</task-notification>", ""):
+            with self.subTest(prompt=prompt):
+                self.assertIsNone(self.message(prompt))
+        self.assertIsNone(self.message("the money is shown twice", mode="off"))
+
+    def test_it_says_nothing_when_the_map_is_open(self):
+        for tool, values in (("Skill", {"skill": "change-workflow"}),
+                             ("Read", {"file_path": f"{self.root}/.claude/skills/change-workflow/SKILL.md"})):
+            with self.subTest(tool=tool):
+                search.save_state("s-search", {})
+                with mock.patch.object(self, "response", return_value=""):
+                    self.step(tool, **values)
+                search.new_message({"session_id": "s", "prompt": "and now?"}, self.config())
+                texts = [self.step() for _ in range(15)]
+                self.assertEqual([i for i, t in enumerate(texts, 1) if t], [15])
+                self.assertIn("subagent", texts[14])
+
+    def test_long_searches_change_it_to_the_graph(self):
+        for _ in range(search.BATCH):
+            self.assertEqual(self.chosen(), "map")
+            self.search_once(8)
+        self.assertEqual(self.chosen(), "graph")
+        self.assertIn("map -> graph, 40 searches took 30", self.log()[-2])
+        self.assertIn("the graph, because searches with the map alone", search.about(self.config())[0])
+        self.assertEqual(self.chosen(mode="map"), "map")  # your own choice wins
+
+    def test_short_searches_keep_the_map(self):
+        for _ in range(search.BATCH + 5):
+            self.search_once(3)
+        self.assertEqual(self.chosen(), "map")
+        self.assertEqual(len(search.load_limit(self.config())["costs"]), search.BATCH)
+
+    def test_a_graph_that_saves_nothing_changes_it_to_the_map(self):
+        cfg = self.config(files=1)
+        for i in range(search.BATCH):
+            case = {"places": [1], "shown": i % 4 > 0, "steps": 9 if i % 4 else 1, "chars": 4000}
+            search._learn(cfg, case, "graph", mapped=True)
+        self.assertEqual(self.chosen(files=1), "map")
+        self.assertEqual(search.load_limit(cfg)["bar"], 2 * search.BAR)  # it needs more to go back
+        self.assertIn("graph -> map", self.log()[-1])
+
+    def test_the_graph_names_the_map_too(self):
+        graph.build(self.root).close()
+        text = [self.step(cfg=self.config(files=1)) for _ in range(5)][-1]
+        self.assertIn("- shop/money.py:1-2 show_money", text)
+        self.assertIn("The map of the project: the `change-workflow` skill", text)
+
+    def test_wrong_settings(self):
+        for values in ({"mode": "on"}, {"map": "../x"}):
+            with self.assertRaises(config.ConfigError):
+                self.config(**values)
+
+
 class Limit(Case):
     def cases(self, shown, kept):
         return {"start": 5, "limit": 5, "shown": shown, "kept": kept}
@@ -299,10 +419,10 @@ class Limit(Case):
     def test_it_is_kept_for_the_project(self):
         cfg = self.config()
         for i in range(search.BATCH):
-            search._learn(cfg, {"shown": i % 4 > 0, "more": 9, "steps": 1 if i % 4 else 9, "chars": 4000})
+            search._learn(cfg, {"places": [1], "shown": i % 4 > 0, "steps": 1 if i % 4 else 9, "chars": 4000})
         self.assertEqual(search.load_limit(cfg)["limit"], 4)
         self.assertIn("limit 5 -> 4", self.log()[-1])
-        self.assertIn("after 4 look-ups in a row (started at 5)", search.about(cfg)[0])
+        self.assertIn("after 4 look-ups in a row (started at 5)", search.about(cfg)[1])
         self.assertEqual(search.load_limit(self.config(limit=8))["limit"], 8)  # a new start value counts
         self.assertEqual(search.load_limit(self.config(adapt=False))["limit"], 5)
 
@@ -322,7 +442,7 @@ class Limit(Case):
 
 
 class Guard(TempCase):
-    def test_python_starts_only_when_it_is_on(self):
+    def test_python_starts_only_where_it_is_set_up(self):
         """The hook runs after every step, so a project that does not use it must not wait for it."""
         import os
 
@@ -334,7 +454,8 @@ class Guard(TempCase):
                                   env={**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)})
         self.assertEqual((run().returncode, run().stdout), (0, ""))
         self.put(".frugly.json", '{"presets": ["go"]}')
+        self.assertEqual(run().stdout, "search\n")
+        settings.change(self.root, "search.mode", ["off"])
         self.assertEqual((run().returncode, run().stdout), (0, ""))
-        self.put(".frugly.json", "{}")
-        settings.change(self.root, "search.enabled", ["on"])
+        settings.change(self.root, "search.mode", ["map"])
         self.assertEqual(run().stdout, "search\n")

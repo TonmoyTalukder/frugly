@@ -31,10 +31,12 @@ passing test output and abandoned attempts.
 """
 
 ENTRY_RULE = """\
-## Editing
+## Finding code and editing
 
-Before the first edit of a task, load the `change-workflow` skill. It names the files, checks and
-project skills that the task needs. Load only the project skills it names.
+Before the first edit of a task, load the `change-workflow` skill. Its table is the map of this project:
+for each kind of task, it names the files to open, the project skills and the checks. A line that starts
+with `frugly: the map` gives you the row already: open its files at once, without a search. For a
+question without such a line, look at the map before you search. Load only the skills it names.
 
 """
 

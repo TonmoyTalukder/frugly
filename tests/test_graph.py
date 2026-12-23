@@ -262,7 +262,7 @@ class Command(Project):
         self.assertIn("shop/money.py:1-2", first.stdout)
         self.assertIn("This happens once", first.stderr)
         self.assertEqual(self.run_cli("show_money").stderr, "")
-        self.assertIn("help in a long search: off", self.run_cli().stdout)
+        self.assertIn("search: the graph, because this project has no map yet", self.run_cli().stdout)
         self.assertIn("create_order", self.run_cli("--affected", "show_money", "--depth", "1").stdout)
         self.assertIn("format_cents", self.run_cli("--path", "post_order", "format_cents").stdout)
         self.assertEqual(self.run_cli("--remove").stdout, "removed\n")
