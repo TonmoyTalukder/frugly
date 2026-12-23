@@ -182,7 +182,7 @@ email. Some files are changed.</pre></div>
     <div><dt>Not chosen</dt><dd>Compacting without asking. Only you know whether the old details still matter.</dd></div>
     <div><dt>The price</dt><dd>One interruption. So it happens only from 150,000 tokens, and never for automated messages.</dd></div>
   </dl>
-  <p>Newer Claude Code versions compact a long idle session by themselves, from 200,000 tokens. The rule stays for smaller sessions, for a computer that went to sleep, and for Codex. <a href="docs/comparison.html">What Claude Code does by itself</a></p>
+  <p>Newer Claude Code versions compact a long idle session by themselves, from 200,000 tokens. Then frugly stays quiet. It still asks for smaller sessions, after the computer went to sleep, and in Codex. <a href="docs/comparison.html">What Claude Code does by itself</a></p>
   <p class="more"><a href="#idle-steps">See the exact steps</a></p>
   </section>
 
@@ -410,8 +410,10 @@ email. Some files are changed.</pre></div>
   context below 150k                             → pass
   the pause is within the cache lifetime         → pass
   a message was held in the last 15 minutes      → pass
+  Claude Code compacts it with this message      → pass
   remember the time                              # cannot save → pass
   hold the message</code></pre>
+  <p>Claude Code does not say whether its own summary is ready. So frugly checks what it needs: an app that does this, the one-hour cache, 5% more than its limit of 200,000 tokens, no setting that turns it off, no failing check that would stop it, and a computer that stayed awake. The last one comes from two clocks, because one of them stops during sleep. One doubt is enough to ask.</p>
   <p>The cache lifetime comes from the setting, else from the session, else it is one hour. A Codex session does not record it, so there it is 30 minutes.</p>
     </div>
   </details>

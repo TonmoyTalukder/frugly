@@ -23,7 +23,7 @@ import re
 import time
 from pathlib import Path
 
-from . import findings, transcript
+from . import builtin, findings, transcript
 from .config import Config, cache_dir
 from .shell import hides_status, runnable
 
@@ -251,24 +251,45 @@ def gate(event: dict, config: Config, folder: Path | None = None, now: float | N
 
 # --- the idle rule ------------------------------------------------------------------------
 
+def _left_to_claude_code(entries: list[dict], last: dict, context: int, lifetime: int | None, config: Config,
+                         window: int | None) -> bool:
+    """Whether Claude Code compacts this session with the next message, and the gate lets it."""
+    if not builtin.compacts_idle(last, context, lifetime, config.root):
+        return False
+    state = analyse(entries, config)
+    waits = state["debugging"] or state["hold"]
+    return not waits or state["context"] >= ceiling(config, window, state["largest"])
+
+
 def idle(event: dict, config: Config, now: float | None = None,
-         folder: Path | None = None) -> dict | None:
-    """After the prompt cache expired on a large context, hold one prompt and suggest /compact."""
+         folder: Path | None = None, awake: float | None = None) -> dict | None:
+    """After the prompt cache expired on a large context, hold one prompt and suggest /compact. Not when
+    Claude Code compacts the session by itself."""
     rule = config["idle"]
-    prompt = str(event.get("prompt") or "")
-    if not rule["enabled"] or prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED):
+    if not rule["enabled"]:
         return None
     now = time.time() if now is None else now
-    when, context, compacted, lifetime = None, 0, False, None
+    awake = builtin.clock() if awake is None else awake
+    session = str(event.get("session_id") or "")
+    state = load_state(session, folder)
+    mark = state.get("clocks")  # at the message before this one
+    state["clocks"] = [now, awake]
+    if session:
+        save_state(session, state, folder)
+    prompt = str(event.get("prompt") or "")
+    if prompt.lstrip().startswith("/") or any(m in prompt for m in AUTOMATED):
+        return None
+    when, context, compacted, lifetime, last = None, 0, False, None, {}
     try:
-        for entry in transcript.read(event["transcript_path"]):
+        entries = transcript.read(event["transcript_path"])
+        for entry in entries:
             if entry.get("isCompactSummary") or entry.get("subtype") == "compact_boundary":
                 compacted = True
                 continue
             usage = transcript.usage_of(entry)
             if usage:
                 when = transcript.timestamp(entry.get("timestamp")) or when
-                context, compacted = transcript.context_size(usage), False
+                context, compacted, last = transcript.context_size(usage), False, entry
                 lifetime = transcript.cache_seconds(usage) or lifetime
         if transcript.is_unattended(event["transcript_path"]):
             return None
@@ -279,11 +300,13 @@ def idle(event: dict, config: Config, now: float | None = None,
     seconds = rule["seconds"] or lifetime or 3600
     if when is None or compacted or context < rule["min_context"] or now - when <= seconds:
         return None
-    session = str(event.get("session_id") or "")
-    state = load_state(session, folder)
     if now - state.get("idle_held", 0) <= rule["resend_seconds"]:
         findings.add(config, "idle", f"sent again without /compact, at {findings.size(context)}")
         return None  # sent again: the user chose to continue
+    if builtin.stayed_awake(mark, now, awake) and _left_to_claude_code(
+            entries, last, context, lifetime, config, window_in(event) or state.get("window")):
+        findings.add(config, "idle", f"left to Claude Code, at {findings.size(context)}")
+        return None
     if not save_state(session, dict(state, idle_held=now), folder):
         return None
     minutes = int((now - when) // 60)

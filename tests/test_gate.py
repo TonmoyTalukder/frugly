@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import unittest
+from unittest import mock
 
 from helpers import DEFAULT, TempCase, Transcript
 
-from frugly import config, gate
+from frugly import builtin, config, gate
 
 FAIL = "Exit code 1\n--- FAIL: TestX (0.00s)\nFAIL"
 HOLD = "frugly: hold set (final step: push). Automatic compaction waits."
@@ -350,6 +352,60 @@ class Idle(TempCase):
         self.assertIsNone(self.idle(age=600, session="d"))
         fixed = config.build(self.root, {"idle": {"seconds": 7200}})
         self.assertIsNone(self.idle(age=4000, cache=short, session="e", cfg=fixed))
+
+    def in_app(self, *, context=260_000, first=NOW - 2.5 * HOUR, slept=0.0, settings=None,
+               env=None, failing=False,
+               app="claude-desktop", version="2.1.354", cache="ephemeral_1h_input_tokens"):
+        """A message before the pause and one after it, in an app that compacts idle sessions."""
+        t = Transcript(self.dir)
+        if failing:
+            t.bash("go test ./...", "Exit code 1\n--- FAIL: TestA\nFAIL", error=True, context=context)
+        t.call(context, when=NOW - 2 * HOUR)
+        t.lines[-1].update(entrypoint=app, version=version)
+        t.lines[-1]["message"]["usage"]["cache_creation"] = {cache: 9}
+        event = {"transcript_path": t.write(), "prompt": "continue", "session_id": "app"}
+        if settings is not None:
+            self.put(".claude/settings.json", json.dumps(settings))
+        cfg = config.build(self.root, {"presets": ["go"]})
+        (self.dir / "cache/frugly/sessions/app.json").unlink(missing_ok=True)
+        with mock.patch.dict(os.environ, env or {}), mock.patch.object(builtin, "MANAGED", str(self.dir)):
+            if first is not None:
+                gate.idle(dict(event, transcript_path="/nope"), cfg, now=first, awake=1000.0)
+            return gate.idle(event, cfg, now=NOW, awake=1000.0 + NOW - (first or NOW) - slept)
+
+    def test_leaves_it_to_claude_code_in_the_apps(self):
+        self.assertIsNone(self.in_app())
+        self.assertIsNone(self.in_app(app="claude-vscode", version="2.1.314"))
+        self.assertIsNone(self.in_app(context=160_000, env={"CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "150000"}))
+        self.assertIsNone(self.in_app(settings={"idleCompaction": True}))
+
+    def test_still_asks_when_claude_code_may_not_compact(self):
+        for name, args in {
+            "the computer slept": {"slept": 1.5 * HOUR}, "it was restarted": {"slept": 9 * HOUR},
+            "no message before": {"first": None}, "a terminal": {"app": "cli"},
+            "an old version": {"version": "2.1.313"},
+            "too small": {"context": 190_000}, "right at the limit": {"context": 200_300},
+            "the short cache": {"cache": "ephemeral_5m_input_tokens"},
+            "turned off": {"settings": {"idleCompaction": False}},
+            "all compaction off": {"settings": {"autoCompactEnabled": False}},
+            "no summary in advance": {"settings": {"precomputeCompactionEnabled": False}},
+            "turned off by a variable": {"settings": {}, "env": {"DISABLE_AUTO_COMPACT": "1"}},
+            "the gate would postpone it": {"failing": True},
+        }.items():
+            with self.subTest(name):
+                self.assertIsNotNone(self.in_app(**args))
+
+    def test_the_strongest_settings_file_decides(self):
+        self.put(".claude/settings.local.json", '{"idleCompaction": true}')
+        self.assertIsNone(self.in_app(settings={"idleCompaction": False}))
+        self.put(".claude/settings.local.json", "not json")
+        self.assertIsNotNone(self.in_app(settings={}))
+
+    def test_the_clock_of_this_computer(self):
+        self.assertGreater(builtin.clock(), 0)
+        self.assertTrue(builtin.stayed_awake([100, 5], 7300, 7204))
+        for mark in (None, [], "x", [1], [None, 3], [100, 9000]):
+            self.assertFalse(builtin.stayed_awake(mark, 7300, 7204), mark)
 
     def test_state_is_kept_with_the_gate_state(self):
         gate.save_state("s", {"window": 5})

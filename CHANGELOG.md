@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The idle rule stays quiet when Claude Code compacts the idle session by itself, in the desktop app and in VS Code. It
+  still asks when that is not certain, such as after the computer slept.
 - `frugly link` and `frugly init` add the command to your own terminal with the Codex plugin too. Before, they did that
   for the Claude Code plugin only.
 - A new page compares [Claude Code by itself, frugly, RTK and Graphify](docs/comparison.md), and says where frugly adds

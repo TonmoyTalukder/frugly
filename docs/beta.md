@@ -20,7 +20,7 @@ these pages.
 | `trim` | Someone asked for the full output, or opened a saved one in the shell | Only that. The trim may have hidden a line that was needed |
 | `gate` | A compaction was postponed | The context size, and whether a check failed or a hold was set. For a check: how the failure was seen, and whether frugly knows the tool |
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran |
-| `idle` | A message was held after a long pause, or was sent again without `/compact` | The context size and the length of the pause |
+| `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |
 | `note` | A person or an agent ran `frugly note` | The text of the note |
