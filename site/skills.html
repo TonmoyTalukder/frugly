@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skills · frugly</title>
-<meta name="description" content="All ten skills that come with frugly: what each one does, when the agent loads it, and its full text.">
+<meta name="description" content="All the skills that come with frugly: what each one does, when the agent loads it, and its full text.">
 <meta name="theme-color" content="#0b1020">
 <link rel="canonical" href="https://tonmoytalukder.github.io/frugly/skills.html">
 <meta property="og:title" content="The skills that come with frugly">
@@ -51,6 +51,13 @@
         <figure class="demo"><div class="note"><h3>Import tests fail on a fresh clone (2026-12-02)</h3><dl><dt>What happens</dt><dd>Three tests fail with “no such table”.</dd><dt>Why</dt><dd>The test database is made by a script that CI runs, and nobody runs by hand.</dd><dt>Do this</dt><dd>Run <code>make testdb</code> once after cloning.</dd></dl></div><figcaption>An example of a note.</figcaption></figure>
         <ul class="points"><li>One file for each area, and only the matching one is read.</li><li>A note is added only when it cost real time and will come up again.</li><li>Notes that are no longer true are corrected or deleted.</li></ul>
         <p class="tested">Not tested on its own. It starts empty, so its value grows with your notes.</p>
+      </section>
+
+      <section data-skill="grill-me" data-group="Optional" data-label="Tests your plan with hard questions">
+        <p class="lead">Say “grill me on this plan”. The agent asks about every open decision until none is left, and writes no code before that. It starts only when you ask for it.</p>
+        <figure class="demo"><div class="chat"><p class="you">Grill me: customers can cancel an order</p><div class="bot"><p>Round 1:</p><ol><li><b>Until when can they cancel?</b> I suggest until it is packed. After that it is a return.</li><li><b>Does the stock go back at once?</b> I suggest yes, because nothing left the shelf.</li></ol></div></div><figcaption>An example of a round. You can answer “1 yes, 2 yes”.</figcaption></figure>
+        <ul class="points"><li>Looks up facts itself, and asks you only for decisions.</li><li>Recommends an answer to each question, with the reason.</li><li>Ends with every decision in one line, and what is still open.</li></ul>
+        <p class="tested">Not measured yet. The idea and the name are from <a href="https://github.com/mattpocock/skills">Matt Pocock's skill</a>. The text is ours.</p>
       </section>
 
       <section data-skill="spec-and-plan" data-group="Optional" data-label="Plans work too big for one sitting">

@@ -6,7 +6,10 @@
   `AGENTS.md`, `GEMINI.md` or a file in the folder of the subagents has a banner such as `GENERATED FILE` or `DO NOT EDIT`, frugly does
   not write there, and says what to add to the source. Before, the next run of the project's generator removed the rules, or its
   check failed. `frugly uninstall` leaves such files alone too.
-- `frugly show CLAUDE.md` prints the rules, and `frugly show debugger` an engineer, for that source.
+- The same for `frugly init --skills` and `frugly agents --slim`: they do not write into a folder or a file that your generator makes.
+- `frugly show CLAUDE.md` prints the rules, `frugly show debugger` an engineer and `frugly show ask-first` a skill, for that source.
+- A new optional skill, [`grill-me`](docs/skills.md#starter-skills): on request, it tests a plan with hard questions until every decision is made. Add
+  it with `frugly init --skills grill-me`. Not measured yet.
 - `frugly doctor` does not warn about missing rules in such a project. It warns when the rules there are from another version.
 - Fixed: `frugly init` said that the project has no map, although `search.map` named a skill of the project.
 - Fixed: an engineer in `.frugly.json` that this version does not know stopped `init`, `doctor` and `suggest` with a traceback, and `frugly set` wrote

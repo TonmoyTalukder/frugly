@@ -353,12 +353,16 @@ def _for_the_source(config: cfg.Config, name: str, text: str, line: str, planned
 
 
 def show(config: cfg.Config, name: str) -> str:
-    """The text that `init` would write, for the source of another generator: the rules block or an engineer."""
+    """The text that `init` would write, for the source of another generator: the rules, an engineer or a skill."""
     if name in PLATFORMS.values():
         return add_block("", starter.rules_for(config, name))
     if name in team.ROLES:
         return team.show(name, config.launcher)
-    raise ValueError(f"nothing to show for {name!r}; choose from {', '.join([*PLATFORMS.values(), *team.ROLES])}")
+    known = [*starter.STARTERS, *starter.OPTIONAL, starter.SETUP]
+    if name in known:
+        return starter.for_the_source(name, config)
+    raise ValueError(f"nothing to show for {name!r}; choose from "
+                     f"{', '.join([*PLATFORMS.values(), *team.ROLES, *known])}")
 
 
 def _claude_hooks(root: Path, old: dict, config: cfg.Config, notes: list[str]) -> dict:
@@ -418,7 +422,8 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
     left += _from_the_generator(root)
     if "autoCompactWindow" in settings:
         left.append(f"autoCompactWindow in {SETTINGS}")
-    left += [f"{tree}/{name}" for tree in starter.TREES.values()
+    skill_trees = [tree for tree in starter.TREES.values() if root / tree not in starter.generated(root)]
+    left += [f"{tree}/{name}" for tree in skill_trees
              for name in (*starter.STARTERS, *starter.OPTIONAL)
              if (root / tree / name / "SKILL.md").is_file() and root / tree / name / "SKILL.md" not in skills
              and not is_generated(root / tree / name / "SKILL.md")]

@@ -41,7 +41,7 @@ All three can save tokens, but they solve different problems.
 | What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, in one graph |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
 | How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. In a large codebase a graph helps too,** by itself | Normal search, with shorter output | **It asks a graph of the code** |
-| Skills for complete work | **Nine, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
+| Skills for complete work | **Ten, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |
 | Assistants | Claude Code, and Codex in part | **18** | **More than 20** |
 | Windows | Not tested | **Yes** | **Yes** |

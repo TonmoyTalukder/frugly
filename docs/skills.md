@@ -15,11 +15,12 @@ What each skill does, with an example and its full text:
 | `ask-first` | Asks about choices that are hard to undo before any code is written |
 | `project-notes` | A place for lessons and decisions that the code does not show. It starts empty |
 
-Six more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
+Seven more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
 all of them with `--skills all`:
 
 | Skill | For |
 |---|---|
+| `grill-me` | Testing a plan or an idea with hard questions, until every decision is made. Only when you ask for it |
 | `spec-and-plan` | Designing a system, and work that needs a written spec or plan |
 | `architecture-review` | Finding code that breaks the structure of the project: skipped layers, circles, data with two owners, a rule that exists twice. |
 | `database-changes` | Tables, migrations, seed data, and lists that must not run a query per row |
@@ -31,20 +32,26 @@ frugly gives the agent the row that fits each message. The table starts empty, b
 `/frugly-setup` in Claude Code. It reads your CI configuration, build files and git history, shows
 you a draft, and saves it only when you agree. Claude Code then asks for permission to write in `.claude/`.
 
+**`grill-me`** starts when you say "grill me on this plan". It asks in rounds of at most four questions, each with a recommended answer, because
+one message with four questions costs less than four messages. Say "one by one" if you prefer that. The idea and the name are from
+[Matt Pocock's skill](https://github.com/mattpocock/skills) (MIT). The text is ours, and we have not measured it yet.
+
 What they change in practice is in the [measurements](measurements.md#what-the-skills-change).
 
 ## Add and remove
 
 ```bash
 frugly init --skills                          # change-workflow, ask-first, project-notes
-frugly init --skills all                      # and the six optional ones
+frugly init --skills all                      # and the seven optional ones
 frugly init --skills database-changes         # add one later
 frugly init --skills change-workflow          # only this one
 ```
 
 They go to `.claude/skills/`, and with `--platform claude,agents` also to `.agents/skills/`. When the
 generator source folder exists, or with `--rules`, they go there once and `generate` writes both. A
-skill that exists already is never replaced.
+skill that exists already is never replaced. When a generator of your own writes one of these folders, `init` adds nothing to it and says
+what belongs in its source. `frugly show grill-me` prints a skill for that. See
+[integration](integration.md#your-project-generates-these-files).
 
 The task table in `change-workflow` has these columns:
 

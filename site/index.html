@@ -269,6 +269,7 @@ All 40 packages pass. Next, the refund email.
         <ul class="more-skills">
           <li><a href="skills.html#ask-first"><code>ask-first</code></a> asks before a choice that is hard to undo</li>
           <li><a href="skills.html#project-notes"><code>project-notes</code></a> keeps the lessons that the code does not show</li>
+          <li><a href="skills.html#grill-me"><code>grill-me</code></a> tests your plan with hard questions, when you ask for it</li>
           <li><a href="skills.html#spec-and-plan"><code>spec-and-plan</code></a> won 12 of 12 blind comparisons of design documents</li>
           <li><a href="skills.html#api-changes"><code>api-changes</code></a> keeps old clients working. It helps smaller models most</li>
           <li><a href="skills.html#access-and-security"><code>access-and-security</code></a> shows people only their own records. It also helps smaller models most</li>
@@ -296,7 +297,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">An old subagent gets a message</th><td data-label="Claude Code"><div>Writes its whole context again</div></td><td class="ours" data-label="With frugly"><div>Asks the main agent once: a new one, or send again</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">A task goes to a subagent</th><td data-label="Claude Code"><div>The built-in one starts with 26,000 tokens</div></td><td class="ours" data-label="With frugly"><div>An engineer for that job starts with 7,000</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#engineers">Your engineers</a></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>Gets the exact files from a map, and in a large project the exact lines from a graph</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
-        <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Nine skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
+        <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Ten skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
       </tbody>
     </table>
@@ -310,7 +311,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">Compaction waits for a failing check</th><td class="ours" data-label="frugly"><div><b>Yes</b></div></td><td data-label="RTK"><div>Not documented</div></td><td data-label="Graphify"><div>Not documented</div></td></tr>
         <tr><th scope="row">How the agent finds code</th><td class="ours" data-label="frugly"><div><b>A map first. In a large codebase a graph too,</b> by itself</div></td><td data-label="RTK"><div>Normal search, with shorter output</div></td><td data-label="Graphify"><div><b>Asks a knowledge graph</b></div></td></tr>
         <tr><th scope="row">What it can search</th><td class="ours" data-label="frugly"><div><b>Code and Markdown.</b> PDF, Word, images and videos <a href="docs/documents.html">when you add them</a></div></td><td data-label="RTK"><div>Not its purpose</div></td><td data-label="Graphify"><div><b>Code, documents, images and videos</b></div></td></tr>
-        <tr><th scope="row">Skills for complete work</th><td class="ours" data-label="frugly"><div><b>Nine, for any language</b></div></td><td data-label="RTK"><div>Not its purpose</div></td><td data-label="Graphify"><div>One, for its graph</div></td></tr>
+        <tr><th scope="row">Skills for complete work</th><td class="ours" data-label="frugly"><div><b>Ten, for any language</b></div></td><td data-label="RTK"><div>Not its purpose</div></td><td data-label="Graphify"><div>One, for its graph</div></td></tr>
         <tr><th scope="row">Assistants</th><td class="ours" data-label="frugly"><div>Claude Code, and Codex in part</div></td><td data-label="RTK"><div><b>18</b></div></td><td data-label="Graphify"><div><b>More than 20</b></div></td></tr>
         <tr><th scope="row">Windows</th><td class="ours" data-label="frugly"><div>Not tested</div></td><td data-label="RTK"><div><b>Yes</b></div></td><td data-label="Graphify"><div><b>Yes</b></div></td></tr>
       </tbody>

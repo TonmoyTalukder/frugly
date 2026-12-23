@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import companions, team
+from . import banner, companions, team
 from .config import Config
 from .rules import budget_rules
 
@@ -17,6 +17,7 @@ ENTRY = "change-workflow"
 SETUP = "frugly-setup"
 STARTERS = (ENTRY, "ask-first", "project-notes")
 OPTIONAL = {  # name: when it fits a project
+    "grill-me": "someone wants a plan or an idea tested with hard questions before the work starts",
     "spec-and-plan": "changes take more than one sitting, or several people agree on them first",
     "architecture-review": "the project has layers or modules, and someone reviews how it is built",
     "database-changes": "the project has its own stored data and migrations",
@@ -47,6 +48,11 @@ _NOTES_SOURCE = ("The file you are reading is generated, so do not change it. Pu
                  "`{launcher} generate`. Keep a note short:")
 
 
+_NOTES_ELSEWHERE = ("The file you are reading is generated, so do not change it. Put the note in its source: one file\n"
+                    "`<area>.md` for each area, beside the source of this skill. Add new areas to the table there,\n"
+                    "then run the generator of this project. Keep a note short:")
+
+
 def text_of(name: str, config: Config, source: bool) -> str:
     """A skill as it is installed: `source` when the generator renders it."""
     text = template(name)
@@ -54,6 +60,28 @@ def text_of(name: str, config: Config, source: bool) -> str:
         folder = f"{config['generate']['source']}/skills"
         text = text.replace(_NOTES_HERE, _NOTES_SOURCE.format(source=folder, launcher=config.launcher))
     return text
+
+
+def for_the_source(name: str, config: Config) -> str:
+    """A skill for the source of the project's own generator."""
+    text = template(name).replace(_NOTES_HERE, _NOTES_ELSEWHERE)
+    if name == SETUP:
+        text = text.replace("Run `{finish}`", f"Run that generator, then `{config.launcher} doctor`")
+        text = text.replace("{entry}", f"the source of `{ENTRY}`, which this project's own generator reads")
+        text = text.replace("{launcher}", config.launcher)
+    return text
+
+
+def generated(root: Path) -> dict[Path, str]:
+    """The folders of skills that the project's own generator writes, each with a file and its banner."""
+    found = {}
+    for tree in TREES.values():
+        for path in sorted((root / tree).glob("*/SKILL.md")):
+            line = banner.foreign(path)
+            if line:
+                found[root / tree] = f"{path.parent.name}/{path.name} says: {line!r}"
+                break
+    return found
 
 
 def show(name: str, config: Config) -> str:
@@ -92,18 +120,31 @@ def plan(config: Config, platforms: list[str], names: list[str], source: bool) -
     if not trees:
         return [], ["No skills written: they need the platform claude or agents."]
     writes, notes = [], []
+    closed = generated(config.root)
+    missing: dict[Path, list[str]] = {config.root / t: [] for t in trees if config.root / t in closed}
     for name in names:
         for path in [source_path(config, name)] if source else [skill_path(config, t, name) for t in trees]:
             if path.exists():
                 notes.append(f"Kept your {path.relative_to(config.root).as_posix()}")
+            elif path.parent.parent in closed:
+                missing[path.parent.parent].append(name)
             else:
                 writes.append((path, text_of(name, config, source)))
-    if writes and ENTRY not in names and any(
+    for folder, absent in missing.items():
+        if absent:
+            notes.append(f"Your own generator writes {folder.relative_to(config.root).as_posix()}/ "
+                         f"({closed[folder]}), so frugly wrote no skills there. Add these to the source of that "
+                         f"generator: {', '.join(absent)}. To print one, run: {config.launcher} show {absent[0]}")
+    if (writes or any(missing.values())) and ENTRY not in names and any(
             p.is_file()
             for p in (source_path(config, ENTRY), *(skill_path(config, t, ENTRY) for t in trees))):
         notes.append(f"Next: name the new skill in the rows of {ENTRY} where it helps. "
                      f"The {SETUP} skill can do it.")
-    if ENTRY in names:
+    trees = [t for t in trees if config.root / t not in closed]
+    if ENTRY in names and not trees:
+        notes.append(f"Next: fill in the task table of {ENTRY}, in the source of your generator. Tell your assistant: "
+                     f"run `{config.launcher} show {SETUP}` and follow it.")
+    elif ENTRY in names:
         entries = [source_path(config, ENTRY)] if source else [skill_path(config, t, ENTRY) for t in trees]
         shown = " and ".join(f"`{p.relative_to(config.root).as_posix()}`" for p in entries)
         finish = f"{config.launcher} doctor"
@@ -161,8 +202,8 @@ def listing(config: Config) -> list[str]:
 
 def untouched(root: Path) -> list[Path]:
     """Installed skills that `uninstall` can remove: the setup skill, and unchanged templates."""
-    found, seen = [], set()
-    for tree in TREES.values():
+    found, seen, closed = [], set(), generated(root)
+    for tree in (tree for tree in TREES.values() if root / tree not in closed):
         for name in (*STARTERS, *OPTIONAL, SETUP):
             path = root / tree / name / "SKILL.md"
             if not path.is_file() or path.resolve() in seen:

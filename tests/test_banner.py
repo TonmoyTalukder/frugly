@@ -8,7 +8,8 @@ from unittest import mock
 
 from helpers import TempCase
 
-from frugly import banner, cli, config, install, rules, team, updates
+from frugly import agents, banner, cli, config, install, rules, skills, team, updates
+from frugly.files import FileError
 
 TOP = "<!-- GENERATED FILE - DO NOT EDIT. Source: ops/rules. -->\n"
 DOC = f"{TOP}\n# Our rules\n\nText.\n"
@@ -172,6 +173,68 @@ class Project(TempCase):
         status, _, error = run("wizard")
         self.assertEqual(status, 2)
         self.assertIn("CLAUDE.md, AGENTS.md", error)
+
+
+class Skills(TempCase):
+    SKILL = "---\nname: ours\ndescription: x\n---\n" + TOP + "\nText.\n"
+
+    def init(self, *platforms, names=skills.STARTERS):
+        return install.init(self.root, list(platforms or ("claude",)), engineers="off", skills=list(names))
+
+    def here(self, tree=".claude/skills"):
+        return sorted(p.name for p in (self.root / tree).glob("*"))
+
+    def test_they_stay_out_of_a_generated_folder(self):
+        self.put(".claude/skills/ours/SKILL.md", self.SKILL)
+        lines = self.init("claude", "agents")
+        self.assertEqual(self.here(), ["ours"])
+        self.assertEqual(self.read(".claude/skills/ours/SKILL.md"), self.SKILL)
+        note = next(line for line in lines if "wrote no skills there" in line)
+        self.assertIn("change-workflow, ask-first, project-notes", note)
+        self.assertIn("frugly show change-workflow", note)
+        self.assertEqual(self.here(".agents/skills"), sorted([*skills.STARTERS, skills.SETUP]))
+        setup = self.read(".agents/skills/frugly-setup/SKILL.md")
+        self.assertNotIn(".claude/skills/change-workflow", setup)
+
+    def test_when_both_folders_are_generated(self):
+        for tree in (".claude/skills", ".agents/skills"):
+            self.put(f"{tree}/ours/SKILL.md", self.SKILL)
+        lines = self.init("claude", "agents")
+        self.assertEqual((self.here(), self.here(".agents/skills")), (["ours"], ["ours"]))
+        self.assertTrue(any("frugly show frugly-setup" in line for line in lines))
+        self.put(".claude/skills/grill-me/SKILL.md", self.SKILL)  # the source has it now
+        lines = self.init(names=["grill-me"])
+        self.assertFalse(any("wrote no skills" in line for line in lines))
+
+    def test_uninstall_leaves_them(self):
+        self.put(".claude/skills/ours/SKILL.md", self.SKILL)
+        self.put(".claude/skills/ask-first/SKILL.md", skills.template("ask-first"))  # not each has a banner
+        self.init()
+        lines = install.uninstall(self.root)
+        self.assertEqual(self.here(), ["ask-first", "ours"])
+        self.assertFalse(any("ask-first" in line for line in lines))
+
+    def test_the_text_for_the_source(self):
+        cfg = config.build(self.root, {"launcher": "tools/frugly"})
+        for name in (*skills.STARTERS, *skills.OPTIONAL, skills.SETUP):
+            with self.subTest(name=name):
+                text = install.show(cfg, name)
+                self.assertIn(f"name: {name}\n", text)
+                self.assertNotRegex(text, r"\{(?:entry|finish|launcher)\}")
+        self.assertIn("then run the generator of this project", install.show(cfg, "project-notes"))
+        self.assertIn("Run that generator, then `tools/frugly doctor`", install.show(cfg, "frugly-setup"))
+
+
+class Slim(TempCase):
+    def test_a_generated_subagent_is_not_changed(self):
+        path = self.put(".claude/agents/reader.md", AGENT.format("reader"))
+        lines = agents.slim(self.root, "reader", [], "Read, Bash", config.build(self.root, {}))
+        self.assertEqual(path.read_text(encoding="utf-8"), AGENT.format("reader"))
+        self.assertIn("Your own generator writes .claude/agents/reader.md", lines[0])
+        self.assertEqual(lines[1], "tools: Read, Bash")
+        self.assertNotIn("from now on", " ".join(lines))
+        with self.assertRaises(FileError):
+            agents.slim(self.root, "reader", [], "Read\nmodel: x", config.build(self.root, {}))
 
 
 class Map(TempCase):

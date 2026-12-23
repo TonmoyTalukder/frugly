@@ -31,19 +31,24 @@ adds its hooks beside yours, and saves the previous version as `<name>.bak`.
 
 ### Your project generates these files
 
-Some projects write `CLAUDE.md`, `AGENTS.md` or the files in `.claude/agents/` with a generator of their own. The next run of it
+Some projects write `CLAUDE.md`, `AGENTS.md` or the files in `.claude/agents/` and `.claude/skills/` with a generator of their own. The next run of it
 would take out what frugly added. So `init` looks for a banner near the top of these files, such as `GENERATED FILE` or
 `DO NOT EDIT`, and does not change a file that has one. It names what to add to your source, and these commands print it:
 
 ```bash
 frugly show debugger    # an engineer; init lists the ones that fit
+frugly show ask-first   # a skill; init --skills lists them
 frugly show CLAUDE.md   # the rules
 ```
 
-1. Add the engineers that you want first, because the rules have a part about them. Then add the rules, and run your generator.
+1. Add the engineers and skills that you want first, because the rules have a part about them. Then add the rules, and run your generator.
 2. Keep the two lines `<!-- frugly:start -->` and `<!-- frugly:end -->` around the rules. With them, `frugly doctor` can tell you
-   after an update that the rules are from another version. It cannot do that for the engineers.
+   after an update that the rules are from another version. It cannot do that for engineers and skills.
 3. When your generator writes one text into all the files, take the rules of `CLAUDE.md`. `doctor` accepts them in the others.
+
+4. For the task table of `change-workflow`, tell your assistant: run `frugly show frugly-setup` and follow it.
+
+`frugly agents --slim` does not change such a file either. It prints the line for your source.
 
 `init` still writes `.frugly.json` and the hooks in `.claude/settings.json` and `.codex/hooks.json`, because a JSON file has no
 place for a banner. If your project generates those too, use `frugly init --dry-run` first.

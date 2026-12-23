@@ -136,8 +136,9 @@ def _parser():
     p = sub.add_parser("skill", help="print a skill, also one that this project did not add")
     p.add_argument("name", help="such as database-changes; frugly suggest lists them")
 
-    p = sub.add_parser("show", help="print the rules or an engineer, for the source of your own generator")
-    p.add_argument("name", help="CLAUDE.md, AGENTS.md or GEMINI.md for the rules, or an engineer such as debugger")
+    p = sub.add_parser("show", help="print the rules, an engineer or a skill, for the source of your own generator")
+    p.add_argument("name", help="CLAUDE.md, AGENTS.md or GEMINI.md for the rules, or a name such as debugger or "
+                                "ask-first")
 
     p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
     p.add_argument("step", nargs="*")

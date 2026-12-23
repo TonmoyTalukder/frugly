@@ -246,6 +246,7 @@ def slim(root: Path, name: str, records: list[dict], tools: str | None, config: 
          dry_run: bool = False) -> list[str]:
     """Write a `tools` line into the file of a subagent, with the tools that it really used."""
     from .files import FileError, apply, describe, read_text
+    from . import banner
     from .generate import is_generated
 
     known = definitions(root)
@@ -276,7 +277,12 @@ def slim(root: Path, name: str, records: list[dict], tools: str | None, config: 
                        "basic ones.")
     lines = text.splitlines(keepends=True)
     lines.insert(head[0], f"tools: {', '.join(allowed)}\n")
-    done = describe(apply([(path, "".join(lines))], dry_run))
+    line = banner.foreign(path)
+    if line:
+        done = [f"Your own generator writes {path.relative_to(root).as_posix()} (it says: {line!r}), so frugly did not "
+                "change it. Add the next line to its source, in the form that your generator reads, and run that:"]
+    else:
+        done = describe(apply([(path, "".join(lines))], dry_run))
     if "Skill" in allowed:
         more.append("Skill also loads the list of all your skills at the start, about 11k tokens in our test. Leave it "
                     "out when the skills that this subagent needs are in the `skills` lines of its file.")
@@ -284,4 +290,5 @@ def slim(root: Path, name: str, records: list[dict], tools: str | None, config: 
         more.append(f"Left out, because few runs used them: {', '.join(rare)}. To keep one, give the whole list "
                     "with --tools.")
     return [*done, f"tools: {', '.join(allowed)}", *more,
+            "With that line it can use nothing else. New sessions see it after your generator ran." if line else
             "It can use nothing else from now on. New sessions use the changed file."]
