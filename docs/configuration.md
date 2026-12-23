@@ -6,7 +6,7 @@ fix it, the hooks use the defaults.
 
 ## From the terminal
 
-Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or later: `frugly --version` shows yours.
+Run these in the project, after `frugly init`. They need version 0.1.0-beta.4 or later: `frugly --version` shows yours.
 
 | To do this | Run |
 |---|---|

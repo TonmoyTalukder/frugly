@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.4 - 2026-12-23
 
 - The idle rule stays quiet when Claude Code compacts the idle session by itself, in the desktop app and in VS Code. It
   still asks when that is not certain, such as after the computer slept.
