@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.7 - 2026-12-23
 
 - `frugly init` is safe in a project that [generates its own files](docs/integration.md#your-project-generates-these-files). When `CLAUDE.md`,
   `AGENTS.md`, `GEMINI.md` or a file in the folder of the subagents has a banner such as `GENERATED FILE` or `DO NOT EDIT`, frugly does
