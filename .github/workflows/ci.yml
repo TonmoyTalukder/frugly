@@ -82,6 +82,8 @@ jobs:
         run: |
           python3.14 -m pip install --quiet pipx uv
           export PATH="$HOME/.local/bin:$PATH"
+          # The image sets shared folders, which pipx refuses. These are the ones of a normal Mac.
+          export PIPX_HOME="$HOME/.local/share/pipx" PIPX_BIN_DIR="$HOME/.local/bin" PIPX_MAN_DIR="$HOME/.local/share/man"
           pipx() { python3.14 -m pipx "$@"; }
           uv() { python3.14 -m uv "$@"; }
           check() {
