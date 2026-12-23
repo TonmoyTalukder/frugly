@@ -8,7 +8,7 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 |---|---|---|
 | After a Bash command | The command and its output | The full text of an output that it shortened |
 | Before automatic compaction | The transcript of the session | The size of the context window, which model call it postponed, and since when |
-| When you send a message | The message and the transcript | When it last suggested `/compact` |
+| When you send a message | The message and the transcript | When it last suggested `/compact`, the time of the message, and how long the computer had been awake |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
 
 - Saved output can hold what your command printed, secrets included. Only your user can read the files.

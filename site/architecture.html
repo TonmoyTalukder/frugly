@@ -431,7 +431,7 @@ email. Some files are changed.</pre></div>
     </tbody>
   </table>
   <p>The findings file is for the beta. Each hook adds one row for what it did, with numbers and fixed words only: no command, output, file name or branch. It never follows a link, and a failure to write is ignored. <a href="docs/beta.html">Every kind of row</a></p>
-  <p>The session file has at most four fields:</p>
+  <p>The session file has at most five fields:</p>
   <table>
     <thead><tr><th>Field</th><th>Holds</th><th>Used for</th></tr></thead>
     <tbody>
@@ -439,6 +439,7 @@ email. Some files are changed.</pre></div>
       <tr><td><code>blocked_call</code></td><td>The id of the latest model call when compaction was postponed</td><td>Never waiting twice for the same call</td></tr>
       <tr><td><code>waiting_since</code></td><td>When the gate first postponed this compaction</td><td>The length of the wait in the findings file</td></tr>
       <tr><td><code>idle_held</code></td><td>When a message was held</td><td>Letting it through when you send it again</td></tr>
+      <tr><td><code>clocks</code></td><td>Two clocks at your last message: the time, and how long the computer has been awake</td><td>To see whether the computer slept during the break</td></tr>
     </tbody>
   </table>
     </div>

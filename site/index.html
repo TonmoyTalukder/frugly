@@ -36,11 +36,12 @@
 <!-- HEADER -->
 <main id="main">
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero night" aria-labelledby="hero-title">
+  <canvas class="dots" data-dots="corner" aria-hidden="true"></canvas>
   <div class="hero-grid">
     <div>
-      <h1 id="hero-title"><span class="sr">Keep your coding agent's sessions small</span><span class="type" data-type aria-hidden="true">Keep your coding agent's sessions <span class="word on"><span class="ghost">small</span><span class="live">small</span></span></span></h1>
-      <p class="lede"><span class="wide">Every model call sends the whole conversation again. </span>frugly hides routine output, picks a better moment to compact, and keeps your rules in one place. For Claude Code and Codex.</p>
+      <h1 id="hero-title" data-clear><span class="sr">Keep your coding agent's sessions small</span><span class="type" data-type aria-hidden="true">Keep your coding agent's sessions <span class="word on"><span class="ghost">small</span><span class="live">small</span></span></span></h1>
+      <p class="lede" data-clear><span class="wide">Every model call sends the whole conversation again. </span>frugly hides routine output, picks a better moment to compact, and keeps your rules in one place. For Claude Code and Codex.</p>
       <div class="install" data-tabs>
         <div class="tabs" role="tablist" aria-label="Install frugly"><button role="tab" id="t-cc" aria-controls="p-cc" aria-selected="true">Claude Code</button><button role="tab" id="t-cx" aria-controls="p-cx" aria-selected="false" tabindex="-1">Codex</button><button role="tab" id="t-px" aria-controls="p-px" aria-selected="false" tabindex="-1">pipx</button><button role="tab" id="t-uv" aria-controls="p-uv" aria-selected="false" tabindex="-1">uv</button></div>
       <div class="panel" role="tabpanel" id="p-cc" aria-labelledby="t-cc"><div class="cmd"><pre><code>claude plugin marketplace add TonmoyTalukder/frugly
@@ -79,12 +80,14 @@ All 40 packages pass. Next, the refund email.
 
 <section class="section why" id="why" aria-labelledby="why-title">
   <div class="wrap">
-    <svg viewBox="140 100 744 824" aria-hidden="true"><circle cx="618.7" cy="220.1" r="93.1" fill="#0f62fe"/><circle cx="741.7" cy="371.5" r="87.5" fill="#2a60fb"/><circle cx="771.6" cy="552.8" r="82.6" fill="#445df9"/><circle cx="708.4" cy="714.4" r="78.0" fill="#5f5bf6"/><circle cx="578.2" cy="813.6" r="73.6" fill="#7a58f3"/><circle cx="424.7" cy="827.8" r="69.2" fill="#9857dd"/><circle cx="296.1" cy="761.0" r="64.9" fill="#bb58b2"/><circle cx="230.5" cy="642.2" r="60.7" fill="#de5987"/><circle cx="243.1" cy="516.1" r="56.6" fill="#ff5b5e"/><circle cx="321.3" cy="427.9" r="52.5" fill="#ff694b"/><circle cx="428.3" cy="407.0" r="48.5" fill="#ff7837"/><circle cx="516.8" cy="454.6" r="44.5" fill="#ff8624"/><circle cx="548.0" cy="540.9" r="40.5" fill="#ff8f1f"/><circle cx="512.2" cy="616.1" r="36.6" fill="#ff971f"/><circle cx="439.6" cy="634.4" r="32.7" fill="#ff9e1f"/><circle cx="392.2" cy="587.8" r="28.8" fill="#ffa51f"/></svg>
     <div>
       <h2 id="why-title">The same text is paid for at every step</h2>
-      <p>An agent does not remember. Each time it thinks, reads a file or runs a command, the whole conversation goes to the model once more. Forty lines of passing tests from this morning are still being sent this afternoon.</p>
-      <p>frugly works on what is in that conversation. It leaves out what nobody needs to read again, and helps it get smaller at a moment that does not cost you the error you are working on.</p>
+      <p>An agent does not remember. Each time it thinks, reads a file or runs a command, the whole conversation goes to the model once more. These 8 steps add 8 pieces of text, and the model gets 36.</p>
+      <p>frugly works on that pile. It leaves out what nobody needs to read again, and helps it get small at a moment that does not cost you the error you are working on.</p>
     </div>
+    <figure><svg class="stairs" viewBox="-2 34 562 356" role="img" aria-label="Eight steps of a session. Each step adds one piece of text and sends all the earlier ones again. After a compaction, step nine sends a summary and one new piece."><rect class="new" style="--d:0ms" x="0" y="320" width="50" height="34" rx="7"/><text x="25.0" y="384">1</text><rect class="again" style="--d:140ms" x="62" y="320" width="50" height="34" rx="7"/><rect class="new" style="--d:164ms" x="62" y="280" width="50" height="34" rx="7"/><text x="87.0" y="384">2</text><rect class="again" style="--d:280ms" x="124" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:304ms" x="124" y="280" width="50" height="34" rx="7"/><rect class="new" style="--d:328ms" x="124" y="240" width="50" height="34" rx="7"/><text x="149.0" y="384">3</text><rect class="again" style="--d:420ms" x="186" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:444ms" x="186" y="280" width="50" height="34" rx="7"/><rect class="again" style="--d:468ms" x="186" y="240" width="50" height="34" rx="7"/><rect class="new" style="--d:492ms" x="186" y="200" width="50" height="34" rx="7"/><text x="211.0" y="384">4</text><rect class="again" style="--d:560ms" x="248" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:584ms" x="248" y="280" width="50" height="34" rx="7"/><rect class="again" style="--d:608ms" x="248" y="240" width="50" height="34" rx="7"/><rect class="again" style="--d:632ms" x="248" y="200" width="50" height="34" rx="7"/><rect class="new" style="--d:656ms" x="248" y="160" width="50" height="34" rx="7"/><text x="273.0" y="384">5</text><rect class="again" style="--d:700ms" x="310" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:724ms" x="310" y="280" width="50" height="34" rx="7"/><rect class="again" style="--d:748ms" x="310" y="240" width="50" height="34" rx="7"/><rect class="again" style="--d:772ms" x="310" y="200" width="50" height="34" rx="7"/><rect class="again" style="--d:796ms" x="310" y="160" width="50" height="34" rx="7"/><rect class="new" style="--d:820ms" x="310" y="120" width="50" height="34" rx="7"/><text x="335.0" y="384">6</text><rect class="again" style="--d:840ms" x="372" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:864ms" x="372" y="280" width="50" height="34" rx="7"/><rect class="again" style="--d:888ms" x="372" y="240" width="50" height="34" rx="7"/><rect class="again" style="--d:912ms" x="372" y="200" width="50" height="34" rx="7"/><rect class="again" style="--d:936ms" x="372" y="160" width="50" height="34" rx="7"/><rect class="again" style="--d:960ms" x="372" y="120" width="50" height="34" rx="7"/><rect class="new" style="--d:984ms" x="372" y="80" width="50" height="34" rx="7"/><text x="397.0" y="384">7</text><rect class="again" style="--d:980ms" x="434" y="320" width="50" height="34" rx="7"/><rect class="again" style="--d:1004ms" x="434" y="280" width="50" height="34" rx="7"/><rect class="again" style="--d:1028ms" x="434" y="240" width="50" height="34" rx="7"/><rect class="again" style="--d:1052ms" x="434" y="200" width="50" height="34" rx="7"/><rect class="again" style="--d:1076ms" x="434" y="160" width="50" height="34" rx="7"/><rect class="again" style="--d:1100ms" x="434" y="120" width="50" height="34" rx="7"/><rect class="again" style="--d:1124ms" x="434" y="80" width="50" height="34" rx="7"/><rect class="new" style="--d:1148ms" x="434" y="40" width="50" height="34" rx="7"/><text x="459.0" y="384">8</text><g class="after"><rect class="sum" x="506" y="320" width="50" height="34" rx="7"/><rect class="new" x="506" y="280" width="50" height="34" rx="7"/><path d="M531.0 44V264M523.0 254l8 10 8-10"/></g><text x="531.0" y="384">9</text></svg>
+      <figcaption><span class="k-new">New text</span><span class="k-again">Sent again</span><span class="k-sum">Summary, after a compaction</span></figcaption>
+    </figure>
   </div>
 </section>
 
@@ -115,46 +118,94 @@ All 40 packages pass. Next, the refund email.
   </div>
 </section>
 
-<section class="section" id="moments" aria-labelledby="moments-title">
+<section class="section night bento-section" id="moments" aria-labelledby="moments-title">
+  <canvas class="dots" data-dots="sides" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="section-head">
-      <h2 id="moments-title">Four moments when it steps in</h2>
+    <div class="section-head" data-clear>
+      <h2 id="moments-title">It steps in at four moments</h2>
       <p>The rest of the time you do not notice it. It never changes a command, and your own <code>/compact</code> always runs.</p>
     </div>
-    <div class="moments" data-tabs>
-      <div role="tablist" aria-label="Moments" aria-orientation="vertical">
-        <button role="tab" id="t-fail" aria-controls="p-fail" aria-selected="true"><b>The agent runs your tests</b><span>The routine lines of a passing run are hidden, and the full output is saved to a file. A failing run, like this one, reaches the agent whole.</span></button>
-        <button role="tab" id="t-gate" aria-controls="p-gate" aria-selected="false" tabindex="-1"><b>The context fills up while you debug</b><span>Automatic compaction waits while the latest test, build or lint run is failing, so the error is not summarised away. It never waits until the context is full.</span></button>
-        <button role="tab" id="t-idle" aria-controls="p-idle" aria-selected="false" tabindex="-1"><b>You come back after a break</b><span>When the prompt cache has expired on a large context, the next message is paid for in full. frugly suggests to compact first. Send it again to continue anyway.</span></button>
-        <button role="tab" id="t-recap" aria-controls="p-recap" aria-selected="false" tabindex="-1"><b>The conversation was compacted</b><span>The agent gets the branch, the last commits and the changed files again, so it does not have to look for its place.</span></button>
-      </div>
-      <div class="stage">
-        <div class="window" role="tabpanel" id="p-fail" aria-labelledby="t-fail"><div class="window-bar"><span>go test</span></div><pre class="term"><span class="b">Bash</span><span class="d">(go test ./internal/refund)</span>
-
-<span class="no">--- FAIL: TestPartialRefund (0.00s)
-    refund_test.go:41: got 1200, want 1000
-FAIL
-FAIL    shop/internal/refund    0.004s</span>
-
-<span class="d">Nothing hidden. The agent needs every line of this.</span></pre></div>
-        <div class="window" role="tabpanel" id="p-gate" aria-labelledby="t-gate" hidden><div class="window-bar"><span>Before an automatic compaction</span></div><pre class="term"><span class="d">Context: 312k tokens. The last test run failed.</span>
-<span class="msg">frugly: compaction postponed; the latest test, build or lint run in this session failed. It runs by 700k tokens at the latest.</span>
-<span class="b">Bash</span><span class="d">(go test ./internal/refund)</span>
-<span class="ok">ok      shop/internal/refund    0.004s</span>
-
-<span class="d">The check passes, so compaction runs now.</span></pre></div>
-        <div class="window" role="tabpanel" id="p-idle" aria-labelledby="t-idle" hidden><div class="window-bar"><span>After 1 h 30 min</span></div><pre class="term"><span class="u">&gt; now add the refund email</span>
-<span class="msg">frugly: this session was idle for 1 h 30 min, so its prompt cache has probably expired. Continuing writes all 240k tokens of context to the cache again. Run /compact first, then send your message. To continue without compacting, send it again within 15 minutes.</span>
-<span class="u">&gt; /compact</span></pre></div>
-        <div class="window" role="tabpanel" id="p-recap" aria-labelledby="t-recap" hidden><div class="window-bar"><span>After a compaction</span></div><pre class="term"><span class="b">Repository state after the compaction:</span>
-- Branch: <span class="f">refund-email</span>
-- Last commits: fe94710 Email: add the refund template; b80cee7 Refund: round to cents
-- Uncommitted files: 2
-   M internal/refund/a.go
-  ?? internal/email/refund.go</pre></div>
-        <p class="stage-note">The messages are frugly's own. The project is a demo.</p>
-      </div>
+    <div class="bento">
+      <article class="b-trim">
+        <div class="art art-trim" aria-hidden="true"><div class="roll"><span class="ln" style="--i:0"><b>ok</b> shop/internal/account</span><span class="ln" style="--i:1"><b>ok</b> shop/internal/address</span><span class="ln" style="--i:2"><b>ok</b> shop/internal/audit</span><span class="ln" style="--i:3"><b>ok</b> shop/internal/billing</span><span class="ln" style="--i:4"><b>ok</b> shop/internal/cart</span><span class="ln" style="--i:5"><b>ok</b> shop/internal/catalog</span><span class="ln" style="--i:6"><b>ok</b> shop/internal/checkout</span><span class="ln" style="--i:7"><b>ok</b> shop/internal/coupon</span></div><p class="one"><b>40 routine lines hidden</b>full output saved to a file</p></div>
+        <h3>The agent runs your tests</h3>
+        <p>The routine lines of a passing run are hidden, and the full output is saved to a file. A failing run reaches the agent as it is.</p>
+      </article>
+      <article class="b-gate">
+        <div class="art art-gate" aria-hidden="true">
+          <div class="chips"><span class="bad">A test fails. Compaction waits</span><span class="good">It passes. Compaction runs</span></div>
+          <div class="gauge"><i></i><em style="left:37.5%">300k</em><em style="left:87.5%">700k</em></div>
+        </div>
+        <h3>The context fills up while you debug</h3>
+        <p>Automatic compaction waits while the latest test, build or lint run is failing, so the error is not summarised away. It never waits until the context is full.</p>
+      </article>
+      <article class="b-idle">
+        <div class="art art-idle" aria-hidden="true">
+          <div class="cache"><span>Cache alive, 1 hour</span><span>Expired</span><i></i></div>
+          <div class="times"><span>13:00</span><span>14:00</span><span>14:30</span></div>
+          <p>Run /compact first?</p>
+        </div>
+        <h3>You come back after a break</h3>
+        <p>When the prompt cache has expired on a large context, the next message is paid for in full. frugly asks once, unless Claude Code compacts by itself.</p>
+      </article>
+      <article class="b-recap">
+        <div class="art art-recap" aria-hidden="true">
+          <svg viewBox="0 0 420 150"><path class="main" d="M20 112H400"/><path class="twig" d="M110 112C150 112 150 46 196 46H330"/><g class="dot"><circle cx="50" cy="112" r="8"/><circle cx="110" cy="112" r="8"/><circle cx="310" cy="112" r="8"/></g><g class="tip"><circle cx="212" cy="46" r="8"/><circle cx="268" cy="46" r="8"/><circle cx="330" cy="46" r="11"/></g><text x="196" y="22">refund-email</text></svg>
+          <ul><li>2 commits</li><li>2 changed files</li></ul>
+        </div>
+        <h3>The conversation was compacted</h3>
+        <p>The agent gets the branch, the last commits, the changed files and the changed plans, so it does not have to look for its place.</p>
+      </article>
+      <article class="b-rules" id="rules">
+        <div>
+          <h3>And one set of rules for every assistant</h3>
+          <p>Optional: keep rules, skills and agents in one folder. <code>frugly generate</code> writes the files that each assistant reads, and never replaces a file that you wrote by hand.</p>
+          <div class="cmd"><pre><code>frugly init --rules</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+          <p class="small">In CI, <code>frugly generate --check</code> fails when a file differs from its source. <a href="docs/configuration.html">Configuration</a></p>
+        </div>
+        <div class="flow" role="img" aria-label="The folder agent-system holds rules, skills and agents. From it, frugly generate writes CLAUDE.md, AGENTS.md, and the skills folders of Claude Code and Codex.">
+      <ul><li>agent-system/rules<small>Rules</small></li><li>agent-system/skills<small>Skills</small></li><li>agent-system/agents<small>Agents</small></li></ul>
+      <svg viewBox="0 0 64 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#8757f2"/><stop offset="1" stop-color="#0f62fe"/></linearGradient></defs><g fill="none" stroke="url(#fg)" stroke-width="2" vector-effect="non-scaling-stroke"><path d="M0 30C40 30 24 24 64 24"/><path d="M0 30C40 30 24 71 64 71"/><path d="M0 95C40 95 24 119 64 119"/><path d="M0 95C40 95 24 166 64 166"/><path d="M0 160C40 160 24 119 64 119"/></g></svg>
+      <ul><li>CLAUDE.md</li><li>AGENTS.md</li><li>.claude/</li><li>.agents/</li></ul>
     </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="skills" aria-labelledby="skills-title">
+  <div class="wrap">
+    <div class="section-head wide">
+      <h2 id="skills-title">Skills that make the work complete</h2>
+      <p>The agent forgets a test, breaks old data, or guesses where it should ask. These skills make that rarer, in any language. Here is what changed when the same tasks ran with and without them.</p>
+    </div>
+    <div class="skill-board">
+      <div>
+      <ul class="pairs">
+        <li class="pairs-head" aria-hidden="true"><span>Skill</span><span>Runs that got it right</span><span><b class="off">without</b><b class="on">with</b></span></li>
+        <li><a href="skills.html#change-workflow"><code>change-workflow</code></a><p>Nothing is missing at the end: no test, no README entry</p><div class="pair" role="img" aria-label="Without the skill 28 of 36, with it 36 of 36"><span style="--n:77.8%"><i></i>28</span><span class="on" style="--n:100.0%"><i></i>36 <small>of 36</small></span></div></li>
+        <li><a href="skills.html#database-changes"><code>database-changes</code></a><p>A new unique rule works on old data with duplicates</p><div class="pair" role="img" aria-label="Without the skill 0 of 6, with it 6 of 6"><span style="--n:0.0%"><i></i>0</span><span class="on" style="--n:100.0%"><i></i>6 <small>of 6</small></span></div></li>
+        <li><a href="skills.html#database-changes"><code>database-changes</code></a><p>A changed list gets a test that counts its queries</p><div class="pair" role="img" aria-label="Without the skill 0 of 8, with it 5 of 8"><span style="--n:0.0%"><i></i>0</span><span class="on" style="--n:62.5%"><i></i>5 <small>of 8</small></span></div></li>
+        <li><a href="skills.html#design-styles"><code>design-styles</code></a><p>A switch that is off can be seen</p><div class="pair" role="img" aria-label="Without the skill 15 of 20, with it 19 of 20"><span style="--n:75.0%"><i></i>15</span><span class="on" style="--n:95.0%"><i></i>19 <small>of 20</small></span></div></li>
+      </ul>
+      <div class="add-skills">
+        <div class="cmd"><pre><code>frugly init --skills all</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
+        <p class="small">Off until you add them. The starter skills cost 4% more tokens on average, the optional ones about a fifth more per run.</p>
+        <a class="btn btn-primary" href="skills.html">See every skill <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      </div>
+      <aside>
+        <h3>And these</h3>
+        <ul class="more-skills">
+          <li><a href="skills.html#ask-first"><code>ask-first</code></a> asks before a choice that is hard to undo</li>
+          <li><a href="skills.html#project-notes"><code>project-notes</code></a> keeps the lessons that the code does not show</li>
+          <li><a href="skills.html#spec-and-plan"><code>spec-and-plan</code></a> won 12 of 12 blind comparisons of design documents</li>
+          <li><a href="skills.html#api-changes"><code>api-changes</code></a> keeps old clients working. It helps smaller models most</li>
+          <li><a href="skills.html#access-and-security"><code>access-and-security</code></a> shows people only their own records. It also helps smaller models most</li>
+        </ul>
+      </aside>
+    </div>
+    <p class="source">Claude Sonnet, small test projects, December 2026. <code>change-workflow</code> was tested together with the other two starter skills. <a href="docs/measurements.html#what-the-skills-change">All the numbers, also for Haiku</a></p>
   </div>
 </section>
 
@@ -172,6 +223,8 @@ FAIL    shop/internal/refund    0.004s</span>
         <tr><th scope="row">When it compacts</th><td data-label="Claude Code"><div>Near 400k tokens on the newest models</div></td><td class="ours" data-label="With frugly"><div>At 300k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>Both let you change it</div></td></tr>
         <tr><th scope="row">You come back after a break</th><td data-label="Claude Code"><div>Compacts long sessions by itself, from 200k tokens</div></td><td class="ours" data-label="With frugly"><div>Holds your message once and asks, from 150k tokens</div></td><td data-label="Difference"><div><span class="diff small">Small</span>More useful in Codex</div></td></tr>
         <tr><th scope="row">After a compaction</th><td data-label="Claude Code"><div>A summary and a fresh Git status</div></td><td class="ours" data-label="With frugly"><div>Branch, commits, changed files and changed plans</div></td><td data-label="Difference"><div><span class="diff same">Same</span></div></td></tr>
+        <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>The same, with rules that keep it small and a table that says where to start</div></td><td data-label="Difference"><div><span class="diff small">Small</span>The table comes with the skills</div></td></tr>
+        <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Eight skills for tests, data, access, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
       </tbody>
     </table>
@@ -183,11 +236,20 @@ FAIL    shop/internal/refund    0.004s</span>
         <tr><th scope="row">Pick it when</th><td class="ours" data-label="frugly"><div>Sessions get long, and you debug in them</div></td><td data-label="RTK"><div>Commands print a lot</div></td><td data-label="Graphify"><div>The agent has to find its way in a large codebase</div></td></tr>
         <tr><th scope="row">Shortens command output</th><td class="ours" data-label="frugly"><div>Passing checks and container logs</div></td><td data-label="RTK"><div><b>More than 100 commands</b></div></td><td data-label="Graphify"><div>Not its purpose</div></td></tr>
         <tr><th scope="row">Compaction waits for a failing check</th><td class="ours" data-label="frugly"><div><b>Yes</b></div></td><td data-label="RTK"><div>Not documented</div></td><td data-label="Graphify"><div>Not documented</div></td></tr>
-        <tr><th scope="row">Answers questions about the code</th><td class="ours" data-label="frugly"><div>No</div></td><td data-label="RTK"><div>No</div></td><td data-label="Graphify"><div><b>Yes, from a graph</b></div></td></tr>
+        <tr><th scope="row">How the agent finds code</th><td class="ours" data-label="frugly"><div>Normal search, kept small by rules. A graph may follow</div></td><td data-label="RTK"><div>Normal search, with shorter output</div></td><td data-label="Graphify"><div><b>Asks a knowledge graph</b></div></td></tr>
+        <tr><th scope="row">Skills for complete work</th><td class="ours" data-label="frugly"><div><b>Eight, for any language</b></div></td><td data-label="RTK"><div>Not its purpose</div></td><td data-label="Graphify"><div>One, for its graph</div></td></tr>
         <tr><th scope="row">Assistants</th><td class="ours" data-label="frugly"><div>Claude Code, and Codex in part</div></td><td data-label="RTK"><div><b>18</b></div></td><td data-label="Graphify"><div><b>More than 20</b></div></td></tr>
         <tr><th scope="row">Windows</th><td class="ours" data-label="frugly"><div>Not tested</div></td><td data-label="RTK"><div><b>Yes</b></div></td><td data-label="Graphify"><div><b>Yes</b></div></td></tr>
       </tbody>
     </table>
+    <h3 id="compare-search">How the agent finds code</h3>
+    <p class="sub">Reading the wrong files is what fills a session. There are three ways to keep it down.</p>
+    <div class="lanes">
+      <section><h4>frugly today</h4><ol><li>Look up the task in a table: where to start</li><li>Search wide in a subagent, which returns only the answer</li><li>Read that range, not the whole file</li></ol><p>Nothing to build, and nothing gets out of date.</p></section>
+      <section class="planned"><h4>frugly, planned <span>not built yet</span></h4><ol><li>Count the searches in a row</li><li>At a limit, point to a subagent</li><li>Then to a knowledge graph, if the project has one</li></ol><p>It comes only if a test shows that it helps. <a class="nb" href="docs/todo.html#search-limit-then-a-code-graph">The plan</a></p></section>
+      <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files. The graph has to be kept up to date.</p></section>
+    </div>
+    <p class="why-graph"><b>Why we do not start with a graph:</b> in our test, an agent that had to ask Graphify first sent 13% to 55% more tokens in four repositories, and its answers were not better. It did best on questions with ten or more look-ups: from 17% fewer tokens to 3% more. Your codebase can differ.</p>
     <p class="source">From the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>
@@ -212,40 +274,7 @@ FAIL    shop/internal/refund    0.004s</span>
   </div>
 </section>
 
-<section class="section soft" id="extras" aria-labelledby="extras-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="extras-title">Two extras, off until you add them</h2>
-      <p>You do not need them for smaller sessions.</p>
-    </div>
-    <div class="split extras">
-      <div id="rules">
-        <h3>One set of rules for every assistant</h3>
-        <p>Keep rules, skills and agents in one folder. <code>frugly generate</code> writes the files that each assistant reads. It does not replace a file that you wrote by hand.</p>
-    <div class="flow" role="img" aria-label="The folder agent-system holds rules, skills and agents. From it, frugly generate writes CLAUDE.md, AGENTS.md, and the skills folders of Claude Code and Codex.">
-      <ul><li>agent-system/rules<small>Rules</small></li><li>agent-system/skills<small>Skills</small></li><li>agent-system/agents<small>Agents</small></li></ul>
-      <svg viewBox="0 0 64 190" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#ff8a1f"/><stop offset=".5" stop-color="#8757f2"/><stop offset="1" stop-color="#0f62fe"/></linearGradient></defs><g fill="none" stroke="url(#fg)" stroke-width="2" vector-effect="non-scaling-stroke"><path d="M0 30C40 30 24 24 64 24"/><path d="M0 30C40 30 24 71 64 71"/><path d="M0 95C40 95 24 119 64 119"/><path d="M0 95C40 95 24 166 64 166"/><path d="M0 160C40 160 24 119 64 119"/></g></svg>
-      <ul><li>CLAUDE.md</li><li>AGENTS.md</li><li>.claude/</li><li>.agents/</li></ul>
-    </div>
-        <div class="cmd"><pre><code>frugly init --rules</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-        <p class="small">In CI, <code>frugly generate --check</code> fails when a generated file differs from its source. <a href="docs/configuration.html">Configuration</a></p>
-      </div>
-      <div id="skills">
-        <h3>Skills for more complete work</h3>
-        <p>They tell the agent what else to update, how to prove it, and when to ask you first. They fit any language. <a href="skills.html">See all eight skills</a></p>
-        <dl class="bars">
-          <div><dt>Without the skills</dt><dd><span class="bar" style="--part:77.8%"></span>28 of 36</dd></div>
-          <div class="on"><dt>With the skills</dt><dd><span class="bar" style="--part:100%"></span>36 of 36</dd></div>
-        </dl>
-        <p class="small">Runs with nothing missing: no forgotten test and no forgotten README entry. Six small tasks, six runs each, Claude Sonnet, December 2026.</p>
-        <div class="cmd"><pre><code>frugly init --skills</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-        <p class="small"><b>What they cost:</b> on average 4% more tokens and 7 seconds more per run. <a href="docs/measurements.html#what-the-skills-change">All the numbers</a></p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="commands" aria-labelledby="commands-title">
+<section class="section soft" id="commands" aria-labelledby="commands-title">
   <div class="wrap split">
     <div>
       <h2 id="commands-title">Set it up from your terminal</h2>
@@ -266,7 +295,7 @@ FAIL    shop/internal/refund    0.004s</span>
   </div>
 </section>
 
-<section class="section soft" id="questions" aria-labelledby="questions-title">
+<section class="section" id="questions" aria-labelledby="questions-title">
   <div class="wrap split asks">
     <div>
       <h2 id="questions-title">Questions before you start</h2>
@@ -284,7 +313,7 @@ FAIL    shop/internal/refund    0.004s</span>
   </div>
 </section>
 
-<section class="section" id="docs" aria-labelledby="docs-title">
+<section class="section soft" id="docs" aria-labelledby="docs-title">
   <div class="wrap">
     <div class="section-head"><h2 id="docs-title">Documentation</h2><p>For the reasons behind it, read <a href="architecture.html">How frugly is designed</a>.</p></div>
     <!-- DOCS-LIST -->
@@ -292,11 +321,12 @@ FAIL    shop/internal/refund    0.004s</span>
   </div>
 </section>
 
-<section class="section closing" id="start" aria-labelledby="start-title">
+<section class="section closing night" id="start" aria-labelledby="start-title">
+  <canvas class="dots" data-dots="floor" aria-hidden="true"></canvas>
   <div class="wrap split">
     <div>
-      <h2 id="start-title">Try it on one project</h2>
-      <p>Install it, then give this to your agent. It shows you every change first.</p>
+      <h2 id="start-title" data-clear>Try it on one project</h2>
+      <p data-clear>Install it, then give this to your agent. It shows you every change first.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="docs/installation.html">Install frugly <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-secondary" href="docs/integration.html">Do it by hand</a>
@@ -304,7 +334,7 @@ FAIL    shop/internal/refund    0.004s</span>
     </div>
     <div>
       <div class="cmd"><pre><code>Set up frugly in this repository. Run `frugly init <span class="nb">--dry-run</span>`, show me what it would change, and wait for my yes. Then run `frugly init` and `frugly doctor`, and tell me the result.</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-      <p class="small">The Codex plugin needs <a href="docs/installation.html#codex-plugin">one more command</a> first.</p>
+      <p class="small" data-clear>The Codex plugin needs <a href="docs/installation.html#codex-plugin">one more command</a> first.</p>
     </div>
   </div>
 </section>
@@ -313,5 +343,6 @@ FAIL    shop/internal/refund    0.004s</span>
 <!-- FOOTER -->
 <script src="site.js" defer></script>
 <script src="film.js" defer></script>
+<script src="dots.js" defer></script>
 </body>
 </html>

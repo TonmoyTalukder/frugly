@@ -321,7 +321,7 @@ def doc_page(sprite: str, name: str, title: str, about: str, body: str, contents
 def stamp(out: Path) -> None:
     """Browsers keep the style and the script for ten minutes. A name that changes with the content
     keeps a new page from being shown with an old style."""
-    for name in ("styles.css", "site.js", "film.js"):
+    for name in ("styles.css", "site.js", "film.js", "dots.js"):
         version = hashlib.sha256((out / name).read_bytes()).hexdigest()[:10]
         for page in out.rglob("*.html"):
             text = page.read_text(encoding="utf-8")
@@ -374,6 +374,8 @@ def main() -> None:
         if f"<!-- {mark} -->" not in home:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)
+    # the header starts in the colours of the first screen
+    home = home.replace('<header class="top">', '<header class="top night over">', 1)
     (out / "index.html").write_text(home, encoding="utf-8")
     for name, make in (("skills", skill_page), ("architecture", article)):
         page, entries = make((out / f"{name}.html").read_text(encoding="utf-8"))

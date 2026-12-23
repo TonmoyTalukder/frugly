@@ -109,6 +109,10 @@
     btn._t = setTimeout(() => { label.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
   });
 
+  // The stairs of "why" build up once, when they come into view.
+  const why = document.querySelector(".why");
+  if (why) new IntersectionObserver(([e], me) => { if (e.isIntersecting) { why.classList.add("build"); me.disconnect(); } }, { threshold: 0.35 }).observe(why);
+
   // Header rule once the page scrolls; the mobile menu.
   const top = document.querySelector(".top");
   const onScroll = () => top?.classList.toggle("scrolled", scrollY > 8);

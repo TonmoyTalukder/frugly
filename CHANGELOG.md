@@ -7,7 +7,8 @@
 - `frugly link` and `frugly init` add the command to your own terminal with the Codex plugin too. Before, they did that
   for the Claude Code plugin only.
 - A new page compares [Claude Code by itself, frugly, RTK and Graphify](docs/comparison.md), and says where frugly adds
-  little. The home page is arranged anew, with this comparison and the common questions.
+  little. It also says how each one finds code, and what we plan there.
+- The home page has a new design, with the comparison, the common questions, and what the skills changed in tests.
 
 ## 0.1.0-beta.3 - 2026-12-23
 
