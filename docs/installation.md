@@ -37,7 +37,7 @@ uv tool install git+https://github.com/TonmoyTalukder/frugly
 These commands install the newest state of `main`. For exactly this beta, add its tag:
 
 ```bash
-pipx install git+https://github.com/TonmoyTalukder/frugly@v0.1.0-beta.2
+pipx install git+https://github.com/TonmoyTalukder/frugly@v0.1.0-beta.3
 ```
 
 Check it:

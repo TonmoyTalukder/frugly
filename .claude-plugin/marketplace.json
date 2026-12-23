@@ -11,7 +11,7 @@
       "name": "frugly",
       "source": "./",
       "description": "Keeps coding-agent sessions small: trims routine output, times compaction, keeps rules in one place.",
-      "version": "0.1.0-beta.2"
+      "version": "0.1.0-beta.3"
     }
   ]
 }

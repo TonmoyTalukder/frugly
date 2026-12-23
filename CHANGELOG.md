@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.3 - 2026-12-23
 
 - `frugly compact-window 200k` changes when Claude Code compacts, for the project or with `--local` only for you.
 - `frugly set` shows every setting, and `frugly set <name> <value>` changes one. Before, you had to edit `.frugly.json`.
