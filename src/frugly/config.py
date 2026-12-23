@@ -127,7 +127,7 @@ def main_checkout(root: Path) -> Path:
         if link.is_file():
             tree = Path(link.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
             if tree.is_absolute() and tree.parent.name == "worktrees" and tree.parents[1].name == ".git":
-                return tree.parents[2]
+                return tree.parents[2].resolve()  # as `find_root` gives it
     except (OSError, UnicodeError):
         pass
     return root

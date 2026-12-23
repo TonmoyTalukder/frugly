@@ -245,8 +245,8 @@ def report(records: list[dict], root: Path, launcher: str = "frugly") -> list[st
 def slim(root: Path, name: str, records: list[dict], tools: str | None, config: Config,
          dry_run: bool = False) -> list[str]:
     """Write a `tools` line into the file of a subagent, with the tools that it really used."""
-    from .files import FileError, apply, describe, read_text
     from . import banner
+    from .files import FileError, apply, describe, read_text
     from .generate import is_generated
 
     known = definitions(root)

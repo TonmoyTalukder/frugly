@@ -286,6 +286,7 @@ class OlderVersion(Case):
 class Root(Case):
     def setUp(self):
         super().setUp()
+        self.dir, self.root = self.dir.resolve(), self.root.resolve()  # on macOS, the temporary folder is a symlink
         self.put(".frugly.json", '{"compact": {"stage": 7}}')
         self.inner = self.root / "libs/inner"
         self.inner.mkdir(parents=True)
@@ -313,6 +314,11 @@ class Root(Case):
     def test_a_worktree_is_its_own_checkout(self):
         (self.inner / ".git").write_text(f"gitdir: {self.root}/.git/worktrees/x\n", encoding="utf-8")
         self.assertEqual(self.stage(self.root)[1], self.inner)
+
+    def test_a_worktree_through_a_symlink(self):
+        (self.dir / "link").symlink_to(self.root)
+        (self.inner / ".git").write_text(f"gitdir: {self.dir}/link/.git/worktrees/x\n", encoding="utf-8")
+        self.assertEqual(config.main_checkout(self.inner), self.root)
 
     def test_a_repository_somewhere_else(self):
         other = self.dir / "other"

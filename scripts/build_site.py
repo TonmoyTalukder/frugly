@@ -16,8 +16,6 @@ import shutil
 import sys
 from pathlib import Path
 
-from markdown_it import MarkdownIt
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
@@ -142,9 +140,16 @@ def link(source: str, href: str) -> str:
     return page + (f"#{anchor}" if anchor else "")
 
 
+def markdown(text: str, tables: bool = True) -> str:
+    from markdown_it import MarkdownIt  # here, so that a wrong option gets its answer without the package
+
+    parser = MarkdownIt("commonmark")
+    return (parser.enable("table") if tables else parser).render(text)
+
+
 def render(source: str) -> tuple[str, str, list[tuple[str, str]], list[dict]]:
     """(title, body, table of contents, search entries)"""
-    body = MarkdownIt("commonmark").enable("table").render((ROOT / source).read_text(encoding="utf-8"))
+    body = markdown((ROOT / source).read_text(encoding="utf-8"))
     body = re.sub(r"<td>(?=<code>(?:[^<]{1,9}|frugly [a-z-]{2,12})</code></td>)", '<td class="short">', body)  # not broken on a phone
     head = re.match(r"<h1>(.*?)</h1>\n", body, re.S)
     title, body = words(head[1]), body[head.end():]
@@ -188,7 +193,7 @@ def skill_page(page: str) -> tuple[str, list[dict]]:
             text = text.replace(mark, value)
         head, body = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S).groups()
         when = re.search(r'^description: "(.*)"$', head, re.M)[1]
-        full = MarkdownIt("commonmark").enable("table").render(re.sub(r"<!--.*?-->\n", "", body))
+        full = markdown(re.sub(r"<!--.*?-->\n", "", body))
         full = re.sub(r"<h1>.*?</h1>\n", "", full, count=1)
         full = re.sub(r"<(/?)h[23]>", r"<\1h4>", full).replace("<table>", '<div class="scroll"><table>')
         full = full.replace("</table>", "</table></div>")
@@ -262,7 +267,9 @@ def team_board() -> str:
 
 def team_page(page: str) -> tuple[str, list[dict]]:
     """Every role, from its own file: nothing on this page is written twice."""
-    render_ = MarkdownIt("commonmark").render
+    def render_(text: str) -> str:
+        return markdown(text, tables=False)
+
     tabs, stage, index = "", "", []
     for group, roles in team.GROUPS.items():
         tabs += f'<p class="group" role="presentation">{group}</p>'
