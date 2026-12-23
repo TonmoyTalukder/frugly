@@ -14,12 +14,15 @@ HEADS = ("<defs>" + "".join(
 # file, what is in it, which way the data goes, and the parts that use it
 FILES = [
     ("Session transcript", "messages, tokens, results", "read", "idle gate"),
-    (".frugly.json", "your settings", "read", "trim idle gate recap"),
+    ("Code graph", "names, files, lines", "both", "search"),
+    (".frugly.json", "your settings", "read", "trim search idle gate recap"),
     ("Git", "branch, commits, files", "read", "recap"),
-    ("Session file", "what was postponed", "both", "trim idle gate"),
+    ("Session file", "small notes", "both", "trim search idle gate"),
     ("Saved outputs", "the full text", "write", "trim"),
 ]
 PARTS = [
+    ("search", "Search", "An option, off by default. The event holds what the agent just searched and read. frugly counts it. When the search gets long, "
+     "it asks the graph of your code, and answers with the lines to read next."),
     ("trim", "Trim", "The event holds the command and its output. frugly reads the settings, saves the full output, and "
      "answers with a shorter one. It also notes the size of the model window for the gate."),
     ("idle", "Idle rule", "The event holds your message. frugly reads from the transcript when the last call was and how "
@@ -29,7 +32,7 @@ PARTS = [
     ("recap", "Recap", "The event says that compaction is done. frugly asks Git for the branch, the last commits and the "
      "changed files, and answers with them. It writes nothing."),
 ]
-EVERY = "trim idle gate recap"
+EVERY = "trim search idle gate recap"
 ALL = "Claude Code writes the transcript by itself. frugly only reads it. When the agent needs a hidden line, it opens the saved output."
 
 
@@ -53,15 +56,15 @@ def _wide() -> str:
     out = [_box(0, 62, 178, 326, "Claude Code", "the session", "host", EVERY),
            '<rect class="core" x="276" y="62" width="186" height="326" rx="9"/>'
            '<text class="core-t" x="292" y="92">frugly</text><text class="core-s" x="292" y="111">one short process</text>']
-    out += [_box(290, 128 + i * 62, 158, 50, name, "", "part", key) for i, (key, name, _) in enumerate(PARTS)]
+    out += [_box(290, 124 + i * 52, 158, 44, name, "", "part", key) for i, (key, name, _) in enumerate(PARTS)]
     out += [_arrow("M178 160H272", "w", "event", EVERY, "1 event", (225, 150)),
             _arrow("M276 300H182", "w", "event", EVERY, "4 answer", (228, 290))]
     for i, (name, about, way, uses) in enumerate(FILES):
-        y = 62 + i * 68
-        out.append(_box(560, y, 180, 54, name, about, "file", uses))
-        line = f"M462 {y + 27}H556" if way != "read" else f"M560 {y + 27}H466"
+        y = 62 + i * 56
+        out.append(_box(560, y, 180, 46, name, about, "file", uses))
+        line = f"M462 {y + 25}H556" if way != "read" else f"M560 {y + 25}H466"
         label = {"read": "2 reads", "write": "3 writes", "both": "2, 3 both"}[way]
-        out.append(_arrow(line, "w", "write" if way != "read" else "read", uses, label, (511, y + 18), way == "both"))
+        out.append(_arrow(line, "w", "write" if way != "read" else "read", uses, label, (511, y + 16), way == "both"))
     out += [_arrow("M89 62V22H650V58", "w", "event", "always", "writes every message, command and result", (370, 14)),
             _arrow("M650 388V428H89V392", "w", "read", "trim", "the agent opens the full text only when it needs it", (370, 420))]
     return (f'<svg class="wide-only" viewBox="0 0 740 440" aria-hidden="true">{HEADS.replace("{p}", "w")}'
@@ -72,18 +75,18 @@ def _narrow() -> str:
     out = [_box(0, 1, 340, 52, "Claude Code", "writes the session transcript by itself", "host", EVERY),
            _arrow("M90 53V103", "n", "event", EVERY, "1 event", (130, 82)),
            _arrow("M250 107V57", "n", "event", EVERY, "4 answer", (206, 82)),
-           '<rect class="core" x="0" y="107" width="340" height="150" rx="9"/><text class="core-t" x="14" y="132">frugly</text>'
+           '<rect class="core" x="0" y="107" width="340" height="202" rx="9"/><text class="core-t" x="14" y="132">frugly</text>'
            '<text class="core-s" x="76" y="131">one short process</text>']
     out += [_box(12 + (i % 2) * 161, 146 + (i // 2) * 52, 155, 44, name, "", "part", key)
             for i, (key, name, _) in enumerate(PARTS)]
-    out += [_arrow("M90 311V261", "n", "read", EVERY, "2 reads", (130, 290)),
-            _arrow("M250 257V307", "n", "write", "trim idle gate", "3 writes", (206, 290))]
+    out += [_arrow("M90 363V313", "n", "read", EVERY, "2 reads", (130, 342)),
+            _arrow("M250 309V359", "n", "write", "trim search idle gate", "3 writes", (206, 342))]
     for i, (name, about, way, uses) in enumerate(FILES):
-        y = 311 + i * 60
+        y = 363 + i * 60
         out.append(_box(0, y, 340, 52, name, about, "file", uses))
         label = {"read": "read", "write": "written", "both": "read, written"}[way]
         out.append(f'<g data-uses="{uses}"><text class="s" x="326" y="{y + 31}" text-anchor="end">{label}</text></g>')
-    return (f'<svg class="narrow-only" viewBox="0 0 340 604" aria-hidden="true">{HEADS.replace("{p}", "n")}'
+    return (f'<svg class="narrow-only" viewBox="0 0 340 716" aria-hidden="true">{HEADS.replace("{p}", "n")}'
             f'{"".join(out)}</svg>')
 
 
@@ -159,7 +162,7 @@ def _day(width: int, height: int, small: bool) -> str:
 def day() -> str:
     links = "".join(f'<li><a href="#{key}"><time>{time}</time><b>{title}</b><span>{text}</span></a></li>'
                     for _, _, key, time, title, text in MOMENTS)
-    return ('<figure class="day"><p>How large the conversation is during one working day, and the four moments when frugly acts</p>'
+    return ('<figure class="day"><p>How large the conversation is during one working day, and four moments when frugly acts</p>'
             f'{_day(1120, 330, False)}{_day(350, 250, True)}<ol>{links}</ol>'
             "<figcaption>An example day. The curve is a sketch, not a measurement.</figcaption></figure>")
 

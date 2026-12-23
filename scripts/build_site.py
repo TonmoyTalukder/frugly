@@ -37,6 +37,7 @@ DOCS = [
     ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
     ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
+    ("search", "docs/search.md", "Search and the code graph", "What happens in a long search, and how to ask the graph"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
     ("comparison", "docs/comparison.md", "Comparison", "Claude Code by itself and with frugly; frugly, RTK and "
      "Graphify"),
@@ -53,15 +54,15 @@ DOCS = [
     ("todo", "docs/todo.md", "Not built yet", "Ideas that are written down, with what was measured"),
 ]
 # the pages that the home page names; the others are one link away
-FIRST = ("installation", "integration", "commands", "configuration", "comparison", "troubleshooting")
+FIRST = ("installation", "integration", "commands", "configuration", "search", "comparison", "troubleshooting")
 PAGES = {source: f"{page}.html" for page, source, *_ in DOCS} | {"docs/README.md": "index.html"}
 
 # the examples of the architecture page; what frugly makes of them is worked out by the code itself
 COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make go test pass"',
             "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
 # the menu of the architecture page, where the heading itself is too long
-SHORT = {"problem": "The problem", "overview": "How the data flows", "trim": "Trim", "gate": "Gate", "recap": "Recap",
-         "idle": "Idle rule", "constraints": "What it must never do", "measured": "Measurements",
+SHORT = {"problem": "The problem", "overview": "How the data flows", "search": "Search", "trim": "Trim", "gate": "Gate",
+         "recap": "Recap", "idle": "Idle rule", "constraints": "What it must never do", "measured": "Measurements",
          "rejected": "Ideas that did not make it", "platforms": "Claude Code and Codex"}
 TABINDEX = ' tabindex="-1"'
 HERE = ' aria-current="page"'

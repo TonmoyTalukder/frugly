@@ -1,4 +1,4 @@
-// The film on the home page: the data flow drawing, played as five scenes on a canvas.
+// The film on the home page: the data flow drawing, played as six scenes on a canvas.
 // Every frame is worked out from the scene and the time alone, so it can stop, jump and repeat.
 (() => {
   const box = document.querySelector("[data-film]");
@@ -14,12 +14,12 @@
     [-0.707, -0.022, 0.155, "#ff5b5e"], [-0.492, -0.263, 0.144, "#ff694b"], [-0.199, -0.321, 0.133, "#ff7837"], [0.043, -0.190, 0.122, "#ff8624"],
     [0.129, 0.046, 0.111, "#ff8f1f"], [0.031, 0.252, 0.100, "#ff971f"], [-0.168, 0.302, 0.090, "#ff9e1f"], [-0.298, 0.175, 0.079, "#ffa51f"],
   ];
-  const PARTS = ["Trim", "Idle rule", "Gate", "Recap"];
-  const [TRIM, IDLE, GATE, RECAP] = [0, 1, 2, 3];
-  const FILES = [["Session transcript", "messages, tokens, results"], [".frugly.json", "your settings"],
-    ["Git", "branch, commits, files"], ["Session file", "what was postponed"], ["Saved outputs", "the full text"]];
-  const [SCRIPT, SETTINGS, GIT, MEMORY, SAVED] = [0, 1, 2, 3, 4];
-  const USES = [[SETTINGS, MEMORY, SAVED], [SCRIPT, SETTINGS, MEMORY], [SCRIPT, SETTINGS, MEMORY], [SETTINGS, GIT]];
+  const PARTS = ["Search", "Trim", "Idle rule", "Gate", "Recap"];
+  const [SEARCH, TRIM, IDLE, GATE, RECAP] = [0, 1, 2, 3, 4];
+  const FILES = [["Session transcript", "messages, tokens, results"], ["Code graph", "names, files, lines"], [".frugly.json", "your settings"],
+    ["Git", "branch, commits, files"], ["Session file", "small notes"], ["Saved outputs", "the full text"]];
+  const [SCRIPT, GRAPH, SETTINGS, GIT, MEMORY, SAVED] = [0, 1, 2, 3, 4, 5];
+  const USES = [[GRAPH, SETTINGS, MEMORY], [SETTINGS, MEMORY, SAVED], [SCRIPT, SETTINGS, MEMORY], [SCRIPT, SETTINGS, MEMORY], [SETTINGS, GIT]];
 
   /* ------------------------------------------------------------ the five scenes */
   // lines: [time, text, colour, { type: seconds to type it, until: when it folds away }]
@@ -41,6 +41,15 @@
         { at: 8.2, k: 0.58, part: RECAP, event: "compacted", reads: [[GIT, "branch, files", GREEN]], writes: [], answer: "your place", tint: GREEN }],
       says: [[0, "One session with an agent, and four moments when frugly steps in."], [3.1, "Each time, a short program reads what it needs and gives one answer."],
         [6.6, "Then it is gone. There is no server, and nothing leaves your machine."]] },
+
+    { seconds: 12, tokens: [[0, 60], [1.4, 61], [3, 84], [7, 84], [7.7, 86], [12, 87]],
+      lines: [[0.1, "> why is a partial refund two cents off?", SAFFRON, { type: 0.9 }], [1.3, "Grep(partial refund)", INK], [1.6, "Read(internal/refund/a.go)", INK],
+        [1.9, "Grep(RoundCents)", INK], [2.2, "Read(internal/order/total.go)", INK], [2.5, "Grep(remainder)", INK],
+        [7, "frugly: 5 look-ups in a row. Not opened yet, from the code graph:", SAFFRON], [7.3, "- internal/money/split.go: Split 12-19", SAFFRON],
+        [7.6, "12  func Split(total, parts int) []int {", SOFT], [7.75, "13      share := total / parts", SOFT], [9.3, "Split drops the remainder. That is the cause.", INK, { type: 1 }]],
+      runs: [{ at: 3, k: 1, part: SEARCH, event: "5 look-ups", reads: [[GRAPH, "what fits, and where"]], writes: [[MEMORY, "count and names"]], answer: "exact lines" }],
+      says: [[0, "An option that you can turn on. The agent looks for a cause."], [3, "frugly counts. After five look-ups in a row, it asks the graph of your code."],
+        [5.4, "The graph was built in the background. It knows what is defined where, and what uses it."], [7, "The agent gets the exact lines, next to the result that it was waiting for."]] },
 
     { seconds: 10.6, tokens: [[0, 150], [10.6, 151]],
       lines: [[0.2, "> run the tests", SAFFRON, { type: 0.6 }], [1, "Bash(go test ./...)", INK],
@@ -130,18 +139,17 @@
   /* ------------------------------------------------------------ two stages: wide, and for a phone */
   const wide = { w: 1200, h: 600, size: 15, row: 22.5, bar: 42, foot: 66, zoom: 1.17, r: 16,
     host: [24, 56, 380, 488], core: [540, 56, 180, 488], logo: [630, 122, 44], name: [630, 190],
-    chips: PARTS.map((_, i) => [554, 208 + i * 82, 152, 68]), files: FILES.map((_, i) => [870, 56 + i * 101, 306, 84]) };
-  wide.ask = wide.chips.map(([x, y, , h], i) => curve(404, 200 + i * 26, x, y + h / 2 - 9));
-  wide.reply = wide.chips.map(([x, y, , h], i) => curve(x, y + h / 2 + 9, 404, 330 + i * 26));
+    chips: PARTS.map((_, i) => [554, 210 + i * 66, 152, 56]), files: FILES.map((_, i) => [870, 56 + i * 83.2, 306, 72]) };
+  wide.ask = wide.chips.map(([x, y, , h], i) => curve(404, 190 + i * 24, x, y + h / 2 - 9));
+  wide.reply = wide.chips.map(([x, y, , h], i) => curve(x, y + h / 2 + 9, 404, 330 + i * 24));
   wide.wires = wide.chips.map(([x, y, w, h]) => wide.files.map(([fx, fy, , fh]) => curve(x + w, y + h / 2, fx, fy + fh / 2)));
-  const tall = { w: 400, h: 690, size: 11.6, row: 16.8, bar: 32, foot: 50, zoom: 1, r: 13,
-    host: [10, 10, 380, 270], core: [10, 344, 380, 106], logo: [62, 388, 29], name: [62, 438],
+  const tall = { w: 400, h: 734, size: 11.6, row: 16.8, bar: 32, foot: 50, zoom: 1, r: 13,
+    host: [10, 10, 380, 270], core: [10, 344, 380, 150], logo: [62, 408, 29], name: [62, 460],
     chips: PARTS.map((_, i) => [118 + (i % 2) * 134, 355 + (i >> 1) * 44, 126, 38]),
-    files: FILES.map((_, i) => (i < 4 ? [10 + (i % 2) * 194, 514 + (i >> 1) * 58, 186, 50] : [10, 630, 380, 50])) };
+    files: FILES.map((_, i) => [10 + (i % 2) * 194, 558 + (i >> 1) * 58, 186, 50]) };
   tall.ask = tall.chips.map(() => bends([110, 280], [110, 344]));
   tall.reply = tall.chips.map(() => bends([290, 344], [290, 280]));
-  const lane = [bends([103, 450], [103, 514]), bends([297, 450], [297, 514]), bends([200, 450], [200, 597], [196, 597]),
-    bends([200, 450], [200, 597], [204, 597]), bends([200, 450], [200, 630])];
+  const lane = [bends([103, 494], [103, 558]), bends([297, 494], [297, 558]), ...[641, 699].flatMap((y) => [196, 204].map((x) => bends([200, 494], [200, y], [x, y])))];
   tall.wires = tall.chips.map(() => lane);
 
   /* ------------------------------------------------------------ drawing */
