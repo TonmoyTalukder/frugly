@@ -193,7 +193,8 @@ class Skills(TempCase):
         from frugly.skills import _wrong_place
         self.put("shop/orders.py", "class Orders:\n    def create(self):\n        pass\n")
         for token, wrong in (("shop/orders.py:Orders.create", ""), ("shop/orders.py", ""),
-                             ("shop/orders.py:cancel", "has no"), ("shop/gone.py:create", "does not exist"), ("shop:create", ""), ("make test:unit", ""),
+                             ("shop/orders.py:cancel", "has no"), ("shop/gone.py:create", "does not exist"),
+                             ("shop:create", ""), ("make test:unit", ""),
                              ("https://x.dev/a", "")):
             with self.subTest(token=token):
                 self.assertIn(wrong, _wrong_place(self.root, token))
