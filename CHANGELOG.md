@@ -6,6 +6,8 @@
   still asks when that is not certain, such as after the computer slept.
 - `frugly link` and `frugly init` add the command to your own terminal with the Codex plugin too. Before, they did that
   for the Claude Code plugin only.
+- A new optional skill, `architecture-review`, finds code that breaks the structure of a project: skipped layers,
+  circles, data with two owners, and a rule that exists twice. Add it with `frugly init --skills architecture-review`.
 - A new page compares [Claude Code by itself, frugly, RTK and Graphify](docs/comparison.md), and says where frugly adds
   little. It also says how each one finds code, and what we plan there.
 - The home page has a new design, with the comparison, the common questions, and what the skills changed in tests.

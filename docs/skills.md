@@ -15,12 +15,13 @@ What each skill does, with an example and its full text:
 | `ask-first` | Asks about choices that are hard to undo before any code is written |
 | `project-notes` | A place for lessons and decisions that the code does not show. It starts empty |
 
-Five more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
+Six more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
 all of them with `--skills all`:
 
 | Skill | For |
 |---|---|
 | `spec-and-plan` | Designing a system, and work that needs a written spec or plan |
+| `architecture-review` | Finding code that breaks the structure of the project: skipped layers, circles, data with two owners, a rule that exists twice. Not in 0.1.0-beta.3 yet, it comes with the next version |
 | `database-changes` | Tables, migrations, seed data, and lists that must not run a query per row |
 | `api-changes` | Routes, fields, errors and events that other code depends on |
 | `access-and-security` | Who may do what, on which records; sign-in, files, exports |
@@ -36,7 +37,7 @@ What they change in practice is in the [measurements](measurements.md#what-the-s
 
 ```bash
 frugly init --skills                          # change-workflow, ask-first, project-notes
-frugly init --skills all                      # and the five optional ones
+frugly init --skills all                      # and the six optional ones
 frugly init --skills database-changes         # add one later
 frugly init --skills change-workflow          # only this one
 ```

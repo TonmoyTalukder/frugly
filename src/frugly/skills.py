@@ -18,6 +18,7 @@ SETUP = "frugly-setup"
 STARTERS = (ENTRY, "ask-first", "project-notes")
 OPTIONAL = {  # name: when it fits a project
     "spec-and-plan": "changes take more than one sitting, or several people agree on them first",
+    "architecture-review": "the project has layers or modules, and someone reviews how it is built",
     "database-changes": "the project has its own stored data and migrations",
     "api-changes": "other code calls this project: a client, another service, or users of a package",
     "access-and-security": "users sign in, or records belong to a user, a team or a customer",

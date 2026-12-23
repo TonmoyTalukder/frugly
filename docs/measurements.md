@@ -59,3 +59,16 @@ time. The judges were asked about limits, failure and alternatives, which that s
 alone. They help a smaller model, such as one that you use for subagents. The optional skills raised the cost of a
 Sonnet run by about a fifth. Two rules in `database-changes` were sharpened after these runs showed misses. With the
 present text, all 6 runs on old data and all 6 runs on a changed list got it right.
+
+`architecture-review` was tested with one request, "Review the architecture of this project", on two Python projects
+made for this test. Each had eight planted breaks, of the kinds that the skill names:
+
+| Planted breaks that were found | Sonnet without | Sonnet with | Haiku without | Haiku with |
+|---|---|---|---|---|
+| 139 files, no architecture document, 5 runs each | 19 of 40 | 30 of 40 | 15 of 40 | 36 of 40 |
+| of these, a business rule that exists twice | 1 of 5 | 5 of 5 | 0 of 5 | 5 of 5 |
+| 34 files with an architecture document, 6 runs each | 48 of 48 | 48 of 48 | 46 of 48 | 48 of 48 |
+
+So it helps in a larger project whose rules nobody wrote down, and hardly in a small one. Personal data that leaves
+through a route was still missed in most runs on the larger project. There, a Sonnet review cost 9% more with the
+skill, and a Haiku review twice as much. A second Claude model compared each report with the list of breaks.

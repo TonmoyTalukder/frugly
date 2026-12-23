@@ -60,6 +60,13 @@
         <p class="tested">In 12 blind comparisons of design documents, the one written with this skill won each time. The judges looked at limits, failure and alternatives, which the skill also asks for.</p>
       </section>
 
+      <section data-skill="architecture-review" data-group="Optional" data-label="Finds where the structure breaks">
+        <p class="lead">For a review of a module or a whole project. It first finds the rules that your project already follows, written or not, and then looks for the code that breaks them. It reports, and changes nothing.</p>
+        <figure class="demo"><div class="note"><h3>The approval limit exists twice</h3><dl><dt>Where</dt><dd><code>services/orders</code> and <code>services/budgets</code></dd><dt>What goes wrong</dt><dd>One says “250,000 or more”, the other “more than 250,000”. An order of exactly 250,000 needs a signature, but the budget does not count it.</dd><dt>Smallest fix</dt><dd>The budget asks the order service.</dd></dl></div><figcaption>An example of a finding.</figcaption></figure>
+        <ul class="points"><li>Judges your code by your own structure, not by a favourite one.</li><li>Tries to disprove each finding before it reports it.</li><li>Keeps opinions apart, and at most three of them.</li></ul>
+        <p class="tested">In a project of 139 files without an architecture document, five reviews with this skill found 30 of 40 planted breaks, and five without it found 19 (Claude Sonnet). In a small project with such a document, both found all of them. This skill comes with the version after 0.1.0-beta.3.</p>
+      </section>
+
       <section data-skill="database-changes" data-group="Optional" data-label="Changes data without losing rows">
         <p class="lead">For tables, migrations and seed data. It makes a change safe for the rows that already exist, and keeps lists from running one query for each row.</p>
         <figure class="demo"><ol class="flow-steps"><li><b>Add</b> the new field as optional</li><li><b>Fill</b> the existing rows</li><li><b>Require</b> it</li></ol><figcaption>The safe order for a new required field.</figcaption></figure>

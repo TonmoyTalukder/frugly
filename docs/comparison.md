@@ -38,7 +38,7 @@ All three can save tokens, but they solve different problems.
 | Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
 | How the agent finds code | Normal search, [with rules that keep it small](#how-the-agent-finds-code). A graph is planned, not built | Normal search, with shorter output | **It asks a graph of the code** |
-| Skills for complete work | **Eight, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
+| Skills for complete work | **Nine, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |
 | Assistants | Claude Code, and Codex in part | **18** | **More than 20** |
 | Windows | Not tested | **Yes** | **Yes** |
