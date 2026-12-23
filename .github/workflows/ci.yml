@@ -80,25 +80,27 @@ jobs:
       - name: The install commands
         if: github.event_name == 'push'
         run: |
-          python3.14 -m pip install --quiet pipx uv
-          export PATH="$HOME/.local/bin:$PATH"
-          # The image sets shared folders, which pipx refuses. These are the ones of a normal Mac.
-          export PIPX_HOME="$HOME/.local/share/pipx" PIPX_BIN_DIR="$HOME/.local/bin" PIPX_MAN_DIR="$HOME/.local/share/man"
-          pipx() { python3.14 -m pipx "$@"; }
-          uv() { python3.14 -m uv "$@"; }
+          for version in 3.10 3.12 3.14; do "python$version" -m pip uninstall --quiet -y frugly; done
           check() {
-            mkdir "$1" && cd "$1" && git init -q . && echo '{}' > package.json
-            "$HOME/.local/bin/frugly" init --platform claude,agents
-            "$HOME/.local/bin/frugly" doctor --strict
-            "$HOME/.local/bin/frugly" uninstall
+            hash -r
+            command -v frugly
+            mkdir "$1"
+            cd "$1"
+            git init -q .
+            echo '{}' > package.json
+            frugly init --platform claude,agents
+            frugly doctor --strict
+            frugly uninstall
             cd ..
           }
           pipx install "$SOURCE"
           pipx install --force "$SOURCE"
           check with-pipx
           pipx uninstall frugly
+          pipx install uv
           uv tool install "$SOURCE"
           uv tool install --force "$SOURCE"
+          export PATH="$(uv tool dir --bin):$PATH"
           check with-uv
           uv tool uninstall frugly
 
