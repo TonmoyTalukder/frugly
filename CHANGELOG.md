@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.6 - 2026-12-23
 
 - [Engineers](docs/engineers.md): twenty subagents for the roles of a software team, in any language, from `software-architect` and
   `ui-ux-engineer` to `pr-reviewer`. `frugly init` adds the ones that [fit the project](docs/engineers.md#which-ones-your-project-gets): no frontend engineer for
