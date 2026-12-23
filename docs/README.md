@@ -4,6 +4,7 @@
 |---|---|
 | [Installation](installation.md) | Every install method, a copy in the repository, updating, removing |
 | [Integration](integration.md) | Adding it to a project: Go, Next.js, Java, Python, Laravel and others; monorepos, containers, CI, teams |
+| [Commands](commands.md) | Every command and its options, and the usual setup |
 | [Configuration](configuration.md) | Changing settings from the terminal, the compaction window, every setting, the generator |
 | [Skills](skills.md) | The starter skills, their task table, and skills by others |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes, and the known limits |

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (finds the package)
 
-from frugly import __version__, config, gate, settings
+from frugly import __version__, cli, config, gate, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [*sorted(ROOT.glob("*.md")), *sorted((ROOT / "docs").glob("*.md"))]
@@ -65,6 +65,17 @@ class Docs(unittest.TestCase):
             for name in [f"{key}.{sub}" for sub in value] if isinstance(value, dict) else [key]:
                 with self.subTest(name=name):
                     self.assertIn(f"| `{name}` |", text)
+
+    def test_every_command_is_documented(self):
+        text = (ROOT / "docs/commands.md").read_text(encoding="utf-8")
+        commands = next(a for a in cli._parser()._actions if a.dest == "cmd").choices
+        for name, parser in commands.items():
+            self.assertRegex(text, rf"`frugly {name}\b")
+            for option in (o for a in parser._actions for o in a.option_strings if o not in ("-h", "--help")):
+                with self.subTest(command=name, option=option):
+                    self.assertRegex(text, rf"[` ]{option}\b")
+        for name in set(re.findall(r"`frugly ([a-z][a-z-]*)", text)):
+            self.assertIn(name, commands)
 
     def test_the_commands_for_settings(self):
         """Every `frugly set NAME VALUE` that is promised names a setting that takes the value."""

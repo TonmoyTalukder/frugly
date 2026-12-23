@@ -150,7 +150,7 @@ surest method for a team and for CI.
    python3 tools/frugly/bin/frugly doctor --strict
    ```
 
-5. Commit `tools/frugly/` and the [files that `init` wrote](integration.md#3-commit-the-files).
+5. Commit `tools/frugly/` and the [files that `init` wrote](integration.md#4-commit-the-files).
 
 Do not edit the copy. To update it, copy the four items again and run step 4.
 
@@ -171,6 +171,8 @@ claude --plugin-dir /path/to/frugly
 ```
 
 With the link, a change in the folder is active at once. `~/.local/bin` must be on your `PATH`.
+
+Next: [set up a project](integration.md). [Commands](commands.md) lists every command.
 
 ## Update
 

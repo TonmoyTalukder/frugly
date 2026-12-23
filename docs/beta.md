@@ -79,8 +79,7 @@ the main checkout, so they stay when the worktree is removed.
 frugly set findings off
 ```
 
-This also takes the rule about notes out of `CLAUDE.md`. In version 0.1.0-beta.2, set `findings` to `false` in
-`.frugly.json` instead, and run `frugly init`.
+This also takes the rule about notes out of `CLAUDE.md`.
 
 To delete what was logged, delete the folder `.frugly`. Adding rows stops at about 300 KB.
 

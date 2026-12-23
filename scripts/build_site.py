@@ -34,7 +34,8 @@ DOCS = [
      "updating, removing"),
     ("integration", "docs/integration.md", "Integration", "Adding it to a Go, Next.js, Java, Python, Laravel or "
      "other project; monorepos, CI, teams"),
-    ("configuration", "docs/configuration.md", "Configuration", "Every key of .frugly.json, trim profiles, "
+    ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
+    ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
     ("troubleshooting", "docs/troubleshooting.md", "Troubleshooting", "Common problems and fixes, and the known "
@@ -96,7 +97,7 @@ def header(base: str, current: str = "") -> str:
 def footer(base: str) -> str:
     home = base or "./"
     docs = "".join(f'<li><a href="{base}docs/{page}.html">{title}</a></li>' for page, _, title, _ in DOCS if page in
-                   ("installation", "integration", "configuration", "troubleshooting"))
+                   ("installation", "integration", "commands", "configuration", "troubleshooting"))
     return f"""<footer class="foot"><div class="foot-inner">
   <div class="foot-brand"><a class="brand" href="{home}"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
@@ -132,7 +133,7 @@ def link(source: str, href: str) -> str:
 def render(source: str) -> tuple[str, str, list[tuple[str, str]], list[dict]]:
     """(title, body, table of contents, search entries)"""
     body = MarkdownIt("commonmark").enable("table").render((ROOT / source).read_text(encoding="utf-8"))
-    body = re.sub(r"<td>(?=<code>[^<]{1,9}</code></td>)", '<td class="short">', body)  # not broken on a phone
+    body = re.sub(r"<td>(?=<code>(?:[^<]{1,9}|frugly [a-z-]{2,12})</code></td>)", '<td class="short">', body)  # not broken on a phone
     head = re.match(r"<h1>(.*?)</h1>\n", body, re.S)
     title, body = words(head[1]), body[head.end():]
     contents: list[tuple[str, str]] = []

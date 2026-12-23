@@ -1,0 +1,84 @@
+# Commands
+
+Everything in frugly is set up and changed from the terminal. Run the commands in the folder of your project.
+`frugly --help` lists them, and `frugly <command> --help` shows the options.
+
+**Is the command not found?** With the Claude Code plugin, it works in your own terminal after
+[one step](installation.md#the-command-in-your-own-terminal).
+
+## The usual setup
+
+```bash
+frugly init --dry-run        # only show the changes
+frugly init                  # set up the project
+frugly doctor                # check the setup
+frugly set                   # show every setting
+frugly compact-window 200k   # optional: compact earlier
+frugly auto-update on        # optional: plugin only
+```
+
+Then start a new session of your assistant.
+
+## Set up and check
+
+| Command | What it does |
+|---|---|
+| `frugly init` | Sets up the project: hooks, rules and `.frugly.json`. Run it again after an update of frugly |
+| `frugly doctor` | Checks the setup, and says what to run when something is wrong |
+| `frugly uninstall` | Takes the hooks and the rules out again. It lists what stays |
+| `frugly link` | Adds the plugin's command to your own terminal. `init` does this too |
+| `frugly --version` | Shows the version |
+
+Options of `init`:
+
+| Option | What it does |
+|---|---|
+| `--dry-run` | Only shows the changes. `uninstall` has it too |
+| `--platform claude,agents,gemini` | Which assistants to set up. `agents` is Codex and others that read `AGENTS.md`; `all` is every one |
+| `--no-hooks`, `--hooks` | Keeps the hooks out of the project settings, or puts them in. The choice is remembered |
+| `--skills` | Adds the [starter skills](skills.md). `--skills all` or `--skills NAME,NAME` adds the optional ones too |
+| `--rules` | Creates the folder `agent-system`, the source for [generated rules](configuration.md#generator-source) |
+| `--subagent-model MODEL` | Sets the model for the subagents of Claude Code |
+| `--no-link` | Does not add the plugin's command to your own terminal |
+
+`frugly doctor --strict` fails on a warning too. Use it in CI.
+
+## Change the settings
+
+| Command | What it does |
+|---|---|
+| `frugly set` | Shows every setting. A `*` marks what you changed |
+| `frugly set <name>` | Shows one setting |
+| `frugly set <name> <value>` | Changes it, for everyone in the project |
+| `frugly set <name> default` | Goes back to the default |
+| `frugly compact-window` | Shows when Claude Code compacts, and which file says so |
+| `frugly compact-window 200k` | Changes that for the project. The default is 300k, and the smallest is 100k |
+| `frugly compact-window 200k --local` | Changes it only for you |
+| `frugly compact-window default` | Goes back to 300k. With `--local`, it takes your own value out |
+| `frugly auto-update` | Shows whether Claude Code updates the plugin by itself |
+| `frugly auto-update on` | Turns that on. `off` ends it |
+
+[Configuration](configuration.md#from-the-terminal) has examples, and explains every setting.
+
+## While you work
+
+Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
+
+| Command | What it does |
+|---|---|
+| `frugly hold "last step"` | Automatic compaction waits, because the task is almost done |
+| `frugly release` | Ends that |
+| `frugly note "what happened"` | Adds a note to the [findings file](beta.md) |
+| `frugly findings` | Shows where the findings file is, and what is in it |
+
+## Rules, skills and numbers
+
+| Command | What it does |
+|---|---|
+| `frugly generate` | Writes the rules, skills and agents from `agent-system`. `--check` only reports a difference, for CI. `--force` replaces files that you wrote by hand, and keeps a backup |
+| `frugly suggest` | Lists the optional skills, and skills by others, with when each one fits |
+| `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date |
+
+`measure` takes `--project FOLDER` for another project, `--all-projects` for all of them, and `--json`.
+
+`frugly hook` is for the assistants: the hooks start it. You never need it yourself.

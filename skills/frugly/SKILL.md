@@ -31,4 +31,5 @@ The plugin puts the `frugly` command on the PATH of this session. In the user's 
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.
 - The settings are in `.frugly.json`. Change them with `frugly set`, and only when the user asks for it. It applies to
-  everyone in the project. `docs/configuration.md` in the repository of frugly explains each one.
+  everyone in the project. `docs/commands.md` and `docs/configuration.md` in the repository of frugly
+  explain every command and setting.

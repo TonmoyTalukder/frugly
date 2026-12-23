@@ -6,7 +6,7 @@ fix it, the hooks use the defaults.
 
 ## From the terminal
 
-Run these in the project, after `frugly init`. They are newer than version 0.1.0-beta.2: `frugly --version` shows yours.
+Run these in the project, after `frugly init`. They need version 0.1.0-beta.3 or later: `frugly --version` shows yours.
 
 | To do this | Run |
 |---|---|
@@ -16,7 +16,7 @@ Run these in the project, after `frugly init`. They are newer than version 0.1.0
 | Change [when Claude Code compacts](#the-compaction-window) | `frugly compact-window 200k` |
 | Let Claude Code [update its plugin](installation.md#automatic-updates) | `frugly auto-update on` or `off` |
 
-Some examples:
+[Commands](commands.md) lists every command of frugly. Some examples of `frugly set`:
 
 | To do this | Run |
 |---|---|

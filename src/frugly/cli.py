@@ -50,7 +50,9 @@ def _hook(name: str) -> int:
 def _parser():
     import argparse
 
-    ap = argparse.ArgumentParser(prog="frugly", description="Keep coding-agent sessions small.")
+    ap = argparse.ArgumentParser(
+        prog="frugly", description="Keep coding-agent sessions small.",
+        epilog="Every command: https://tonmoytalukder.github.io/frugly/docs/commands.html")
     ap.add_argument("--version", action="version", version=f"frugly {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

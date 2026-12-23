@@ -46,7 +46,19 @@ passing run, the output ends with a line such as:
 
 Short output, piped output, verbose runs such as `go test -v`, and failing runs are not trimmed. Only some tools are; see the table below.
 
-## 3. Commit the files
+## 3. Change the settings, if you want
+
+The defaults fit most projects. To see and change them:
+
+```bash
+frugly set
+frugly compact-window 200k
+```
+
+The second command lets Claude Code compact earlier than at 300,000 tokens. [Commands](commands.md) lists every command,
+and [Configuration](configuration.md) explains every setting.
+
+## 4. Commit the files
 
 | File | Commit it |
 |---|---|

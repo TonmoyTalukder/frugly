@@ -645,6 +645,7 @@ kbd {
 .facts thead :is(th, td) { border-top: 0; padding-top: 0; color: var(--ink-3); font-size: 0.88rem; }
 .facts tr > :last-child { padding-right: 0; }
 .numbers td { white-space: nowrap; }
+.facts tbody th code { white-space: nowrap; }
 .facts td b { color: var(--ink); font-weight: 600; }
 .scroll { overflow-x: auto; }
 .split p.small { margin-top: 14px; font-size: 0.93rem; }

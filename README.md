@@ -49,7 +49,7 @@ frugly doctor
 **4. Optional: automatic updates** of the Claude Code plugin, with `frugly auto-update on`.
 For pipx, uv and Codex, [update by hand](docs/installation.md#update).
 
-**5. Optional: change the settings** from the terminal. [Configuration](docs/configuration.md) explains each one:
+**5. Optional: change the settings** from the terminal. [Commands](docs/commands.md) lists every command:
 
 ```bash
 frugly set                  # show every setting
@@ -80,6 +80,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 |---|---|
 | [Installation](docs/installation.md) | Every install method, updating, removing |
 | [Integration](docs/integration.md) | Go, Next.js, Java, Python, Laravel and others; monorepos, CI, teams |
+| [Commands](docs/commands.md) | Every command and its options |
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |
