@@ -80,6 +80,9 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | `frugly graph Orders.create` | Shows where a name is defined, what uses it and what it calls. Several names, or words in quotes, work too |
 | `frugly graph --affected Orders.create` | Shows what uses it, and what uses that. `--depth 3` follows one step more |
 | `frugly graph --path FROM TO` | Shows how one definition reaches another |
+| `frugly graph --add docs/spec.pdf` | Reads [PDF and Word files, images and videos](documents.md), or a folder of them. Without a name, those that changed |
+| `frugly graph --add docs/flow.png --text "..."` | Adds one file in your own words |
+| `frugly graph --drop docs/spec.pdf` | Forgets what `--add` read from it. Without a name, from all of them |
 | `frugly graph --remove` | Deletes the graph. The next use builds it again |
 
 [How the agent finds code](search.md) explains the map and the graph, and how frugly chooses between them by itself.

@@ -34,9 +34,10 @@ All three can save tokens, but they solve different problems.
 
 | | frugly | [RTK](https://github.com/rtk-ai/rtk) | [Graphify](https://github.com/Graphify-Labs/graphify) |
 |---|---|---|---|
-| Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want to ask questions across code, documents, images and videos |
+| Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want one knowledge graph of code, documents, images and videos |
 | What it works on | The conversation: when it is compacted, and what stays in it | The output of commands | How the agent finds code |
 | Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
+| What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, in one graph |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
 | How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. In a large codebase a graph helps too,** by itself | Normal search, with shorter output | **It asks a graph of the code** |
 | Skills for complete work | **Nine, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |

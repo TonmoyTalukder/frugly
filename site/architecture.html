@@ -90,6 +90,7 @@ Grep   remainder</pre></div>
 14      …</pre></div>
     <figcaption>An example, shortened. The answer holds up to four places, and at most 7,000 characters of code.</figcaption>
   </figure>
+  <p><strong>Documents join only when you add them.</strong> <code>frugly graph --add docs/spec.pdf</code> reads a PDF, Word file, image or video once. From then on, a message that fits gets the page and its lines, so the agent does not open the whole file. In a small test, that halved the cost of an answer. <a href="docs/documents.html">What each kind needs</a></p>
   <ul class="rules three">
     <li><b>Small project: the map</b>Below 500 files with code, it is enough. No graph is built, so it costs nothing.</li>
     <li><b>Large project: the graph too</b>The map still comes first. The graph is built in the background, and only changed files are read again.</li>
@@ -220,7 +221,13 @@ email. Some files are changed.</pre></div>
     <div><dt>The price</dt><dd>One interruption. So it happens only from 150,000 tokens, and never for automated messages.</dd></div>
   </dl>
   <p>Newer Claude Code versions compact a long idle session by themselves, from 200,000 tokens. Then frugly stays quiet. It still asks for smaller sessions, after the computer went to sleep, and in Codex. <a href="docs/comparison.html">What Claude Code does by itself</a></p>
-  <p class="more"><a href="#idle-steps">See the exact steps</a></p>
+  <h3>A part of the work is done. What now?</h3>
+  <ul class="rules three">
+    <li><b>A new task: new session</b>It starts smaller than a compacted one.</li>
+    <li><b>Same task, above 200k: compact</b>After a commit or a passing check, frugly tells the agent, and its answer ends with this advice.</li>
+    <li><b>Same task, below 150k: go on</b>The cache is warm, and compacting would cost more than it saves. So frugly says nothing.</li>
+  </ul>
+  <p class="more"><a href="#idle-steps">See the exact steps</a> <a href="docs/configuration.html#the-end-of-a-stage">The end of a stage</a></p>
   </section>
 
   <section>
@@ -300,7 +307,7 @@ email. Some files are changed.</pre></div>
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
-    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code></p></div>
+    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>documents.py</code></p></div>
     <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
@@ -310,9 +317,10 @@ email. Some files are changed.</pre></div>
       <tr><td><code>cli.py</code></td><td>Reads the event, starts one hook, and turns the answer into output and an exit status</td></tr>
       <tr><td><code>search.py</code></td><td>Finds the row of the map, counts look-ups, scores the places in the graph, and chooses between the two</td></tr>
       <tr><td><code>graph.py</code></td><td>Reads the code into the graph, keeps it up to date, and answers questions about names and files</td></tr>
+      <tr><td><code>documents.py</code></td><td>Reads the PDF and Word files, images and videos that you add, and finds the page that fits</td></tr>
       <tr><td><code>structure.py</code></td><td>Turns imports into files, and finds areas and circles</td></tr>
       <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
-      <tr><td><code>gate.py</code></td><td>Reads a session into a few facts, then decides. Also holds the idle rule</td></tr>
+      <tr><td><code>gate.py</code></td><td>Reads a session into a few facts, then decides. Also holds the idle rule and the advice at the end of a stage</td></tr>
       <tr><td><code>recap.py</code></td><td>Asks Git, and writes the result as plain lines</td></tr>
       <tr><td><code>agents.py</code></td><td>Holds a message to an old subagent once. Also counts what subagents cost, and makes them start smaller</td></tr>
       <tr><td><code>config.py</code></td><td>Defaults, your settings, checks on both, and the compiled patterns</td></tr>
@@ -333,7 +341,7 @@ email. Some files are changed.</pre></div>
     <thead><tr><th>Hook</th><th>Fields it uses</th><th>Answer</th></tr></thead>
     <tbody>
       <tr><td><code>search</code></td><td><code>tool_calls</code>, <code>session_id</code>, <code>agent_id</code>, <code>cwd</code></td><td>Extra context for the agent, or nothing</td></tr>
-      <tr><td><code>trim</code></td><td><code>tool_input.command</code>, <code>tool_response.stdout</code>, <code>scratchpad_dir</code>, <code>context_window</code></td><td>The tool result with another <code>stdout</code>, or nothing</td></tr>
+      <tr><td><code>trim</code></td><td><code>tool_input.command</code>, <code>tool_response.stdout</code>, <code>scratchpad_dir</code>, <code>context_window</code></td><td>The tool result with another <code>stdout</code>, the advice at the end of a stage, or nothing</td></tr>
       <tr><td><code>gate</code></td><td><code>trigger</code>, <code>transcript_path</code>, <code>session_id</code>, <code>context_window</code></td><td>Status 2 and a reason, or status 0 and advice for the summary</td></tr>
       <tr><td><code>idle</code></td><td><code>prompt</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A decision to hold the message, the row of the map that fits, or nothing</td></tr>
       <tr><td><code>recap</code></td><td><code>cwd</code>, <code>transcript_path</code></td><td>Extra context for the agent</td></tr>
@@ -537,9 +545,9 @@ search(step):
     </div>
   </details>
   <details id="data">
-    <summary><b>Stored data</b><span>Four kinds of files, who can read them, when they go</span></summary>
+    <summary><b>Stored data</b><span>Five kinds of files, who can read them, when they go</span></summary>
     <div class="inside">
-<p>There are three kinds of files for a session, and the code graph. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
+<p>There are three kinds of files for a session, the code graph, and the text of documents that you added. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
   <table>
     <thead><tr><th></th><th>Session file</th><th>Saved output</th><th>Findings</th></tr></thead>
     <tbody>
@@ -550,8 +558,9 @@ search(step):
     </tbody>
   </table>
   <p>The code graph is one SQLite file for each project, in <code>~/.cache/frugly/graphs/</code>, and only you can read it. It holds names, paths and line numbers, and no source text. It is deleted when nobody used it for 30 days. Beside it, in <code>~/.cache/frugly/search/</code>, is the limit of each project.</p>
+  <p>The text of an added document is in <code>.frugly/text/</code> in the project, one Markdown file for each. Git ignores it. <code>frugly graph --drop</code> deletes it.</p>
   <p>The findings file is for the beta. Each hook adds one row for what it did, with numbers and fixed words only: no command, output, file name or branch. It never follows a link, and a failure to write is ignored. <a href="docs/beta.html">Every kind of row</a></p>
-  <p>A search has a file of its own in the same folder: the count, the names that were searched for and read, the listed lines, and which lines of which file were read. The session file has at most five fields:</p>
+  <p>A search has a file of its own in the same folder: the count, the names that were searched for and read, the listed lines, and which lines of which file were read. The session file has at most six fields:</p>
   <table>
     <thead><tr><th>Field</th><th>Holds</th><th>Used for</th></tr></thead>
     <tbody>
@@ -559,6 +568,7 @@ search(step):
       <tr><td><code>blocked_call</code></td><td>The id of the latest model call when compaction was postponed</td><td>Never waiting twice for the same call</td></tr>
       <tr><td><code>waiting_since</code></td><td>When the gate first postponed this compaction</td><td>The length of the wait in the findings file</td></tr>
       <tr><td><code>idle_held</code></td><td>When a message was held</td><td>Letting it through when you send it again</td></tr>
+      <tr><td><code>stage</code></td><td>The context size at the last advice, and what it came after</td><td>Not repeating the advice</td></tr>
       <tr><td><code>clocks</code></td><td>Two clocks at your last message: the time, and how long the computer has been awake</td><td>To see whether the computer slept during the break</td></tr>
     </tbody>
   </table>
@@ -602,7 +612,7 @@ search(step):
     </div>
   </details>
   <details id="edge-cases">
-    <summary><b>Edge cases and their tests</b><span>Eighteen risky cases, and the test for each</span></summary>
+    <summary><b>Edge cases and their tests</b><span>Nineteen risky cases, and the test for each</span></summary>
     <div class="inside">
 <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
@@ -614,6 +624,7 @@ search(step):
       <tr><td>The search hook fails</td><td>The agent goes on</td><td><code data-test>test_it_never_stops_the_agent</code></td></tr>
       <tr><td>The code changed after the graph was built</td><td>The new line is shown</td><td><code data-test>test_an_answer_never_shows_a_place_that_moved</code></td></tr>
       <tr><td>The agent may not read a file</td><td>Its code is not shown</td><td><code data-test>test_a_file_that_the_agent_may_not_read_is_not_shown</code></td></tr>
+      <tr><td>A Word file is damaged, or no Word file at all</td><td>It is not added, and frugly says why</td><td><code data-test>test_word_that_is_none</code></td></tr>
       <tr><td>The model window is unknown</td><td>Counts as 200k</td><td><code data-test>test_an_unknown_window_is_treated_as_200k</code></td></tr>
       <tr><td>The cache folder cannot be written</td><td>Compaction runs</td><td><code data-test>test_runs_when_state_cannot_be_saved</code></td></tr>
       <tr><td>The findings file is shared</td><td>No row names a command, a path, a branch or a hold</td><td><code data-test>test_no_row_tells_anything_about_the_project</code></td></tr>

@@ -9,6 +9,7 @@
 | [Skills](skills.md) | The starter skills, their task table, and skills by others |
 | [Subagents](subagents.md) | What they cost, how to make them start smaller, and when an old one is used again |
 | [How the agent finds code](search.md) | The map, the code graph, and how frugly changes between them |
+| [PDF, Word, images and videos](documents.md) | Letting the agent read one page of a document instead of all of it |
 | [Comparison](comparison.md) | Claude Code by itself and with frugly; frugly, RTK and Graphify |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes, and the known limits |
 | [Beta feedback](beta.md) | The findings file: what is in it, how to add a note, how to share it |

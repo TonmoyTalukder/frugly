@@ -91,7 +91,11 @@ user begins a new stage:
 | 230,000 | 1% less |
 
 So it helps a little, above 200,000 tokens, and it costs more below 150,000: a compacted session starts again at 80,000 to 120,000
-tokens, and those have to be written to the cache. A new session for a new task starts smaller than that.
+tokens, and those have to be written to the cache. A new session for a new task starts smaller than that. frugly now
+[says so at the right moment](configuration.md#the-end-of-a-stage).
+
+In a small test with Claude Haiku, 4 of 4 agents passed this advice on when the rules in `CLAUDE.md` announce it. Without them, 1 of 4 took it
+for text that somebody had slipped in, and said so. That is why frugly then tells the user directly.
 
 ### What `frugly measure` shows
 
@@ -100,6 +104,21 @@ tokens, and those have to be written to the cache. A new session for a new task 
 - **Cache writes per call** rises when sessions are compacted, new subagents start, or a cache was lost in a pause. On
   Opus and Sonnet a written token costs 12 to 40 times as much as one that is read from the cache.
 - One day says little. Compare weeks.
+
+## A PDF, by page
+
+Three questions about a PDF of 25 pages, two runs each with Claude Haiku, December 2026. The PDF was made from these pages:
+
+| | The PDF alone | [Added with frugly](documents.md) |
+|---|---|---|
+| Cost of one answer | $0.0102 | $0.0049 (−52%) |
+| Tokens | 165,000 | 84,000 (−49%) |
+| Steps | 3.5 | 2.3 |
+| Right answers | 6 of 6, two of them with one number missing | 6 of 6 |
+
+Without it, the agent opened 10 to 15 pages in five of the six runs. With it, each run read one or two sections, because the line with the right page came
+with the question. The questions named the file and used its words, so this is the good case. A PDF with drawings, or a question in other words, can
+give less.
 
 ## What the skills change
 

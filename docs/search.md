@@ -113,6 +113,7 @@ Run these in your project. They work in your own terminal, and with every assist
 | `frugly graph "how are refunds rounded"` | The files and definitions that fit these words |
 | `frugly graph --affected Orders.create` | What uses it, and what uses that: the places to check after a change |
 | `frugly graph --path post_order round_cents` | How one definition reaches another |
+| `frugly graph --add docs/spec.pdf` | Reads [a PDF, Word file, image or video](documents.md), so that the answers cover it too |
 | `frugly graph --remove` | Deletes the graph of this project |
 
 ```text
@@ -142,8 +143,8 @@ You can also ask your agent for it: *"Use `frugly graph` to find what a change o
 - **It goes away.** A graph that nobody used for 30 days is deleted.
 
 The ideas of areas, central files, and links with a level of certainty come from
-[Graphify](https://github.com/Graphify-Labs/graphify). The code is our own. Graphify does more: it also reads PDFs, images
-and videos, and draws the graph. See the [comparison](comparison.md#how-the-agent-finds-code).
+[Graphify](https://github.com/Graphify-Labs/graphify). The code is our own. Graphify does more: it puts PDFs, images and videos
+into the same graph, and draws it. frugly reads such files only [when you add them](documents.md), and next to the graph. See the [comparison](comparison.md#how-the-agent-finds-code).
 
 ## Does it help?
 

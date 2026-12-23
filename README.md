@@ -17,6 +17,8 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Subagents** | Before an old subagent is used again after its cache is gone, lets the main agent choose a new one. `frugly agents` shows what subagents cost and [makes them start smaller](docs/subagents.md) |
 | **The map** | One skill holds a table: for each kind of task, the exact files, the skills and the checks. frugly gives the agent the row that fits your message, so it [goes there without a search](docs/search.md#the-map) |
 | **Code graph** | In a large project, or when searches get long, frugly also asks a graph of the code and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>` |
+| **Documents** | On request: reads PDF and Word files, images and videos once, and then gives the agent only the page it needs. [How to add one](docs/documents.md) |
+| **End of a stage** | After a commit or a passing check in a large session, tells you what is cheaper: [`/compact` or a new session](docs/configuration.md#the-end-of-a-stage) |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |

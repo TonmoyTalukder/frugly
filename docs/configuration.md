@@ -70,6 +70,25 @@ frugly compact-window 250k
 - From `compact.ceiling` on, compaction never waits for a failing check. With a window above 700,000, raise that too.
 - Codex has a setting of its own for this, which frugly does not change.
 
+## The end of a stage
+
+A part of the work is done, and the session is large. What now?
+
+| What comes next | Do this |
+|---|---|
+| A new task | Start a new session. It starts smaller than a compacted one |
+| More of the same task, above 200,000 tokens | Run `/compact`, when the tests pass |
+| More of the same task, below 150,000 tokens | Just go on. Compacting would cost more than it saves |
+
+You do not have to watch the size. After a commit or a passing check above 200,000 tokens, frugly tells the agent, and the agent closes
+its answer with this advice. It comes again only when the session has grown by 50,000 tokens. It costs no extra model call.
+
+- **It needs the rules block in `CLAUDE.md`,** which `frugly init` writes. After an update, run `init` once more. Without that block, frugly shows
+  you the message itself, after a commit only. We did not test where each app shows it.
+- **Expect little.** Compacting at this point saves [about 1%](measurements.md#compacting-after-each-stage). A new session for a new task saves more.
+- `frugly set compact.stage 250k` moves the size, and `frugly set compact.stage 0` turns the advice off.
+- It is for Claude Code only, and it comes with the version after 0.1.0-beta.4.
+
 ## Every setting
 
 | Key | Default | Meaning |
@@ -83,6 +102,7 @@ frugly compact-window 250k
 | `compact.ceiling` | `700000` | Compaction is never postponed from this size on. The limit is lower on a smaller model: 92% of its window |
 | `compact.hold_calls` | `40` | A hold ends after this many model calls |
 | `compact.debug_calls` | `60` | An older failure no longer postpones compaction |
+| `compact.stage` | `200000` | From this context size on, frugly gives [advice at the end of a stage](#the-end-of-a-stage). `0` turns it off |
 | `idle.enabled` | `true` | The idle rule |
 | `idle.seconds` | `0` | Prompt cache lifetime. `0` reads it from the session: 1 hour or 5 minutes in Claude Code, and 30 minutes for Codex, which does not report it |
 | `idle.min_context` | `150000` | No message below this context size |

@@ -6,9 +6,9 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 
 | Hook | What it reads | What it keeps |
 |---|---|---|
-| After a Bash command | The command and its output | The full text of an output that it shortened |
+| After a Bash command | The command and its output. After a commit or a check, the transcript too | The full text of an output that it shortened, and when it gave the advice at the end of a stage |
 | Before automatic compaction | The transcript of the session | The size of the context window, which model call it postponed, and since when |
-| When you send a message | The message, the transcript and the map | When it last suggested `/compact`, the time of the message, and how long the computer had been awake |
+| When you send a message | The message, the transcript, the map, and the text of documents that you added | When it last suggested `/compact`, which rows and pages it gave, the time of the message, and how long the computer had been awake |
 | After each step of the agent, in a project with a `.frugly.json` | What it searched for and read | Names, paths and line numbers from that, and some words of your last message, to know what the search is about. No code. For 7 days |
 | Before a message to a subagent | The receiver, and the end of the transcript of that subagent | Which subagent it warned about, and the time of its latest call |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
@@ -19,6 +19,8 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 - The [code graph](search.md) is in `~/.cache/frugly/graphs`, one file for each project. It holds the names, paths and line
   numbers of your code, and no source text. It is deleted when nobody used it for 30 days. It is built when you
   run `frugly graph`, or in the background when [the graph is chosen](search.md#map-or-graph). `frugly graph --remove` deletes it at once.
+- The text of [documents that you add](documents.md) is in `.frugly/text` in the project, and Git ignores it. frugly reads no other PDF, Word file, image or
+  video. `frugly graph --drop` deletes the text. For some files it starts a program on your machine, such as `pdftotext` or `whisper`.
 - In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no
   commands, output, file names or branches. Git ignores it. `frugly set findings off` turns it off;
   [beta feedback](beta.md) shows every kind of row.

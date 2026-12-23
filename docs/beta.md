@@ -23,6 +23,7 @@ these pages.
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
 | `search` | A long search ended, the limit moved, or frugly changed between the map and the graph | After how many look-ups help came, whether the map was named, how many places were shown and opened, how many look-ups followed, and the tokens that decided a change |
 | `reuse` | A message to a subagent was held, because its cache was gone, or was sent again | The context size of the subagent and the length of the pause |
+| `stage` | The advice at the end of a stage was given | The context size, and whether it came after a commit or a check |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |
 | `note` | A person or an agent ran `frugly note` | The text of the note |

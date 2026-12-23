@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- [PDF, Word, images and videos](docs/documents.md), on request: `frugly graph --add docs/spec.pdf` reads a file once, and then the agent
+  gets only the page, chapter or minute that it needs. In a small test an answer from a PDF cost half as much. frugly reads
+  only the files that you add, and installs nothing: it uses `pdftotext`, `tesseract`, `ffmpeg` and `whisper` when they are there.
+- [The end of a stage](docs/configuration.md#the-end-of-a-stage): after a commit or a passing check above 200,000 tokens, frugly tells you
+  what is cheaper: `/compact` for more of the same task, a new session for a new one. `frugly set compact.stage 0` turns it off.
+  Run `frugly init` once after the update, so that the rules in `CLAUDE.md` have the new line.
+- The comparison with Graphify now says that frugly reads Markdown documents too.
+
 ## 0.1.0-beta.4 - 2026-12-23
 
 - The idle rule stays quiet when Claude Code compacts the idle session by itself, in the desktop app and in VS Code. It
