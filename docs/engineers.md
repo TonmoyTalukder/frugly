@@ -45,6 +45,11 @@ frugly set engineers default                       # by the project again
 The files go to `.claude/agents/`, and with `--platform claude,agents` also to `.codex/agents/`. When the
 [generator source](configuration.md#generator-source) exists, or with `--rules`, they go there once and `frugly generate` writes both.
 
+**Your project generates its subagents?** When a file in `.claude/agents/` or `.codex/agents/` has a banner such as `GENERATED FILE`,
+frugly writes nothing into that folder, because your generator would not know the new files. `init` names the engineers that fit, and
+`frugly show debugger` prints one for your source. From then on it is yours: an update of frugly does not change it. See
+[integration](integration.md#your-project-generates-these-files).
+
 ## They use our skills
 
 An engineer knows which [skill](skills.md) belongs to its work: `database-engineer` takes `database-changes`, and `ui-ux-engineer` takes

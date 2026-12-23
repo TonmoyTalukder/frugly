@@ -11,7 +11,7 @@ import hashlib
 import re
 from pathlib import Path
 
-from . import __version__, project
+from . import __version__, banner, project
 from .config import Config
 from .files import read_text
 
@@ -210,7 +210,8 @@ def files(config: Config, platforms: list[str], name: str, source: bool) -> list
 
 def plan(config: Config, platforms: list[str], source: bool) -> tuple[list, list[str]]:
     """What to write, and notes: the engineers that the project needs, the newer text of those that nobody changed,
-    and None for one that is not needed any more. What somebody changed stays."""
+    and None for one that is not needed any more. What somebody changed stays, and so does a folder that the
+    project's own generator writes: then the notes say what to add to its source."""
     if not {"claude", "agents"} & set(platforms):
         return [], []
     later = newer(config.root)
@@ -219,10 +220,15 @@ def plan(config: Config, platforms: list[str], source: bool) -> tuple[list, list
                     "them."]
     names, notes = choose(config["engineers"], config.root)
     writes, kept, added = [], [], False
+    closed = {} if source else generated(config.root)
+    missing: dict[Path, list[str]] = {}
     for name in ROLES:
         for path, text in files(config, platforms, name, source):
             old = read_text(path) if path.is_file() else None
-            if name in names:
+            if path.parent in closed:
+                if name in names and old is None:
+                    missing.setdefault(path.parent, []).append(name)
+            elif name in names:
                 same = old is not None and _without_mark(old) == _without_mark(text)
                 if old is None or (not same and is_ours(old)):
                     writes.append((path, text))
@@ -231,14 +237,36 @@ def plan(config: Config, platforms: list[str], source: bool) -> tuple[list, list
                     kept.append(path.relative_to(config.root).as_posix())
             elif old is not None and is_ours(old):
                 writes.append((path, None))
-    if not writes:
+    if not writes and not missing:
         return [], []
+    for folder, absent in missing.items():
+        notes.append(f"Your own generator writes {folder.relative_to(config.root).as_posix()}/ ({closed[folder]}), so "
+                     f"frugly wrote no engineers there. Add these to the source of that generator: "
+                     f"{', '.join(absent)}. To print one, run: {config.launcher} show {absent[0]}. To leave one out: "
+                     f"{config.launcher} set engineers auto,-NAME")
     if kept:
         notes.append(f"Kept as you changed them: {', '.join(kept)}.")
     if added:
         notes.append("New sessions see them, and start one only when a task needs it. To leave one out: "
                      f"{config.launcher} set engineers auto,-NAME")
     return writes, notes
+
+
+def generated(root: Path) -> dict[Path, str]:
+    """The folders of subagents that the project's own generator writes, each with a file and its banner."""
+    found = {}
+    for folder, end in ((root / CLAUDE, "md"), (root / CODEX, "toml")):
+        for path in sorted(folder.glob(f"*.{end}")):
+            line = banner.foreign(path)
+            if line:
+                found[folder] = f"{path.name} says: {line!r}"
+                break
+    return found
+
+
+def show(name: str, launcher: str = "frugly") -> str:
+    """An engineer for the source of another generator. Without our last line: from then on it is the project's own."""
+    return _without_mark(for_claude(name, launcher))
 
 
 def untouched(root: Path) -> list[Path]:

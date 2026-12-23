@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `frugly init` is safe in a project that [generates its own files](docs/integration.md#your-project-generates-these-files). When `CLAUDE.md`,
+  `AGENTS.md`, `GEMINI.md` or a file in the folder of the subagents has a banner such as `GENERATED FILE` or `DO NOT EDIT`, frugly does
+  not write there, and says what to add to the source. Before, the next run of the project's generator removed the rules, or its
+  check failed. `frugly uninstall` leaves such files alone too.
+- `frugly show CLAUDE.md` prints the rules, and `frugly show debugger` an engineer, for that source.
+- `frugly doctor` does not warn about missing rules in such a project. It warns when the rules there are from another version.
+- Fixed: `frugly init` said that the project has no map, although `search.map` named a skill of the project.
+
 ## 0.1.0-beta.6 - 2026-12-23
 
 - [Engineers](docs/engineers.md): twenty subagents for the roles of a software team, in any language, from `software-architect` and

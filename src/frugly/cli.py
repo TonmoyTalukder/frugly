@@ -132,6 +132,9 @@ def _parser():
     p = sub.add_parser("skill", help="print a skill, also one that this project did not add")
     p.add_argument("name", help="such as database-changes; frugly suggest lists them")
 
+    p = sub.add_parser("show", help="print the rules or an engineer, for the source of your own generator")
+    p.add_argument("name", help="CLAUDE.md, AGENTS.md or GEMINI.md for the rules, or an engineer such as debugger")
+
     p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
     p.add_argument("step", nargs="*")
     sub.add_parser("release", help="end the hold")
@@ -369,6 +372,11 @@ def main(argv: list[str] | None = None) -> int:
             from .skills import show
             try:
                 lines = [show(args.name, cfg.load_for_hook()).rstrip("\n")]
+            except ValueError as exc:
+                raise FileError(str(exc)) from exc
+        elif args.cmd == "show":
+            try:
+                lines = [install.show(cfg.load(root), args.name).rstrip("\n")]
             except ValueError as exc:
                 raise FileError(str(exc)) from exc
         elif args.cmd == "set":

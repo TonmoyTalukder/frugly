@@ -94,6 +94,7 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 |---|---|
 | `frugly generate` | Writes the rules, skills and agents from `agent-system`. `--check` only reports a difference, for CI. `--force` replaces files that you wrote by hand, and keeps a backup |
 | `frugly skill NAME` | Prints a [skill](skills.md), also one that the project did not add. The engineers use it |
+| `frugly show CLAUDE.md` | Prints the rules that `init` writes into that file. `frugly show debugger` prints an [engineer](engineers.md). For a project with [its own generator](integration.md#your-project-generates-these-files) |
 | `frugly suggest` | Lists the optional skills and the engineers, and skills by others, with when each one fits |
 | `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. Cost at API prices, calls and context, with rows of their own for the main thread and the subagents |
 | `frugly agents` | What the [subagents](subagents.md) of this project cost, what they start with, and what you can change |

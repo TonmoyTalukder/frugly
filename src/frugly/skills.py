@@ -135,6 +135,12 @@ def has_entry(root: Path, doc: str, planned: list[Path] = ()) -> bool:
     return any(path.is_file() or path in planned for path in paths)
 
 
+def has_map(config: Config) -> bool:
+    """Whether the project has the entry skill, or the skill of its own that `search.map` names."""
+    return any(path.is_file() for name in (ENTRY, config["search"]["map"])
+               for path in (source_path(config, name), *(skill_path(config, t, name) for t in TREES.values())))
+
+
 def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = False,
               crew: dict[Path, str | None] | None = None) -> str:
     """The rules for `doc`. The hooks that some rules need run in Claude Code only."""

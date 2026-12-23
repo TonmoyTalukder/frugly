@@ -12,13 +12,13 @@ import os
 import re
 from pathlib import Path
 
-from . import companions, findings, project, team
+from . import banner, companions, findings, project, team
 from . import config as cfg
 from . import skills as starter
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
 from .generate import SourceError, generate, is_generated
 from .presets import MARKERS
-from .rules import add_block, has_block, remove_block
+from .rules import END, START, add_block, has_block, remove_block
 
 SETTINGS = ".claude/settings.json"
 CODEX_HOOKS_FILE = ".codex/hooks.json"
@@ -263,10 +263,16 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
     elif source.exists():
         notes.append(f"{config['generate']['source']}/ holds the rules. Run: {config.launcher} generate")
     else:
+        told: set[Path] = set()  # two names can lead to one file
         for platform in platforms:
             path = root / PLATFORMS[platform]
             text = read_text(path) if path.exists() else ""
-            if not is_generated(path):
+            line = banner.foreign(path)
+            if line:
+                if path.resolve() not in told:
+                    notes += _for_the_source(config, path.name, text, line, planned, dict(crew))
+                told.add(path.resolve())
+            elif not is_generated(path):
                 block = starter.rules_for(config, path.name, planned, crew=dict(crew))
                 writes.append((path, add_block(text, block, str(path))))
 
@@ -281,10 +287,41 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
     if not dry_run:
         for path in {path.parent for path, text in crew if text is None}:
             remove_empty(path, root)
-    if changes and not skills and not any((root / tree / starter.ENTRY).is_dir() for tree in starter.TREES.values()):
+    if changes and not skills and not starter.has_map(config):
         notes.append(f"This project has no map yet: a table that names the files to open for each kind of task. "
                      f"To add it, run: {config.launcher} init --skills")
     return (changes or ["nothing to change"]) + notes
+
+
+def _rules_state(config: cfg.Config, text: str, planned: list[Path] = (), crew: dict | None = None) -> str:
+    """For a file of the project's own generator: whether our rules in it are `current`, `old` or `missing`.
+
+    Such a generator often writes one text into all the files, so the rules for any of them are right."""
+    if any(starter.rules_for(config, doc, planned, crew=crew) in text for doc in PLATFORMS.values()):
+        return "current"
+    return "old" if has_block(text) else "missing"
+
+
+def _for_the_source(config: cfg.Config, name: str, text: str, line: str, planned: list[Path],
+                    crew: dict) -> list[str]:
+    """What to say about a rules file that the project's own generator writes."""
+    state = _rules_state(config, text, planned, crew)
+    if state == "current":
+        return []
+    todo = (f"Its frugly rules are changed or from another version. In the source of that generator, replace the text "
+            f"from {START} to {END} with what this prints" if state == "old" else
+            "Add the frugly rules to the source of that generator. This prints them")
+    return [f"Your own generator writes {name} (it says: {line!r}), so frugly did not change it. {todo}: "
+            f"{config.launcher} show {name}"]
+
+
+def show(config: cfg.Config, name: str) -> str:
+    """The text that `init` would write, for the source of another generator: the rules block or an engineer."""
+    if name in PLATFORMS.values():
+        return add_block("", starter.rules_for(config, name))
+    if name in team.ROLES:
+        return team.show(name, config.launcher)
+    raise ValueError(f"nothing to show for {name!r}; choose from {', '.join([*PLATFORMS.values(), *team.ROLES])}")
 
 
 def _claude_hooks(root: Path, old: dict, config: cfg.Config, notes: list[str]) -> dict:
@@ -317,9 +354,13 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
             # An empty Codex file held only our hooks. Claude's settings are the user's in any case.
             writes.append((root / rel, _dump(new) if new or rel == SETTINGS else None))
     settings = strip_hooks(read_json_object(root / SETTINGS))
+    sources = []
     for name in PLATFORMS.values():
         doc = root / name
-        if doc.exists() and not is_generated(doc):
+        if banner.foreign(doc):
+            if has_block(read_text(doc)):
+                sources.append(f"the rules in {name}, which your own generator writes: take them out of its source")
+        elif doc.exists() and not is_generated(doc):
             text = read_text(doc)
             rest = remove_block(text, str(doc))
             if rest != text:
@@ -342,13 +383,16 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
              for name in (*starter.STARTERS, *starter.OPTIONAL)
              if (root / tree / name / "SKILL.md").is_file() and root / tree / name / "SKILL.md" not in skills
              and not is_generated(root / tree / name / "SKILL.md")]
+    closed = team.generated(root)
     left += [path.relative_to(root).as_posix() for name in team.ROLES
              for path in (root / team.CLAUDE / f"{name}.md", root / team.CODEX / f"{name}.toml")
-             if path.is_file() and path not in skills and not is_generated(path)]
+             if path.is_file() and path not in skills and not is_generated(path) and path.parent not in closed]
     changed = (cfg.FILENAME, SETTINGS, CODEX_HOOKS_FILE, *PLATFORMS.values())
     left += [path.relative_to(root).as_posix() for rel in changed
              for path in sorted((root / rel).parent.glob(f"{Path(rel).name}*.bak"))]
-    note = [f"Left in place; remove by hand if you do not want it: {', '.join(left)}"] if left else []
+    note = [f"Left in place: {text}" for text in sources]
+    if left:
+        note.append(f"Left in place; remove by hand if you do not want it: {', '.join(left)}")
     return (done or ["nothing to remove"]) + note
 
 
@@ -401,11 +445,25 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
         except (SourceError, FileError) as exc:
             report("error", str(exc))
     blocks = 0
+    used = {PLATFORMS[platform] for platform in platforms} or set(PLATFORMS.values())
     for name in PLATFORMS.values():
         if name in written or not (root / name).is_file():
             continue
         try:
             text = read_text(root / name)
+            if banner.foreign(root / name):
+                state = _rules_state(config, text)
+                blocks += state != "missing" or name in used
+                if state == "current":
+                    report("ok", f"frugly rules in {name}, which your own generator writes")
+                elif state == "old":
+                    report("warning", f"the frugly rules in {name} are changed or from another version. Your own "
+                                      f"generator writes that file, so change them in its source. To print them, "
+                                      f"run: {config.launcher} show {name}")
+                elif name in used:
+                    report("note", f"your own generator writes {name}, so init adds no rules to it. To print them for "
+                                   f"its source, run: {config.launcher} show {name}")
+                continue
             if not has_block(text):
                 continue
             blocks += 1
