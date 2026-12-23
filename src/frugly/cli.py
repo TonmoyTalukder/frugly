@@ -9,7 +9,7 @@ from . import __version__, findings, gate, trim
 from . import config as cfg
 
 # A hook starts on every command, so `_hook` runs before the imports the other commands need.
-HOOK_NAMES = ("trim", "gate", "idle", "recap", "search")
+HOOK_NAMES = ("trim", "gate", "idle", "recap", "search", "reuse")
 
 
 def _hook(name: str) -> int:
@@ -40,6 +40,9 @@ def _hook(name: str) -> int:
         elif name == "search":
             from . import search
             result = search.hook(event, config)
+        elif name == "reuse":
+            from . import agents
+            result = agents.reuse(event, config)
         elif name == "recap":
             from . import search
             from .recap import recap
@@ -126,6 +129,11 @@ def _parser():
     p.add_argument("--all-projects", action="store_true")
     p.add_argument("--json", action="store_true")
 
+    p = sub.add_parser("agents", help="what the subagents of this project cost, and how to make them smaller")
+    p.add_argument("--slim", metavar="NAME", help="let this subagent load only the tools that it used")
+    p.add_argument("--tools", help="with --slim: these tools instead, with commas")
+    p.add_argument("--dry-run", action="store_true", help="show the changes, write nothing")
+
     p = sub.add_parser("hook", help="run by Claude Code")
     p.add_argument("name", choices=HOOK_NAMES)
     return ap
@@ -157,6 +165,26 @@ def _measure(args) -> int:
     print(json.dumps(result, indent=2) if args.json else measure.table(result))
     if split is not None:
         print("Different work before and after changes these numbers too.", file=sys.stderr)
+    return 0
+
+
+def _agents(args) -> int:
+    from . import agents, measure
+    from .files import FileError
+
+    root = cfg.find_root()
+    folder = measure.transcripts_dir() / measure.project_folder(root)
+    try:
+        config = cfg.load(root)
+        if args.tools and not args.slim:
+            raise FileError("--tools needs --slim NAME")
+        records = [] if args.tools else list(measure.calls([folder] if folder.is_dir() else []).values())
+        lines = agents.slim(root, args.slim, records, args.tools, config, args.dry_run) if args.slim \
+            else agents.report(records, root, config.launcher)
+    except (cfg.ConfigError, FileError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print("\n".join(lines))
     return 0
 
 
@@ -266,6 +294,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "measure":
         return _measure(args)
+    if args.cmd == "agents":
+        return _agents(args)
     if args.cmd == "link":
         from . import terminal
         print("\n".join(terminal.link() or ["nothing to do: your terminal has frugly, or this is no plugin"]))

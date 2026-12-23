@@ -24,6 +24,8 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | Write down what went wrong with frugly | `frugly note "<what happened>"`: no names, code or secrets |
 | Show the findings file | `frugly findings`; the user reads it before sharing it |
 | Compare token use before and after a date | `frugly measure --split YYYY-MM-DD` |
+| See what the subagents cost | `frugly agents` |
+| Make a subagent start smaller | `frugly agents --slim <name> --dry-run`; show the user which tools it would lose, and write it only on their word |
 | Remove it | `frugly uninstall --dry-run`, then `frugly uninstall` |
 
 - `init` changes `CLAUDE.md` and `.claude/settings.json`, and for Codex `AGENTS.md` and `.codex/hooks.json`.
@@ -33,6 +35,8 @@ two folders above the folder of this file. Run it once with `link`, and after th
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
 - With `search.enabled` on, a hook adds places from the code graph after several look-ups in a row, with
   their lines. They are the lines of the files as they are now, so do not open them again.
+- A message to a subagent can come back with "not sent yet": its cache is gone. Start a new one with a short brief, or send
+  the same message again when the work needs what the old one knows.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.
 - The settings are in `.frugly.json`. Change them with `frugly set`, and only when the user asks for it. It applies to
   everyone in the project. `docs/commands.md` and `docs/configuration.md` in the repository of frugly

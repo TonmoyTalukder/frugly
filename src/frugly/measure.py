@@ -12,7 +12,32 @@ from pathlib import Path
 
 from .transcript import context_size, timestamp, usage_of
 
+# Dollars for a million input tokens, and the price of a cache read as a share of that. From the pricing page of
+# the Claude API on 23 December 2026. A write costs 1.25 times the input price, or 2 times for one hour, and an
+# answer 5 times.
+PRICES = {
+    "claude-fable-5-2": (8, 0.025), "claude-fable-5-1": (10, 0.025), "claude-fable-5": (10, 0.1),
+    "claude-opus-5-6": (4, 0.05), "claude-opus-5-5": (4, 0.05), "claude-opus": (5, 0.1),
+    "claude-sonnet-5-6": (2, 0.05), "claude-sonnet-5-5": (2, 0.05), "claude-sonnet-5": (2, 0.1),
+    "claude-sonnet": (3, 0.1), "claude-haiku-5-5": (0.1, 0.1), "claude-haiku": (1, 0.1),
+}
 FIELDS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
+
+
+def price(model: str) -> tuple[float, float]:
+    """(dollars for a million input tokens, share for a cache read). An unknown model counts as the newest Opus."""
+    fits = [name for name in PRICES if model.startswith(name)]
+    return PRICES[max(fits, key=len)] if fits else PRICES["claude-opus-5-6"]
+
+
+def cost(record: dict) -> float:
+    """What one call costs in dollars at API prices."""
+    rate, read = price(record["model"])
+    if record["model"].startswith("claude-haiku-5-5") and context_size(record) > 100_000:
+        rate *= 5
+    written, hour = record["cache_creation_input_tokens"], record["hour"]
+    return rate * (record["input_tokens"] + read * record["cache_read_input_tokens"] + 2 * hour
+                   + 1.25 * (written - hour) + 5 * record["output_tokens"]) / 1e6
 
 
 def transcripts_dir() -> Path:
@@ -54,9 +79,17 @@ def _add(found: dict[str, dict], line: str, session: str) -> None:
         return
     record = found.setdefault(key, {
         "when": when, "side": bool(entry.get("isSidechain")),
-        "session": entry.get("sessionId") or session, **dict.fromkeys(FIELDS, 0)})
+        "session": entry.get("sessionId") or session, "model": str(entry["message"].get("model") or ""),
+        "agent": entry.get("agentId"), "kind": entry.get("attributionAgent"), "tools": set(), "hour": 0,
+        **dict.fromkeys(FIELDS, 0)})
     for field in FIELDS:  # a later line of the same call can hold the final counts
         record[field] = max(record[field], usage.get(field) or 0)
+    written = usage.get("cache_creation")
+    if isinstance(written, dict):
+        record["hour"] = max(record["hour"], written.get("ephemeral_1h_input_tokens") or 0)
+    content = entry["message"].get("content")
+    record["tools"].update(str(part.get("name")) for part in (content if isinstance(content, list) else ())
+                           if isinstance(part, dict) and part.get("type") == "tool_use")
 
 
 def summarise(records: list[dict]) -> dict:

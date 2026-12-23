@@ -29,6 +29,10 @@ DEFAULTS: dict = {
         "min_context": 150_000,
         "resend_seconds": 900,
     },
+    "subagents": {
+        "warn": True,          # before a message to a subagent whose prompt cache is gone
+        "min_context": 150_000,
+    },
     "search": {
         "enabled": False,      # off: in our tests it saved nothing and the answers were a little less complete
         "limit": 5,            # look-ups in a row before frugly names the places to open next

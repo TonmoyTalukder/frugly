@@ -33,6 +33,7 @@ HOOKS = (
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
     ("PostToolBatch", None, "search", 15, None),
+    ("PreToolUse", "SendMessage", "reuse", 15, None),
 )
 # Codex: no gate, because Codex ends the whole turn when a hook stops a compaction; the recap names the
 # failing check instead. No trim, because a hook there can only reject an output, not shorten it.
@@ -40,7 +41,7 @@ CODEX_HOOKS = (
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
 )
-OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap|search)\b")
+OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap|search|reuse)\b")
 
 # In a committed settings file: a teammate without frugly gets no error.
 SETTINGS_COMMAND = "command -v frugly >/dev/null 2>&1 || exit 0; frugly hook {name}"
@@ -458,6 +459,11 @@ def _check_claude(root: Path, config: cfg.Config, settings: dict, local: dict, r
     else:
         report("ok", "all hooks are in the project settings")
 
+    from .agents import without_tools
+    wide = without_tools(root)
+    if wide:
+        report("note", f"{len(wide)} subagent(s) load every tool, so each starts large. "
+                       f"To see what that costs, run: {config.launcher} agents")
     window, want = settings.get("autoCompactWindow"), config["compact"]["window"]
     if window == want:
         report("ok", f"autoCompactWindow is {window}")

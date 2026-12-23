@@ -61,6 +61,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook reuse",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   }
 }
