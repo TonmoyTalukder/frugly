@@ -13,9 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python: ["3.10", "3.12", "3.14"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -32,9 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         tool: [pipx, uv]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     env:
       SOURCE: git+https://github.com/${{ github.repository }}@${{ github.sha }}
     steps:
@@ -56,6 +54,51 @@ jobs:
           frugly doctor --strict
           frugly uninstall
       - run: ${{ matrix.tool == 'uv' && 'uv tool' || 'pipx' }} uninstall frugly
+
+  # One job for all of macOS: GitHub has few of these machines, and cancels a job that waits too long for one.
+  # Intel, because the queue for the others is the long one.
+  macos:
+    runs-on: macos-15-intel
+    env:
+      SOURCE: git+https://github.com/${{ github.repository }}@${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: |
+            3.10
+            3.12
+            3.14
+      - name: Tests with each Python
+        run: |
+          for version in 3.10 3.12 3.14; do
+            echo "Python $version"
+            "python$version" -m pip install --quiet pyyaml .
+            "python$version" -m unittest discover -s tests
+            "python$version" -m frugly --version
+          done
+      - name: The install commands
+        if: github.event_name == 'push'
+        run: |
+          python3.14 -m pip install --quiet pipx uv
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx() { python3.14 -m pipx "$@"; }
+          uv() { python3.14 -m uv "$@"; }
+          check() {
+            mkdir "$1" && cd "$1" && git init -q . && echo '{}' > package.json
+            "$HOME/.local/bin/frugly" init --platform claude,agents
+            "$HOME/.local/bin/frugly" doctor --strict
+            "$HOME/.local/bin/frugly" uninstall
+            cd ..
+          }
+          pipx install "$SOURCE"
+          pipx install --force "$SOURCE"
+          check with-pipx
+          pipx uninstall frugly
+          uv tool install "$SOURCE"
+          uv tool install --force "$SOURCE"
+          check with-uv
+          uv tool uninstall frugly
 
   lint:
     runs-on: ubuntu-latest
