@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineers · frugly</title>
+<meta name="description" content="Twenty subagents for Claude Code and Codex, one for each role in a software team: what each one does, when the assistant picks it, and its full text.">
+<meta name="theme-color" content="#0b1020">
+<link rel="canonical" href="https://tonmoytalukder.github.io/frugly/engineers.html">
+<meta property="og:title" content="The engineers that come with frugly">
+<meta property="og:description" content="Twenty subagents, one for each role in a software team.">
+<meta property="og:image" content="https://tonmoytalukder.github.io/frugly/assets/social.png">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
+<!-- THEME -->
+<link rel="stylesheet" href="styles.css">
+<noscript><style>.skill[hidden] { display: block !important; } .skill + .skill { margin-top: 64px; }</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!-- SPRITE -->
+<!-- HEADER -->
+<main id="main" class="wrap skills-page">
+  <header class="skills-head">
+    <h1>A software team for your assistant</h1>
+    <p>Twenty engineers with one job each, for any language and framework. Your assistant picks one when a task needs it. Each starts with about 7,000 tokens, where the built-in subagent started with 26,000, and returns a short report.</p>
+  </header>
+
+  <div class="skills" data-skills>
+    <div class="skills-nav" role="tablist" aria-label="Engineers" aria-orientation="vertical">
+      <!-- TEAM-TABS -->
+    </div>
+    <div class="skills-stage">
+      <!-- TEAM -->
+    </div>
+  </div>
+
+  <section class="skills-more">
+    <h2>Several at the same time</h2>
+    <p>The same engineer can run several times beside itself. The assistant splits the work by files, starts them together, and gives each the facts that all of them need. So they do not read the same text again: in a small test that took 47% fewer tokens, with the same result. <a href="docs/engineers.html#several-at-the-same-time">How it works</a></p>
+    <p>Small jobs with Claude Haiku, December 2026. Only <code>pr-reviewer</code> and <code>backend-engineer</code> were tested in work. <a href="docs/measurements.html#the-engineers">All the numbers</a></p>
+  </section>
+</main>
+<!-- FOOTER -->
+<script src="site.js" defer></script>
+</body>
+</html>

@@ -45,6 +45,18 @@ question without such a line, look at the map before you search. Load only the s
 
 """
 
+TEAM_RULE = """\
+- **The right engineer.** The subagents of this project are engineers with one job each. Give one a
+  task that needs many steps and little of this conversation, a review by fresh eyes, or a part that
+  can run beside another. Do a small change yourself: a subagent starts from zero, and that costs.
+  The brief: the goal, the paths you know, what must not change, and the command that proves it.
+  Trust its report and check it with that command. Do not read or do the work again.
+- **Several engineers at once.** Split the work by files, so that no two read or change the same ones,
+  and start those of one kind in the same step: they share the start of their text in the cache.
+  Put what all of them need into each brief, as facts with path and lines, so that none has to search
+  for it. More work on the same files within five minutes goes to the engineer who read them.
+"""
+
 # These need the hooks, which only Claude Code runs for every command.
 _NEED_HOOKS = (f"- {STAGE_RULE}", "- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
 
@@ -60,12 +72,15 @@ def _without(rules: str, starts: str | tuple[str, ...]) -> str:
 
 
 def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = True,
-                 findings: bool = True) -> str:
-    """The rules, with the command as it starts in this repository. `entry` adds the rule that
-    starts an edit with the entry skill. `hooks` is false for an assistant without the trim and the gate."""
+                 findings: bool = True, team: bool = False) -> str:
+    """The rules, with the command as it starts in this repository. `entry` adds the rule that starts an edit
+    with the entry skill, and `team` the one for our engineers. `hooks` is false for an assistant without the trim
+    and the gate."""
     rules = BUDGET_RULES if hooks else _without(BUDGET_RULES, _NEED_HOOKS)
     if not findings:
         rules = _without(rules, _NEED_HOOKS[-1])
+    if team:
+        rules = rules.replace("- **Read narrow.**", f"{TEAM_RULE}- **Read narrow.**")
     rules = (ENTRY_RULE if entry else "") + rules
     return rules.replace("run `frugly ", f"run `{launcher} ").replace(
         "Run `frugly ", f"Run `{launcher} ")

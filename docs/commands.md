@@ -12,6 +12,7 @@ Everything in frugly is set up and changed from the terminal. Run the commands i
 frugly init --dry-run        # only show the changes
 frugly init                  # set up the project
 frugly init --skills         # add the map; then /frugly-setup in Claude Code fills it in
+frugly init --agents         # optional: subagents for a software team
 frugly doctor                # check the setup, and whether the map or the graph is used
 frugly set                   # show every setting
 frugly compact-window 250k   # optional: compact earlier
@@ -38,6 +39,7 @@ Options of `init`:
 | `--platform claude,agents,gemini` | Which assistants to set up. `agents` is Codex and others that read `AGENTS.md`; `all` is every one |
 | `--no-hooks`, `--hooks` | Keeps the hooks out of the project settings, or puts them in. The choice is remembered |
 | `--skills` | Adds the [starter skills](skills.md). `--skills all` or `--skills NAME,NAME` adds the optional ones too |
+| `--agents` | Adds four [engineers](engineers.md), subagents with one job each. `--agents all` or `--agents NAME,NAME` adds others |
 | `--rules` | Creates the folder `agent-system`, the source for [generated rules](configuration.md#generator-source) |
 | `--subagent-model MODEL` | Sets the model for the subagents of Claude Code |
 | `--no-link` | Does not add the plugin's command to your own terminal |
@@ -92,7 +94,7 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | Command | What it does |
 |---|---|
 | `frugly generate` | Writes the rules, skills and agents from `agent-system`. `--check` only reports a difference, for CI. `--force` replaces files that you wrote by hand, and keeps a backup |
-| `frugly suggest` | Lists the optional skills, and skills by others, with when each one fits |
+| `frugly suggest` | Lists the optional skills and the engineers, and skills by others, with when each one fits |
 | `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. Cost at API prices, calls and context, with rows of their own for the main thread and the subagents |
 | `frugly agents` | What the [subagents](subagents.md) of this project cost, what they start with, and what you can change |
 | `frugly agents --slim NAME` | Lets this subagent load only the tools that it used, so it starts smaller. `--tools 'Read, Bash'` names them yourself, `--dry-run` only shows it |

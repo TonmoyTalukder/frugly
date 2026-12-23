@@ -76,6 +76,8 @@ def _parser():
     p.add_argument("--rules", action="store_true", help="create a source folder for generated rules")
     p.add_argument("--skills", nargs="?", const="", metavar="NAMES",
                    help="add starter skills; NAMES is a comma-separated list or 'all'")
+    p.add_argument("--agents", nargs="?", const="", metavar="NAMES",
+                   help="add subagents for the roles of a software team; NAMES is a comma-separated list or 'all'")
     p.add_argument("--subagent-model", metavar="MODEL", help="set CLAUDE_CODE_SUBAGENT_MODEL")
     p.add_argument("--no-link", action="store_true",
                    help="as a plugin: do not add the command to your own terminal")
@@ -105,7 +107,7 @@ def _parser():
     p.add_argument("--check", action="store_true", help="report drift, write nothing")
     p.add_argument("--force", action="store_true", help="replace files frugly did not generate")
 
-    sub.add_parser("suggest", help="list optional skills, and skills by others, with when each one fits")
+    sub.add_parser("suggest", help="list optional skills and subagents, and skills by others, with when each one fits")
 
     p = sub.add_parser("hold", help="postpone automatic compaction: almost done")
     p.add_argument("step", nargs="*")
@@ -260,7 +262,7 @@ def _note(text: str) -> int:
 
 
 def _init(args, root: Path) -> list[str]:
-    from . import install, skills
+    from . import install, skills, team
     from .files import FileError
 
     if args.platform is None:
@@ -275,9 +277,10 @@ def _init(args, root: Path) -> list[str]:
                         f"{', '.join(install.PLATFORMS)} or all")
     try:
         chosen = None if args.skills is None else skills.choose(args.skills)
+        roles = None if args.agents is None else team.choose(args.agents)
     except ValueError as exc:
         raise FileError(str(exc)) from exc
-    lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen)
+    lines = install.init(root, names, args.hooks, args.rules, args.subagent_model, args.dry_run, chosen, roles)
     if args.platform is None and "claude" not in names:
         lines.append(f"Kept to what is set up here: {', '.join(names)}. Add another with --platform.")
     if not args.no_link:

@@ -144,7 +144,7 @@ kbd {
 .brand:hover { text-decoration: none; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .top nav { display: flex; gap: 4px; margin-right: auto; }
-.top nav a { color: var(--ink-2); font-size: 0.94rem; padding: 7px 12px; border-radius: 8px; transition: color 0.2s, background 0.2s; }
+.top nav a { white-space: nowrap; color: var(--ink-2); font-size: 0.94rem; padding: 7px 12px; border-radius: 8px; transition: color 0.2s, background 0.2s; }
 .top nav a:hover, .top nav a[aria-current="page"] { color: var(--ink); background: var(--bg-soft); text-decoration: none; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
 .icon-btn {
@@ -159,7 +159,7 @@ kbd {
 :root[data-theme="dark"] .theme-toggle .moon { display: block; }
 .menu-toggle { display: none; }
 
-@media (max-width: 1080px) { /* seven links and the actions fit above this */
+@media (max-width: 1160px) { /* eight links and the actions fit above this */
   .top nav { display: none; }
   .top nav.open {
   display: grid; position: absolute; top: 64px; left: 0; right: 0; margin: 0;
@@ -383,6 +383,20 @@ kbd {
 .full .doc { max-width: none; padding: 2px clamp(16px, 2.4vw, 28px) 20px; font-size: 0.98rem; border-top: 1px solid var(--line); }
 .full .doc h4 { margin: 26px 0 6px; font-size: 1.06rem; font-weight: 600; }
 .full .doc table { margin: 14px 0; display: table; }
+.role { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 3.5vw, 52px); margin-top: 30px; }
+.role ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.role li { color: var(--ink-2); line-height: 1.55; text-wrap: pretty; }
+.role-how li { position: relative; padding-left: 20px; }
+.role-how li::before { content: ""; position: absolute; left: 2px; top: 0.68em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); }
+.role-back { align-self: start; padding: 24px; border-radius: 16px; background: var(--bg-soft); }
+.role-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.role-facts span { padding: 4px 11px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 0.86rem; color: var(--ink-2); }
+@media (max-width: 1080px) { .role { grid-template-columns: minmax(0, 1fr); } }
+.team-strip { display: flex; align-items: center; justify-content: space-between; gap: 28px clamp(28px, 5vw, 80px); margin-top: clamp(40px, 5vw, 64px); padding: clamp(24px, 3vw, 36px); border-radius: 20px; background: var(--bg-soft); }
+.team-strip h3 { margin: 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; }
+.team-strip p { margin: 10px 0 0; max-width: 66ch; color: var(--ink-2); text-wrap: pretty; }
+.team-strip .btn { flex: none; }
+@media (max-width: 760px) { .team-strip { flex-direction: column; align-items: flex-start; } }
 .skills-more { margin-top: clamp(56px, 8vw, 96px); padding-top: 36px; border-top: 1px solid var(--line); }
 .skills-more h2 { margin: 0; font-weight: 600; font-size: 1.6rem; letter-spacing: -0.025em; }
 .skills-more p { margin: 12px 0 0; max-width: 70ch; color: var(--ink-2); }
@@ -1046,8 +1060,8 @@ kbd {
   font: 500 0.72rem var(--mono); color: var(--ink-3); padding: 1px 6px; margin-left: 2px;
   border: 1px solid var(--line); border-radius: 5px; background: var(--bg-soft);
 }
-@media (max-width: 1280px) { .search-btn .search-key { display: none; } }
-@media (max-width: 1180px) { .search-btn .search-label { display: none; } }
+@media (max-width: 1340px) { .search-btn .search-key { display: none; } }
+@media (max-width: 1300px) { .search-btn .search-label { display: none; } }
 
 dialog.search {
   width: min(680px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 15vh - 24px));

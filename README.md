@@ -21,6 +21,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **End of a stage** | After a commit or a passing check in a large session, tells you what is cheaper: [`/compact` or a new session](docs/configuration.md#the-end-of-a-stage) |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
+| **Engineers** | Optional: [twenty subagents](docs/engineers.md) for the roles of a software team, from `software-architect` to `pr-reviewer`. The assistant picks one when a task needs it, and each starts small |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
 
 Codex gets the idle rule and the recap, but [not the gate and the trim](docs/integration.md#what-each-assistant-gets).
@@ -101,6 +102,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Integration](docs/integration.md) | Go, Next.js, Java, Python, Laravel and others; monorepos, CI, teams |
 | [Commands](docs/commands.md) | Every command and its options |
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
+| [Engineers](docs/engineers.md) | Twenty subagents for a software team, and several of them at once |
 | [Subagents](docs/subagents.md) | What they cost, a smaller start, and the choice before an old one is used again |
 | [How the agent finds code](docs/search.md) | The map, the code graph, and how frugly changes between them |
 | [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |

@@ -129,6 +129,16 @@ def _topics(folder: Path, skills: dict) -> dict[str, dict[str, str]]:
     return topics
 
 
+def codex_agent(name: str, meta: dict, body: str) -> str:
+    """One subagent in the form that Codex reads."""
+    text = (body.strip() + "\n").replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
+    keys = "".join(f"{key} = {quote(meta[src])}\n" for src, key in (
+        ("codex_model", "model"), ("codex_reasoning_effort", "model_reasoning_effort"),
+        ("codex_sandbox_mode", "sandbox_mode")) if meta.get(src))
+    return (f"name = {quote(name)}\ndescription = {quote(meta['description'])}\n{keys}"
+            f'developer_instructions = """\n{text}"""\n')
+
+
 def _demote(body: str) -> tuple[str, str]:
     """Take the H1 off and push each other heading down one level, outside code fences."""
     title, out, fenced = "", [], False
@@ -230,17 +240,9 @@ def render(config: Config) -> dict[str, str]:
             head += ["skills:", *[f"  - {s}" for s in used]]
         out[f".claude/agents/{name}.md"] = (
             "---\n" + "\n".join(head) + f"\n---\n{note}\n{body.strip()}\n")
-        text = body.strip() + "\n"
         if used:
-            text = f"Skills: {', '.join(used)} (see .agents/skills/<name>/SKILL.md).\n\n{text}"
-        text = text.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
-        codex = "".join(f"{key} = {quote(meta[src])}\n" for src, key in (
-            ("codex_model", "model"), ("codex_reasoning_effort", "model_reasoning_effort"),
-            ("codex_sandbox_mode", "sandbox_mode")) if meta.get(src))
-        out[f".codex/agents/{name}.toml"] = (
-            f"# {MARKER}.\n# {how}\n\n"
-            f"name = {quote(name)}\ndescription = {quote(meta['description'])}\n{codex}"
-            f'developer_instructions = """\n{text}"""\n')
+            body = f"Skills: {', '.join(used)} (see .agents/skills/<name>/SKILL.md).\n\n{body.strip()}"
+        out[f".codex/agents/{name}.toml"] = f"# {MARKER}.\n# {how}\n\n{codex_agent(name, meta, body)}"
 
     tail = ""
     if roster:

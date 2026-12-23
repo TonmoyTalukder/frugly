@@ -30,7 +30,7 @@ version = { attr = "frugly.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-frugly = ["templates/*.md"]
+frugly = ["templates/*.md", "templates/agents/*.md"]
 
 [tool.ruff]
 line-length = 120

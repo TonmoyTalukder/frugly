@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import companions
+from . import companions, team
 from .config import Config
 from .rules import budget_rules
 
@@ -127,7 +127,8 @@ def has_entry(root: Path, doc: str, planned: list[Path] = ()) -> bool:
 def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = False) -> str:
     """The rules for `doc`. The hooks that some rules need run in Claude Code only."""
     return budget_rules(config.launcher, entry or has_entry(config.root, doc, planned),
-                        hooks="CLAUDE.md" in same_file(config.root, doc), findings=config["findings"])
+                        hooks="CLAUDE.md" in same_file(config.root, doc), findings=config["findings"],
+                        team=team.is_here(config, same_file(config.root, doc), planned))
 
 
 def listing(config: Config) -> list[str]:
@@ -137,7 +138,7 @@ def listing(config: Config) -> list[str]:
     for name, fits in OPTIONAL.items():
         paths = [source_path(config, name), *(skill_path(config, t, name) for t in TREES.values())]
         lines.append(f"  {name}{' (here)' if any(p.is_file() for p in paths) else ''}: {fits}")
-    return [*lines, "", *companions.listing(config.root)]
+    return [*lines, "", *team.listing(config), "", *companions.listing(config.root)]
 
 
 def untouched(root: Path) -> list[Path]:

@@ -142,6 +142,41 @@ your machine, and print totals only. Your numbers will differ from ours. Transcr
   Opus and Sonnet a written token costs 12 to 40 times as much as one that is read from the cache.
 - One day says little. Compare weeks.
 
+## The engineers
+
+The same job for the built-in `general-purpose` subagent and for [an engineer](engineers.md), in a small Python project, December 2026.
+Everything ran on Claude Haiku, four runs each. For that we changed `model: sonnet` in `backend-engineer`; with that line as it comes, the
+same job cost $0.0452 in a Haiku session:
+
+| | Built-in | Engineer |
+|---|---|---|
+| Starts with | 26,000 tokens | 7,000 |
+| **Review of a change with 5 planted faults:** tokens of the subagent | 175,000 | 72,000 (−59%) |
+| Cost of the whole session | $0.0096 | $0.0088 (−8%) |
+| Faults found | 5 of 5, each time | 5 of 5, each time |
+| **A new route, checked by 6 hidden tests:** tokens of the subagent | 176,000 | 69,000 (−60%) |
+| Cost of the whole session | $0.0095 | $0.0075 (−21%) |
+| Tests passed | 5 of 6, each time | 5 of 6, each time |
+| Said that the sixth case is still open | 1 of 4 runs | 4 of 4 |
+
+The sixth case: a cancelled order could still be paid, which the task did not mention. The line about it in `backend-engineer` was written
+after we saw that, so this row is no independent proof.
+
+**Picking.** We gave Haiku 20 tasks that name no role, and it chose the right one of the twenty in 58 of 60 cases. The two others gave a wrong total to
+`data-engineer` instead of `debugger`.
+
+**Several at once.** One search for faults in nine files that share a tenth one, with and without the [rule](engineers.md#several-at-the-same-time), three
+runs each. All runs found all nine faults:
+
+| | Without the rule | With it |
+|---|---|---|
+| Tokens of the subagents | 92,000 | 49,000 (−47%) |
+| The shared file was read | 7 times | 2.7 times |
+| Cost of the whole session | $0.0166 | $0.0142 (−14%) |
+
+In our real sessions, 47% of 1,502 subagents ran beside another one of the same kind. One that started within five minutes of another took about half of
+its start from the cache. 17% of what they read from files, another one had read in the two hours before.
+
 ## A PDF, by page
 
 Three questions about a PDF of 25 pages, two runs each with Claude Haiku, December 2026. The PDF was made from these pages:

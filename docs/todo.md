@@ -16,7 +16,9 @@ stays only if a test shows that it saves:
 4. [ ] **The idle rule before the cache is lost,** not after it.
 5. [ ] **Sonnet or Opus for subagents.** Give the same reviews and tasks to both, with known answers, and compare.
 6. [x] **Cost in `frugly measure`,** with the price of each kind of token, because calls and tokens alone mislead.
-7. [ ] **Large reads.** The largest cause of growth with [Opus 5.6](measurements.md#large-reads). Give subagents on Opus 5.6 the same tasks
+7. [ ] **[Engineers](engineers.md) in real work.** Compare the ones with `model: sonnet` on Sonnet and Opus, try the files in Codex, and take out
+       a role that nobody uses.
+8. [ ] **Large reads.** The largest cause of growth with [Opus 5.6](measurements.md#large-reads). Give subagents on Opus 5.6 the same tasks
        with known answers: without a limit, with 12,000 characters for every command, and with a rule "read narrow" in their own
        file. Compare the cost of a finished task and the answers. No limit becomes a default before that.
 

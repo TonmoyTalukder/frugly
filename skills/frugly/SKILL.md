@@ -26,6 +26,7 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | Write down what went wrong with frugly | `frugly note "<what happened>"`: no names, code or secrets |
 | Show the findings file | `frugly findings`; the user reads it before sharing it |
 | Compare token use before and after a date | `frugly measure --split YYYY-MM-DD` |
+| Add engineers (subagents for a role) | `frugly suggest` lists them; `frugly init --agents <name>,<name>`, only the ones that fit the project |
 | See what the subagents cost | `frugly agents` |
 | Make a subagent start smaller | `frugly agents --slim <name> --dry-run`; show the user which tools it would lose, and write it only on their word |
 | Remove it | `frugly uninstall --dry-run`, then `frugly uninstall` |

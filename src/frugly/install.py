@@ -16,6 +16,7 @@ from pathlib import Path
 from . import companions, findings
 from . import config as cfg
 from . import skills as starter
+from . import team
 from .files import FileError, apply, describe, read_json_object, read_text, remove_empty
 from .generate import SourceError, generate, is_generated
 from .presets import MARKERS
@@ -215,7 +216,7 @@ STARTER = {
 
 def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: bool = False,
          subagent_model: str | None = None, dry_run: bool = False,
-         skills: list[str] | None = None) -> list[str]:
+         skills: list[str] | None = None, agents: list[str] | None = None) -> list[str]:
     """Set up the repository. `hooks` None keeps the choice that `.frugly.json` holds."""
     # Read and compute everything first, so an error leaves the repository as it was.
     path = root / cfg.FILENAME
@@ -272,6 +273,11 @@ def init(root: Path, platforms: list[str], hooks: bool | None = None, rules: boo
         writes += found
         notes += more
         planned = [path for path, _ in found]
+    if agents:
+        found, more = team.plan(config, platforms, agents, rules or source.exists())
+        writes += found
+        notes += more
+        planned += [path for path, _ in found]
     if rules and not source.exists():
         writes += [(source / rel, text) for rel, text in STARTER.items()
                    if not (skills and rel.startswith("skills/"))]
@@ -340,7 +346,7 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
                 # and so does the file it leads to.
                 linked = doc.is_symlink() or len(starter.same_file(root, name)) > 1
                 writes.append((doc, rest if rest.strip("\ufeff \n") or linked else None))
-    skills = starter.untouched(root)
+    skills = [*starter.untouched(root), *team.untouched(root)]
     writes += [(skill, None) for skill in skills]
     done = describe(apply(writes, dry_run))
     if not dry_run:
@@ -355,6 +361,9 @@ def uninstall(root: Path, dry_run: bool = False) -> list[str]:
              for name in (*starter.STARTERS, *starter.OPTIONAL)
              if (root / tree / name / "SKILL.md").is_file() and root / tree / name / "SKILL.md" not in skills
              and not is_generated(root / tree / name / "SKILL.md")]
+    left += [path.relative_to(root).as_posix() for name in team.ROLES
+             for path in (root / team.CLAUDE / f"{name}.md", root / team.CODEX / f"{name}.toml")
+             if path.is_file() and path not in skills and not is_generated(path)]
     changed = (cfg.FILENAME, SETTINGS, CODEX_HOOKS_FILE, *PLATFORMS.values())
     left += [path.relative_to(root).as_posix() for rel in changed
              for path in sorted((root / rel).parent.glob(f"{Path(rel).name}*.bak"))]

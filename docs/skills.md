@@ -67,7 +67,7 @@ does not check a path with a placeholder such as `<name>`, and it does not run t
 project with its own screens. It suggests at most two, with the reason, the licence and the install command. You
 install them; frugly never does. The table then names them only in the rows where they help.
 
-`frugly suggest` prints the optional starter skills, then a short list of skills and plugins by other
+`frugly suggest` prints the optional starter skills and the [engineers](engineers.md), then a short list of skills and plugins by other
 people: when each one fits, what it adds, its licence, its source and the install command. `/frugly-setup` reads the same list.
 
 - They are not part of frugly. Nothing is copied, installed, checked or updated by it.

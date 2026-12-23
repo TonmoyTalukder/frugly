@@ -46,9 +46,9 @@ Read only. Start with the first source; it is the most reliable.
 
 ## 3. Look for more skills
 
-`{launcher} suggest` lists our optional skills, then those by other people, and when each one fits.
+`{launcher} suggest` lists our optional skills and subagents, then skills by other people, and when each one fits.
 
-- Suggest one only when the facts from step 1 show that it fits. By others: at most two, and one of a
+- Suggest one only when the facts from step 1 show that it fits. A subagent is for work that comes back often. By others: at most two, and one of a
   group. Suggesting none is a normal result, and a skill the project already has makes a similar one useless.
 - For each, give the reason from this repository, the commands, what it adds and its licence.
 - Never install one yourself, also not when the user agrees: the user runs the commands.

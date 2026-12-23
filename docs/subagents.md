@@ -14,6 +14,8 @@ It reads the transcripts on your machine and shows, for each kind of subagent an
 tokens it started with, and its share of the cost of the project. Below that it says what you can change. The costs are
 API prices of December 2026. A subscription counts in its own way.
 
+Do you want ready ones? frugly has [twenty engineers](engineers.md) that start small.
+
 ## Make one start smaller
 
 A subagent without a `tools` line in its file loads every tool, and the list of all your skills, before it does anything.
@@ -29,8 +31,8 @@ In real work, with a longer brief and a large `CLAUDE.md`, those without the lin
 with it with about 19,000. frugly can write the line:
 
 ```bash
-frugly agents --slim go-backend-engineer --dry-run   # only show it
-frugly agents --slim go-backend-engineer
+frugly agents --slim backend-engineer --dry-run   # only show it
+frugly agents --slim backend-engineer
 ```
 
 - It allows the basic tools, and those that this subagent used in at least one of ten runs in this project. It names the tools

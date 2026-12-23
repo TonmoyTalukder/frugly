@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
 import diagrams  # noqa: E402
 
-from frugly import __version__, shell, skills  # noqa: E402
+from frugly import __version__, shell, skills, team  # noqa: E402
 from frugly.config import DEFAULTS  # noqa: E402
 
 REPO = "https://github.com/TonmoyTalukder/frugly"
@@ -37,6 +37,8 @@ DOCS = [
     ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
     ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
      "the generator"),
+    ("engineers", "docs/engineers.md", "Engineers", "Twenty subagents for a software team: how to add them, who picks them, "
+     "and several at once"),
     ("subagents", "docs/subagents.md", "Subagents", "What they cost, how to make them start smaller, and when an old one is "
      "used again"),
     ("search", "docs/search.md", "How the agent finds code", "The map, the code graph, and how frugly changes between them"),
@@ -85,10 +87,11 @@ def header(base: str, current: str = "") -> str:
     home = base or "./"
     front = home if current or base else ""  # on the home page itself, its sections are plain anchors
     links = [(f"{front}#moments", "What it does", ""), (f"{base}skills.html", "Skills", "skills"),
+             (f"{base}engineers.html", "Engineers", "team"),
              (f"{front}#compare", "Compare", ""), (f"{base}architecture.html", "Architecture", "architecture"),
              (f"{base}docs/installation.html", "Install", "installation"), (f"{base}docs/", "Docs", "docs"),
              (f"{base}docs/changelog.html", "Changelog", "changelog")]
-    section = current if current in ("", "installation", "changelog", "skills", "architecture") else "docs"
+    section = current if current in ("", "installation", "changelog", "skills", "team", "architecture") else "docs"
     nav = "".join(f'<a href="{href}"{HERE if key and key == section else ""}>{label}</a>'
                   for href, label, key in links)
     return f"""<header class="top"><div class="top-inner">
@@ -111,7 +114,7 @@ def footer(base: str) -> str:
   <div class="foot-brand"><a class="brand" href="{home}"><img src="{base}assets/logo.svg" alt="" width="28" height="28">frugly</a>
     <p>Keeps coding-agent sessions small. Free and open source.</p></div>
   <div><h2>Documentation</h2><ul>{docs}</ul></div>
-  <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{base}architecture.html">Architecture</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
+  <div><h2>Project</h2><ul><li><a href="{base}skills.html">Skills</a></li><li><a href="{base}engineers.html">Engineers</a></li><li><a href="{base}architecture.html">Architecture</a></li><li><a href="{REPO}">Source code</a></li><li><a href="{REPO}/issues">Report a problem</a></li>
     <li><a href="{base}docs/beta.html">Beta feedback</a></li>    <li><a href="{base}docs/privacy.html">Privacy</a></li><li><a href="{base}docs/security.html">Security</a></li><li><a href="{base}docs/contributing.html">Contributing</a></li></ul></div>
 </div><div class="foot-base"><span>© <a href="{AUTHOR}" rel="author">Tonmoy Talukder</a> · <a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a> · <a href="{REPO}/blob/main/LICENSE">Apache License 2.0</a></span>
   <span>An independent project, not affiliated with Anthropic, OpenAI or Google.</span></div></footer>"""
@@ -219,6 +222,52 @@ def skill_page(page: str) -> tuple[str, list[dict]]:
                 f'<details class="full"><summary>Read the full skill</summary><div class="doc">{full}</div></details>'
                 + page[end:])
     return page.replace("<!-- SKILL-TABS -->", tabs), index
+
+
+LABELS = {"product-analyst": "Turns a wish into criteria", "software-architect": "Plans before anybody builds",
+          "ui-ux-engineer": "Screens that everybody can use", "backend-engineer": "Routes, rules and jobs",
+          "frontend-engineer": "Data, forms and state in the browser", "mobile-engineer": "Apps that survive a bad connection",
+          "database-engineer": "Changes data without losing it", "data-engineer": "Imports, exports and reports",
+          "ai-engineer": "Features on a model, with proof", "systems-engineer": "Tools, libraries and devices",
+          "devops-engineer": "Builds that repeat", "test-engineer": "Tests that fail for a reason",
+          "debugger": "Finds the cause, then fixes it", "pr-reviewer": "The last look before a merge",
+          "security-reviewer": "Thinks like someone who misuses it", "performance-engineer": "Measures, changes, measures",
+          "reliability-engineer": "Logs, outages and alerts", "maintenance-engineer": "Upgrades and cleaning",
+          "release-engineer": "A release without fear", "technical-writer": "Docs that match the code"}
+
+
+def team_page(page: str) -> tuple[str, list[dict]]:
+    """Every role, from its own file: nothing on this page is written twice."""
+    render_ = MarkdownIt("commonmark").render
+    tabs, stage, index = "", "", []
+    for group, roles in team.GROUPS.items():
+        tabs += f'<p class="group" role="presentation">{group}</p>'
+        for name, fits in roles.items():
+            first = not index
+            head, body = re.match(r"---\n(.*?)\n---\n(.*)", team.for_claude(name), re.S).groups()
+            when = re.search(r'^description: "(.*)"$', head, re.M)[1]
+            lead, *parts = re.split(r"^## .*\n", body, flags=re.M)
+            how, back = render_(parts[1]), render_(parts[3])
+            reads = "Edit" not in head
+            model = "of your session" if "model: inherit" in head else "Sonnet"
+            tabs += (f'<button role="tab" id="tab-{name}" aria-controls="{name}" aria-selected="{str(first).lower()}"'
+                     f'{"" if first else TABINDEX}><b>{name}</b><span>{LABELS[name]}</span></button>')
+            command = (f'<div class="cmd"><pre><code>frugly init --agents <span class="nb">{name}</span></code></pre>'
+                       f'<button class="copy" type="button">{icon("copy", " copy-icon")}{icon("check", " done-icon")}'
+                       '<span>Copy</span></button></div>')
+            full = re.sub(r"<(/?)h[23]>", r"<\1h4>", render_(body))
+            stage += (f'<section class="skill" role="tabpanel" id="{name}" aria-labelledby="tab-{name}"'
+                      f'{"" if first else " hidden"}><h2>{name}</h2><p class="lead">“{html.escape(lead.strip())}”</p>'
+                      f'<div class="role"><div class="role-how"><h3>How it works</h3>{how}</div>'
+                      f'<div class="role-back"><h3>What you get back</h3>{back}<p class="role-facts"><span>'
+                      f'{"Only reads" if reads else "Reads and edits"}</span><span>Model: {model}</span></p></div></div>'
+                      f'<div class="use"><div><h3>When the assistant picks it</h3><p>{html.escape(when)}</p></div>'
+                      f'<div><h3>Add it</h3>{command}<p>Fits when: {html.escape(fits)}.</p></div></div>'
+                      f'<details class="full"><summary>Read the full text</summary><div class="doc">{full}</div></details>'
+                      '</section>')
+            index.append({"p": "Engineers", "s": f"{name}: {LABELS[name]}", "u": f"engineers.html#{name}",
+                          "x": f"{when} {words(how)}"})
+    return page.replace("<!-- TEAM-TABS -->", tabs).replace("<!-- TEAM -->", stage), index
 
 
 def article(page: str) -> tuple[str, list[dict]]:
@@ -382,17 +431,17 @@ def main() -> None:
     # the header starts in the colours of the first screen
     home = home.replace('<header class="top">', '<header class="top night over">', 1)
     (out / "index.html").write_text(home, encoding="utf-8")
-    for name, make in (("skills", skill_page), ("architecture", article)):
+    for name, make in (("skills", skill_page), ("engineers", team_page), ("architecture", article)):
         page, entries = make((out / f"{name}.html").read_text(encoding="utf-8"))
         index += entries
-        for mark, text in {"THEME": THEME, "SPRITE": sprite, "HEADER": header("", name),
+        for mark, text in {"THEME": THEME, "SPRITE": sprite, "HEADER": header("", "team" if name == "engineers" else name),
                            "FOOTER": footer("")}.items():
             page = page.replace(f"<!-- {mark} -->", text)
         (out / f"{name}.html").write_text(page, encoding="utf-8")
     (out / "search.json").write_text(json.dumps(index, ensure_ascii=False), encoding="utf-8")
     stamp(out)
     check(out)
-    print(f"built {out}: {len(DOCS) + 4} pages, {len(index)} search entries")
+    print(f"built {out}: {len(DOCS) + 5} pages, {len(index)} search entries")
 
 
 if __name__ == "__main__":

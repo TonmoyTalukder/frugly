@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Engineers](docs/engineers.md): twenty optional subagents for the roles of a software team, in any language, from `software-architect` and
+  `ui-ux-engineer` to `pr-reviewer`. `frugly init --agents` adds four, `--agents all` or `--agents NAME,NAME` others. The assistant picks one
+  when a task needs it. In a small test they needed 60% fewer tokens than the built-in subagent, with results that were as good.
+- With engineers in a project, `CLAUDE.md` gets a rule for when to use one, and for several at once without reading the same text again.
 - Fixed: [the choice before an old subagent is used again](docs/subagents.md#before-an-old-one-is-used-again) came in only 57 of 141 cases. Claude
   Code keeps copies of old messages in its transcripts, and frugly took the tools in them for running ones.
 - Fixed: one unknown key or wrong value in `.frugly.json` turned off all the settings of the project in the hooks. Now they
