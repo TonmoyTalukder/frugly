@@ -203,6 +203,17 @@ Sonnet before did see that no mail is sent, but asked whether that is intended. 
 Haiku on a change that keeps all its promises, the new text reported none as broken. We wrote the second of the two new lines after a try
 in which one of four Haiku runs missed both promises. A large pull request was not tested.
 
+#### The whole commit message
+
+The text of 0.1.0-beta.7 did not say how to read the commits. We put the same idea into the reviewers of two private projects, which have their own text, and
+tested them with Sonnet on the project above. In all six runs they read only the title of the commit, or no message at all, and did not see that it promised
+the mail and the export. With the command `git log --format=%B` in the text of the reviewer, they named both as not kept in ten of ten runs. One try in between, with
+the command only in a skill, missed them in one of four runs.
+
+So `pr-reviewer` now has the command too. **In our test this changed no result:** on a branch with three commits, the old and the new text both named the two missing
+promises in all nine runs (six with Haiku, three with Sonnet). A review cost $0.0052 before and $0.0061 now with Haiku, and $0.037 with Sonnet for both. The new
+text only makes sure of a step that the agent took by itself.
+
 ## A PDF, by page
 
 Three questions about a PDF of 25 pages, two runs each with Claude Haiku, December 2026. The PDF was made from these pages:

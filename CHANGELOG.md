@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `pr-reviewer` is told to read every commit message in full, with the command for it. Before, the text said only "its commits". With similar
+  words, reviewers in two other projects read only the titles, and [missed promises that stood below](docs/measurements.md#the-whole-commit-message).
+  `frugly init` updates the file when you did not change it.
+
 ## 0.1.0-beta.7 - 2026-12-23
 
 - `frugly init` is safe in a project that [generates its own files](docs/integration.md#your-project-generates-these-files). When `CLAUDE.md`,
