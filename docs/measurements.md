@@ -356,8 +356,8 @@ of its calls that we have:
 |---|---|---|---|
 | Go, 3,461 files | 67% and 82% | 86% and 85% | 99.2% and 97.1% |
 | Go, 3,257 files | 70% and 69% | 94% and 85% | 99.8% and 97.7% |
-| TypeScript, 2,967 files | 81% and 68% | 88% and 81% | 99.4% and 99.1% |
-| TypeScript, 1,790 files | 81% and 70% | 84% and 79% | 99.5% and 98.8% |
+| TypeScript, 2,967 files | 81% and 68% | 88% and 81% | 99.4% and 99.6% |
+| TypeScript, 1,790 files | 81% and 70% | 84% and 79% | 99.5% and 99.5% |
 | TypeScript, 704 files | 89% and 53% | 93% and 80% | 98.6% and 99.5% |
 
 - We built the graph while looking at the first and the third project, and later fixed faults that the second one and the fourth one showed. Only the last project is
@@ -387,6 +387,43 @@ once for each setup. It was told that the command is there:
 - **An earlier state of the new graph did badly.** In the first three questions of this kind it missed files or named too many, and cost more than no graph. We fixed
   what we saw, and took new questions for the table.
 - Six questions with one run each are few, and the agent was told to answer just this. So this does not show what an ordinary session saves.
+
+### Next to Graphify
+
+On 24 December 2026 we gave [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.133 the same five projects and the same questions. It read the code only, on
+our own computer, without a model. We asked its command `callers`, which fits these questions best.
+
+**The links.** Here the compiler decides alone what counts: which file calls which definition, without test files and generated code. That is stricter than the
+table [above](#are-the-links-right), so the numbers for frugly are lower here.
+
+| Project | Graphify, right and found | frugly with the parser, right and found |
+|---|---|---|
+| Go, 3,461 files | 99.0% and 93.0% | 99.1% and 96.6% |
+| Go, 3,257 files | 98.8% and 79.3% | 99.7% and 93.3% |
+| TypeScript, 2,967 files | 99.9% and 88.4% | 99.5% and 96.2% |
+| TypeScript, 1,790 files | 99.6% and 83.5% | 99.5% and 95.7% |
+| TypeScript, 704 files | 99.8% and 83.4% | 99.3% and 94.5% |
+
+In test files Graphify does not list calls inside `it(...)`: it found 9% and 13% of the calls in the two projects with such tests, and frugly 89% and 93%.
+
+**The agent.** Claude Haiku answered twelve questions "what does a change reach?" with each setup, one run each. Six are the ones from above. For the other six, a
+fixed random draw chose the functions. Mean of one answer:
+
+| | No graph | frugly | Graphify |
+|---|---|---|---|
+| Six new questions, each name exists once: cost | $0.0115 | $0.0088 (−24%) | $0.0103 (−10%) |
+| The same: tokens | 365,000 | 282,000 | 332,000 |
+| Six older questions, four with a name that exists many times: cost | $0.0182 | $0.0074 (−59%) | $0.0195 (+7%) |
+| The same: tokens | 519,000 | 223,000 | 643,000 |
+
+- **The six new questions are the fair ones,** because we had repaired frugly with the older ones. There the difference between the two tools can be chance:
+  Graphify was cheaper in two, frugly in three, and one was equal.
+- **All answers with Graphify had every file with code.** With frugly one of twelve missed a file, which we fixed. Two answers with Graphify also named files that do not belong.
+- **When a name exists many times,** Graphify said "ambiguous" in three of four questions, also with the file in front of the name, and the agent searched by itself.
+- **Graphify checks its own answer** with a text search and shows what the graph missed. That made agents complete the list. frugly does this only in part.
+- **The test showed a fault of ours:** with the parser, frugly did not see TypeScript calls such as `await api.get<Row>()`. One question had to work around that. It is
+  fixed, and the numbers for links are from after the fix.
+- We wrote frugly, chose the kind of question, and know our tool better. Graphify also links documents and images with a model, and this test does not look at that.
 
 ### Asking a graph first
 

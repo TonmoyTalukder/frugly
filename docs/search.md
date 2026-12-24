@@ -168,7 +168,7 @@ frugly graph --parser off    # remove it again
 - **It fits one version of Python.** After an update of Python, run the command again. Until then, patterns read the code.
 
 **How much better is it?** We asked the compilers of Go and TypeScript which function each call means, and compared. In frugly 0.1.0-beta.7,
-67% to 89% of the links were right, and it found 53% to 82% of the calls. With the parser, about 99% are right and 97% to 99% of the calls are found.
+67% to 89% of the links were right, and it found 53% to 82% of the calls. With the parser, about 99% are right and 97% or more of the calls are found.
 [The numbers](measurements.md#are-the-links-right).
 
 ## What the graph is

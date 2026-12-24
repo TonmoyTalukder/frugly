@@ -235,6 +235,8 @@ class Languages(TempCase):
                  (":Repo", "save")),
                 (".rs", "struct A { repo: Repo }\nimpl A { fn run(&self) { self.repo.save(); } }\n", (":Repo", "save")),
                 (".kt", "class A(val repo: Repo) {\n  fun run() { repo.save(1) }\n}\n", (":Repo", "save")),
+                (".ts", "async function f() {\n  return await api.get<Page<Row>>('/rows')\n}\n", ("api", "get")),
+                (".tsx", "async function f() {\n  await load<Row>('/rows')\n}\n", ("", "load")),
                 (".vue", "<template>\n  <Cart/>\n</template>\n<script setup lang=\"ts\">\nload()\n</script>\n", ("", "load"))):
             with self.subTest(ending), mock.patch.object(syntax, "home", return_value=HERE):
                 self.assertIn(wanted, {(r.on, r.name) for r in syntax.read(text, ending).refs})

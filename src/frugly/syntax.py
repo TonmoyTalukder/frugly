@@ -62,7 +62,11 @@ _JS = """
 (import_specifier name: (_) @real alias: (_) @alias)
 (variable_declarator name: (identifier) @var value: (new_expression constructor: (identifier) @type))
 """
+# In TypeScript, the parser reads `await api.get<T>()` as a call of `await api.get`.
 _TS = """
+(call_expression function: (await_expression (identifier) @calls))
+(call_expression function: (await_expression
+  (member_expression object: (_) @on property: (property_identifier) @calls)))
 (abstract_class_declaration name: (_) @name) @class
 (interface_declaration name: (_) @name) @interface
 (type_alias_declaration name: (_) @name) @type_

@@ -10,6 +10,8 @@
 - `frugly graph --view` opens [an interactive picture](docs/search.md#the-picture) of the project, as one page that works without a network.
 - `frugly graph path/to/file.ts:name` asks for one definition when several have the same name. `--affected` follows one definition and
   says which others it left out. Before, it mixed them. It names every file, up to 60 for each step. Before, it stopped at 15 functions.
+- The [comparison](docs/comparison.md#how-the-agent-finds-code) has a test of both graphs, [frugly and Graphify](docs/measurements.md#next-to-graphify),
+  on the same projects and questions.
 - `frugly graph` reads your project again once after this update, because the file of the graph has a new form.
 - `pr-reviewer` is told to read every commit message in full, with the command for it. Before, the text said only "its commits". With similar
   words, reviewers in two other projects read only the titles, and [missed promises that stood below](docs/measurements.md#the-whole-commit-message).

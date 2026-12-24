@@ -71,4 +71,8 @@ helps only when a search gets long. In our test with short questions and no map,
 Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-change-reach) with one kind of question. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
 [All the numbers](measurements.md#search-and-the-knowledge-graph).
 
+**The two graphs side by side:** both had about 99% of their links right in five projects. frugly found 93% to 97% of the calls, and Graphify 79% to 93%. For
+the question "what does a change reach?", the cost with both was close when a name exists once. When it exists many times, frugly needed far less.
+[The test, and why you should read it with care](measurements.md#next-to-graphify).
+
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).
