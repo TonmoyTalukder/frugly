@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .config import cache_dir
 
-VERSION = "4"
+VERSION = "5"
 KEEP_DAYS = 30
 MAX_FILE = 600_000     # a larger file is data or generated
 MAX_FILES = 40_000
@@ -120,12 +120,20 @@ _IMPORTS = {
     "docs": re.compile(r"\]\(([^)#\s:]+)[^)]*\)"),
 }
 _NEAR = re.compile(r"^\s*from\s+(\.+)\s+import\s+(\([^)]*\)|[^\n#]+)", re.M)
+_FROM = {  # which name comes from which module
+    "python": re.compile(r"^\s*from\s+(?P<module>\.*\w[.\w]*)\s+import\s+(?P<names>\([^)]*\)|[^\n#]+)", re.M),
+    "script": re.compile(r"\bimport\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{(?P<names>[^}]*)\}\s*"
+                         r"from\s*['\"](?P<module>[^'\"\n]+)"),
+}
 _WHY = re.compile(r"(?:#|//|/\*|^\s*\*|--|<!--)\s*@?(WHY|NOTE|HACK|TODO|FIXME|XXX|DECISION|REASON)\b\s*[:(\-]")
 _NOT_CODE = ("//", "#", "*", "/*", "--", "import ", "from ", '"""', "'''")
 # `the idle rule` is prose: in code, a name is not followed by a plain word
 _PROSE_AFTER = re.compile(r"\s+(?!(?:extends|implements|in|as|is|and|or|if|else|for|instanceof|struct|interface|"
                           r"with|where|not|of|from|do|then|on|to|int|string|error|bool)\b)[a-z]{2,}\b(?!\s*[=(:.])")
 _TICKS = re.compile(r"`([^`\n]+)`")
+# behind a comment sign, or in a string
+_ASIDE = re.compile(r"(?:^|\s)(?://|#\s|--\s|/\*)|^[^'\"`]*(['\"`])(?:(?!\1).)*$")
+_CALLED = re.compile(r"\s*(?:\?\.|!)?\s*(?:<[^()=;]*>\s*)?\(")
 
 
 # --- reading one file ---------------------------------------------------------------------
@@ -197,11 +205,20 @@ def words_in(text: str, language: str) -> set[str]:
 def imports_of(text: str, language: str) -> set[str]:
     pattern = _IMPORTS.get(language)
     found = pattern.findall(text) if pattern else []
-    if language == "python":  # `from . import a, b` names two files
+    if language == "python":  # `from . import a, b` names two files, and `from shop import orders` can name one
+        found += [f"{module}.{name}" for name, module in named_imports(text, language) if module.strip(".")]
         near = _NEAR.findall(text)
         found += [dots + name for dots, names in near
                   for name in re.findall(r"(\w+)(?:\s+as\s+\w+)?\s*(?:,|$|\))", names)] + [dots for dots, _ in near]
     return {next((p for p in m if p), "") if isinstance(m, tuple) else m for m in found} - {""}
+
+
+def named_imports(text: str, language: str) -> set[tuple[str, str]]:
+    """(name, module) for `import { name } from "module"` and `from module import name`."""
+    pattern = _FROM.get(language)
+    return {(word[1], m["module"]) for m in (pattern.finditer(text) if pattern else ())
+            for part in m["names"].strip("() \n").split(",")
+            if (word := re.match(r"\s*(?:type\s+)?([A-Za-z_$][\w$]*)", part))}
 
 
 def is_test(path: str) -> bool:
@@ -235,7 +252,7 @@ class Graph:
         self.db.execute("PRAGMA journal_mode=WAL")  # a hook can read while the background writes
         drop = "".join(f"DROP TABLE IF EXISTS {t};" for t in (
             "meta", "files", "names", "defs", "uses", "imports", "parts", "links", "areas", "refs", "fields", "notes",
-            "pages", "edges"))
+            "pages", "edges", "open"))
         self.db.executescript(drop + """
             CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
             CREATE TABLE files (id INTEGER PRIMARY KEY, path TEXT UNIQUE, time INTEGER, size INTEGER);
@@ -248,6 +265,8 @@ class Graph:
             CREATE TABLE pages (id INTEGER PRIMARY KEY, path TEXT, title TEXT, line INTEGER, last INTEGER);
             CREATE TABLE edges (a INTEGER, b INTEGER, kind TEXT, sure INTEGER, line INTEGER,
                                 PRIMARY KEY (a, b, kind)) WITHOUT ROWID;
+            CREATE TABLE open (name INTEGER, file INTEGER, line INTEGER,
+                               PRIMARY KEY (name, file, line)) WITHOUT ROWID;
             CREATE TABLE uses (name INTEGER, file INTEGER, PRIMARY KEY (name, file)) WITHOUT ROWID;
             CREATE TABLE imports (file INTEGER, module TEXT, PRIMARY KEY (file, module)) WITHOUT ROWID;
             CREATE TABLE parts (word TEXT, file INTEGER, share REAL, PRIMARY KEY (word, file)) WITHOUT ROWID;
@@ -290,7 +309,7 @@ class Graph:
         for end in ("a", "b"):
             self.db.execute(f"DELETE FROM edges WHERE {end} = ? OR {end} IN (SELECT id FROM defs WHERE file=?)",
                             (-file, file))
-        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes"):
+        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes", "open"):
             self.db.execute(f"DELETE FROM {table} WHERE file=?", (file,))
 
     def _ids(self, names: set[str]) -> dict[str, int]:
@@ -344,6 +363,8 @@ class Graph:
             found, words = parse(text, language)
             facts = syntax.Facts(found, knowledge.guess(text, language, found), [])
         self.db.executemany("INSERT INTO imports VALUES (?,?)", ((file, m) for m in imports_of(text, language)))
+        self.db.executemany("INSERT INTO fields VALUES (?,?,?,?)", (
+            (file, "import", name, module) for name, module in named_imports(text, language)))
         parts = {stem(w): 0.6 for d in found if d[1] != "value" for w in subwords(d[0])}
         parts.update({stem(w): 1.0 for w in subwords(rel)})
         self.db.executemany("INSERT INTO parts VALUES (?,?,?)", ((w, file, s) for w, s in parts.items() if len(w) > 2))
@@ -535,6 +556,49 @@ class Graph:
                 found.append({"path": rel, "line": i, "inside": _full(inside[2], inside[3]) if inside else "",
                               "first": key})
         return found, len(files)
+
+    def loose(self, target: dict, most: int = 600) -> tuple[list[dict], list[dict], int]:
+        """What a plain text search finds and the graph has no link for: calls, and places that only name it. Each has
+        `near`: its file belongs to the one of the definition. Then the number of files that were not searched."""
+        name, home = target["name"], target["path"]
+        files = set(self.files_with(name)) | {r[0] for r in self.db.execute(
+            "SELECT f.path FROM names n JOIN refs r ON r.name = n.id JOIN files f ON f.id = r.file WHERE n.name = ?",
+            (name,))}
+        close = self.importers(home) | {home} | {f for f in files if os.path.dirname(f) == os.path.dirname(home)}
+        known, gave_up = (({(p, i) for p, i in self.db.execute(
+            f"SELECT f.path, r.line FROM names n JOIN {table} r ON r.name = n.id JOIN files f ON f.id = r.file "
+            "WHERE n.name = ?", (name,))}) for table in ("refs", "open"))
+        if not self.defs(name, exact=True):
+            known = set()  # a name that was removed: nothing links to it
+        word = re.compile(rf"(?<![\w$])((?:[\w$\])]+(?:\?\.|\.|->|::))?){re.escape(name)}(?![\w$])")
+        calls, named = [], []
+        order = sorted(files, key=lambda p: (p not in close, is_test(p), p))
+        for rel in order[:most]:
+            if os.path.splitext(rel)[1].lower() in (".md", ".mdx"):
+                continue
+            try:
+                lines = (self.root / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                continue
+            spans = self.spans(rel)
+            starts = {s[0] for s in spans if s[2] == name}
+            for i, line in enumerate(lines, 1):
+                if name not in line or i in starts or line.lstrip().startswith(_NOT_CODE) or len(line) > 400:
+                    continue
+                if (rel, i) in known and (rel, i) not in gave_up:
+                    continue  # the graph has a link for it, to this definition or to another one
+                found = next((m for m in word.finditer(line) if not _ASIDE.search(line[:m.start()])
+                              and not _PROSE_AFTER.match(line, m.end())), None)
+                if not found:
+                    continue
+                around = [s for s in spans if s[0] <= i <= s[1] and s[4] != "value"]
+                inside = around[-1] if around else None
+                shown = line[max(0, found.start() - 1):found.start()] == "<"
+                call = (rel, i) in gave_up or shown or _CALLED.match(line, found.end())
+                (calls if call else named).append({
+                    "path": rel, "line": i, "inside": _full(inside[2], inside[3]) if inside else "",
+                    "text": found[0], "near": rel in close})
+        return calls, named, max(0, len(order) - most)
 
     def importers(self, rel: str) -> set[str]:
         """The files that import this one for certain."""

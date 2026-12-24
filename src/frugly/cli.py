@@ -153,7 +153,9 @@ def _parser():
                    help="a name such as Orders.create, or words in quotes; without it, show the map")
     p.add_argument("--path", nargs=2, metavar=("FROM", "TO"), help="how one definition reaches another")
     p.add_argument("--affected", metavar="NAME", help="what uses a definition, and what uses that")
-    p.add_argument("--depth", type=int, default=2, help="how many steps --affected follows (default 2)")
+    p.add_argument("--diff", nargs="?", const="", metavar="BASE",
+                   help="what the changes of this branch reach, and which tests cover them (default: since main)")
+    p.add_argument("--depth", type=int, default=2, help="how many steps --affected and --diff follow (default 2)")
     p.add_argument("--view", nargs="?", const="", metavar="FILE",
                    help="open the graph as a picture in the browser; with FILE, write the page there")
     p.add_argument("--parser", nargs="?", const="on", choices=("on", "off"),
@@ -297,6 +299,14 @@ def _graph(args) -> int:
             code.close()
             print(f"error: {error}", file=sys.stderr)
             return 1
+    elif args.diff is not None:
+        from . import impact
+        try:
+            lines = impact.report(code, args.diff, max(1, min(args.depth, 5)))
+        except impact.NoBase as error:
+            code.close()
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     elif args.path:
         lines = answers.path_between(code, *args.path)
     elif args.affected:

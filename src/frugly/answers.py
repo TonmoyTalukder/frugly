@@ -29,20 +29,10 @@ def _title(row: dict) -> str:
     return f"{_full(row['name'], row['parent'])} ({row['kind']})"
 
 
-def _users(graph: Graph, row: dict, rows: list[dict], most: int, known: set[tuple] = frozenset()) -> list[str]:
+def _users(graph: Graph, row: dict, rows: list[dict], most: int) -> list[str]:
+    """The places that hold a name, where the graph has no named links: a constant, or files that just changed."""
     users, _files = graph.users(row)
     lines = []
-    if graph.meta("linked") == "1":  # leave out what a named link explains, to this definition or to another one
-        others = {(e["path"], e["line"] if e["name"] else 0) for r in graph.defs(row["name"])
-                  if (r["path"], r["line"]) != (row["path"], row["line"]) for e in graph.edges(r)}
-        docs = {(e["path"], e["line"]) for e in graph.edges(row) if e["link"] == "mentions"}
-        if known and knowledge.plain(row["name"]):
-            return []  # `load` stands in many places that mean something else
-        users = [u for u in users if not {(u["path"], u["first"])} & (known | others | docs)]
-        if not users:
-            return [] if known else ["  used by: nothing found"]
-        if _parsed(graph) and (knowledge.plain(row["name"]) or len(rows) > 6):
-            return [f"  used by: nothing certain. {len(users)} places hold this name and can mean something else"]
     if len(rows) > 1:
         # The name has several definitions: which one a place means is only sure when it imports the file.
         linked = graph.importers(row["path"])
@@ -54,10 +44,40 @@ def _users(graph: Graph, row: dict, rows: list[dict], most: int, known: set[tupl
             lines.append(f"  unclear: {unsure} more places use this name, for one of its {len(rows)} definitions")
     if not users:
         return ["  used by: nothing found", *lines]
-    most = 4 if known else most  # the named links are the answer, this is only the rest
-    shown = [f"{u['path']}:{u['line']}" + (f" ({u['inside']})" if u["inside"] else "") for u in users[:most]]
-    more = f", and {len(users) - most} more" if len(users) > most else ""
-    return [f"  {'also named in' if known else 'used by'} {len(users)} places: " + ", ".join(shown) + more, *lines]
+    return [f"  used by {len(users)} places: {_some(users, most)}", *lines]
+
+
+def _spot(place: dict) -> str:
+    return f"{place['path']}:{place['line']}" + (f" ({place['inside']})" if place["inside"] else "")
+
+
+def _some(places: list[dict], most: int) -> str:
+    more = f", and {len(places) - most} more" if len(places) > most else ""
+    return ", ".join(_spot(p) for p in places[:most]) + more
+
+
+def _check(graph: Graph, row: dict, known: bool, most: int = 8,
+           found: tuple | None = None) -> list[str]:
+    """What a text search finds beside the links, so that nobody has to search again, and no gap stays hidden."""
+    calls, named, left = found or graph.loose(row)
+    name, vague = row["name"], knowledge.plain(row["name"]) or len(graph.defs(row["name"])) > 1
+    near = [c for c in calls if c["near"]] if vague else calls
+    far, lines = len(calls) - len(near), [] if known else ["  used by: no certain link"]
+    if near:
+        many = vague and len(near) > most
+        lines.append(f"  text search: {len(near)} more calls of {'a' if vague else 'this name,'} `{name}` without a "
+                     f"link{', of an unknown type, such as' if many else '. Look at them:'} "
+                     f"{_some(near, 3 if many else most)}")
+    if far:
+        lines.append(f"  text search: {far} calls of a `{name}` without a link in files that do not import this one")
+    named = [n for n in named if n["near"]] if vague else named
+    if named:
+        lines.append(f"  named without a call in {len(named)} places: {_some(named, most)}")
+    if left:
+        lines.append(f"  text search: {left} more files with this name were not read")
+    if near or far or named or left:
+        return lines
+    return ["  text search: finds no other place"] if known else ["  used by: nothing found, also not by a text search"]
 
 
 def _place(row: dict) -> str:
@@ -121,7 +141,9 @@ def explain(graph: Graph, name: str, most: int = MOST) -> list[str]:
             title = _full(same["name"], same["parent"])
             lines += [f"  as {title}, {text.strip()}" for text in more if "called by" in text]
             known |= places
-        lines += _users(graph, row, rows, most, known)
+        rest = _users(graph, row, rows, most) if row["kind"] == "value" or graph.meta("linked") != "1" else \
+            _check(graph, row, bool(known), most if row["kind"] == "func" else long)
+        lines += [text for text in rest if text not in lines or "text search" not in text]
         calls = graph.calls(row) if row["kind"] == "func" else []
         if calls:
             lines.append("  calls: " + ", ".join(f"{_full(c['name'], c['parent'])} {where(c)}" for c in calls[:most]))
@@ -196,8 +218,8 @@ def _parsed(graph: Graph) -> bool:
     return graph.meta("reader") not in (None, "", "patterns")
 
 
-def _reached(graph: Graph, row: dict, first: bool = True) -> tuple[list[dict], list[dict]]:
-    """The places to look at when this changes, and places that hold the name but can mean something else.
+def _reached(graph: Graph, row: dict, first: bool = True) -> list[dict]:
+    """The places to look at when this changes.
 
     A method of an interface is called for the types that implement it."""
     links = [e for e in graph.edges(row) if e["link"] != "mentions"]
@@ -206,16 +228,14 @@ def _reached(graph: Graph, row: dict, first: bool = True) -> tuple[list[dict], l
     found = [{"path": e["path"], "line": e["at"], "inside": e["name"]} for e in links]
     certain = row["kind"] == "func" and _parsed(graph)
     if found and (knowledge.plain(row["name"]) or (certain and not first)):
-        return found, []
+        return found
     known = {(e["path"], e["line"]) for e in links}
     for other in graph.defs(row["name"]) if graph.meta("linked") == "1" else ():
         if (other["path"], other["line"]) != (row["path"], row["line"]):
             known |= {(e["path"], e["line"]) for e in graph.edges(other)}
     rest = [u for u in graph.users(row)[0] if (u["path"], u["first"]) not in known]
-    if not certain:
-        return found + rest, []
-    read = [u for u in rest if os.path.splitext(u["path"])[1].lower() in ENDINGS]  # the parser saw no call there
-    return found + [u for u in rest if u not in read], read
+    # where a parser saw no call, the name means something else, or is passed on
+    return found + [u for u in rest if not certain or os.path.splitext(u["path"])[1].lower() not in ENDINGS]
 
 
 def affected(graph: Graph, name: str, depth: int = 2, most: int = 60) -> list[str]:
@@ -223,53 +243,98 @@ def affected(graph: Graph, name: str, depth: int = 2, most: int = 60) -> list[st
     rows = _by_use(graph, name)
     if not rows:
         return []
-    lines, seen = [f"{_title(rows[0])}  {where(rows[0])}"], {(rows[0]["path"], rows[0]["line"])}
+    lines = [f"{_title(rows[0])}  {where(rows[0])}"]
     if len(rows) > 1:
         lines.append(f"  not this one: {', '.join(where(r) for r in rows[1:7])}{', ...' if len(rows) > 7 else ''}. "
                      f"To ask for it: `{rows[1]['path']}:{rows[1]['name']}`")
-    level, certain = rows[:1], _parsed(graph)
+    return lines + _steps(graph, rows[:1], depth, most)[0]
+
+
+def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list[str], dict[tuple, set]]:
+    """What these definitions reach, step by step, and the tests that reach each of them."""
+    lines: list[str] = []
+    level, certain = start, _parsed(graph)
+    seen = {(row["path"], row["line"]) for row in start}
+    callers: dict[tuple, set[tuple]] = {}  # a definition, and what calls it
+    checked: dict[tuple, set[str]] = {}    # a definition, and the tests that call it
     for step in range(1, depth + 1):
-        found, after, unsure = [], [], []
+        found, after, open_calls = {}, [], {}
         for row in level:
-            sure, maybe = _reached(graph, row, step == 1)
-            unsure += maybe
+            mine = (row["path"], row["line"])
+            sure = _reached(graph, row, step == 1)
+            if step == 1 and len(start) == 1:
+                lines += _beside(graph, row, sure)
+            else:
+                open_calls |= {(c["path"], c["line"]): {**c, "name": row["name"]} for c in _open(graph, row)}
             for user in sure:
                 # an inner function, and the one around it: who calls that one is reached too
                 for line, last, inner, parent, kind in reversed(graph.spans(user["path"])):
-                    if line <= user["line"] <= last and kind == "func":
-                        key = (user["path"], line)
-                        if key not in seen:
-                            seen.add(key)
-                            item = {"name": inner, "parent": parent, "kind": kind, "path": user["path"],
-                                    "line": line, "last": last}
-                            found.append(item)
-                            if not is_test(user["path"]) and (certain or len(graph.defs(inner)) <= 3):
-                                after.append(item)
-        users = {f["path"] for f in found}
-        unsure = [u for u in unsure if u["inside"] or u["path"] not in users]  # not the import of a file that calls it
-        if step == 1 and unsure:
-            names = [f"{u['path']}:{u['line']}" + (f" ({u['inside']})" if u["inside"] else "") for u in unsure]
-            more = f", and {len(names) - MOST} more" if len(names) > MOST else ""
-            lines.append(f"  no call, but the name stands in {len(names)} more places (passed on, or something else), "
-                         f"not followed: {', '.join(names[:MOST])}{more}")
+                    key = (user["path"], line)
+                    if not line <= user["line"] <= last or kind != "func":
+                        continue
+                    if is_test(user["path"]):
+                        checked.setdefault(mine, set()).add(user["path"])
+                    else:
+                        callers.setdefault(mine, set()).add(key)
+                    if key not in seen:
+                        seen.add(key)
+                        found[key] = {"name": inner, "parent": parent, "kind": kind, "path": user["path"],
+                                      "line": line, "last": last}
+                        if not is_test(user["path"]) and (certain or len(graph.defs(inner)) <= 3):
+                            after.append(found[key])
+        if open_calls:
+            lines.append(f"  text search: {len(open_calls)} more calls of the names in this step have no link, and are "
+                         "not followed: " + ", ".join(f"{c['name']} {c['path']}:{c['line']}"
+                                                  for c in list(open_calls.values())[:MOST])
+                         + (f", and {len(open_calls) - MOST} more" if len(open_calls) > MOST else ""))
         if not found:
             break
-        tests = sum(is_test(f["path"]) for f in found)
-        code = [f for f in found if not is_test(f["path"])]
-        lines.append(f"step {step}: {len(code)} in the code, {tests} in tests")
+        rows = list(found.values())
+        code = [f for f in rows if not is_test(f["path"])]
+        lines.append(f"step {step}: {len(code)} in the code, {len(rows) - len(code)} in tests")
         files: dict[str, list[str]] = {}
         for f in code:
             files.setdefault(f["path"], []).append(f"{_full(f['name'], f['parent'])} {f['line']}-{f['last']}")
         lines += [f"  {path}: {', '.join(names)}" for path, names in list(files.items())[:most]]
         if len(files) > most:
             lines.append(f"  and {len(files) - most} more files")
-        checks = sorted({f["path"] for f in found if is_test(f["path"])})
+        checks = sorted({f["path"] for f in rows if is_test(f["path"])})
         if checks:
             more = f", and {len(checks) - 20} more" if len(checks) > 20 else ""
             lines.append(f"  tests: {', '.join(checks[:20])}{more}")
         level = after[:WIDE]
         if len(after) > WIDE and step < depth:
             lines.append(f"  the next step follows only {WIDE} of these {len(after)}")
+    tested = {}
+    for row in start:
+        way = [(row["path"], row["line"])]
+        for key in way:
+            way += callers.get(key, set()) - set(way)
+        tested[way[0]] = set().union(*(checked.get(key, set()) for key in way))
+    return lines, tested
+
+
+def _open(graph: Graph, row: dict) -> list[dict]:
+    """Calls of this name that got no link, in files that import this one or stand next to it."""
+    if knowledge.plain(row["name"]) or len(graph.defs(row["name"])) > 1:
+        return []
+    return [c for c in graph.loose(row)[0] if c["near"]]
+
+
+def _beside(graph: Graph, row: dict, sure: list[dict]) -> list[str]:
+    """The places that hold the name of what changes, and that the steps do not follow."""
+    if row["kind"] != "func" or not _parsed(graph):
+        return []  # there every place with the name is followed
+    calls, named, left = graph.loose(row)
+    lines = _check(graph, row, True, found=(calls, [], left))
+    files, reached = {u["path"] for u in sure}, {(u["path"], u["inside"].rpartition(".")[2]) for u in sure}
+    vague = knowledge.plain(row["name"]) or len(graph.defs(row["name"])) > 1
+    named = [u for u in named if (u["near"] or not vague) and (  # not in a function that is followed, nor its import
+        (u["path"], u["inside"].rpartition(".")[2]) not in reached if u["inside"] else u["path"] not in files)]
+    if named:
+        lines = [t for t in lines if "finds no other" not in t]
+        lines.append(f"  no call, but the name stands in {len(named)} more places (passed on, or something else), "
+                     f"not followed: {_some(named, MOST)}")
     return lines
 
 

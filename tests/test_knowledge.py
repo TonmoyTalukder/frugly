@@ -12,7 +12,7 @@ from unittest import mock, skipUnless
 
 from helpers import REPO, TempCase
 
-from frugly import answers, documents, graph, knowledge, picture, syntax
+from frugly import answers, documents, graph, impact, knowledge, picture, syntax
 
 HERE = syntax.home() if syntax.mark() != "patterns" else None  # before the tests change the cache folder
 
@@ -144,6 +144,118 @@ class SameName(TempCase):
         self.assertIn("not this one: ", text)
         self.assertIn("step 1: 15 in the code", text)
         self.assertNotIn("app/page", "\n".join(answers.affected(self.code, "lib/a.ts:remove")))
+
+
+class Check(TempCase):
+    """What a text search finds beside the links."""
+
+    def ask(self, name, how=answers.explain):
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        return "\n".join(how(code, name))
+
+    def test_agreement_is_said(self):
+        self.put("money.py", "def round_cents(value):\n    return value\n")
+        self.put("shop.py", "from money import round_cents\n\n\ndef pay():\n    return round_cents(3)\n")
+        self.assertIn("called by 1: shop.py:5 (pay)\n  text search: finds no other place", self.ask("round_cents"))
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_change_names_the_places_it_does_not_follow(self):
+        self.put("money.py", "def round_cents(value):\n    return value\n")
+        self.put("shop.py", "from money import round_cents\n\n\ndef pay():\n    return round_cents(3)\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            self.assertIn("text search: finds no other place\nstep 1: 1", self.ask("round_cents", answers.affected))
+            self.put("list.py", "from money import round_cents\n\n\ndef hand_on():\n    return round_cents\n")
+            self.assertIn("not followed: list.py:5 (hand_on)\nstep 1: 1", self.ask("round_cents", answers.affected))
+
+    def test_a_call_without_a_link_is_shown(self):
+        self.put("store.py", "class Store:\n    def save_all(self):\n        return 1\n\n\n"
+                             "class Cache:\n    def save_all(self):\n        return 2\n")
+        self.put("job.py", "import store\n\n\ndef run(x):\n    x.save_all()\n\n\n"
+                           "def hand_on(x):\n    return x.save_all\n")
+        text = self.ask("save_all")
+        self.assertIn("used by: no certain link", text)
+        self.assertIn("without a link. Look at them: job.py:5 (run)", text)
+        self.assertIn("named without a call in 1 places: job.py:9 (hand_on)", text)
+
+    def test_nothing_is_said_once(self):
+        self.put("a.py", "def alone_here():\n    return 1\n\n\n# alone_here() is old\n")
+        self.assertIn("used by: nothing found, also not by a text search", self.ask("alone_here"))
+
+    def test_an_import_says_which_one_is_meant(self):
+        self.put("web/lib/utils.ts", "export function classes(a: string) {\n  return a\n}\n")
+        self.put("web/Button.tsx", "function classes(a: string) {\n  return a\n}\nexport function Button() {\n"
+                                   "  return classes('x')\n}\n")
+        self.put("web/Page.tsx", "import { Button } from './Button'\nimport { classes } from './lib/utils'\n"
+                                 "export function Page() {\n  classes('y')\n  return <Button />\n}\n")
+        self.assertIn("called by 1: web/Page.tsx:4 (Page)", self.ask("web/lib/utils.ts:classes"))
+        self.assertIn("called by 1: web/Button.tsx:5 (Button)", self.ask("web/Button.tsx:classes"))
+
+    def test_a_module_of_a_package(self):
+        self.put("shop/__init__.py", "")
+        self.put("shop/orders.py", "def create():\n    return 1\n")
+        self.put("tests/test_orders.py", "from shop import orders\n\n\ndef test_it():\n    orders.create()\n")
+        self.assertIn("called by 1: tests/test_orders.py:5", self.ask("create"))
+
+
+class Diff(TempCase):
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@example.com", *args], cwd=self.root, check=True,
+                       capture_output=True)
+
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-b", "main")
+        self.put("shop/money.py", "RATE = 2\n\n\ndef round_cents(value):\n    return round(value)\n\n\n"
+                                  "def old_way(value):\n    return value\n\n\ndef quiet(value):\n    return value\n")
+        self.put("shop/orders.py", "from .money import old_way, round_cents\n\n\ndef total(items):\n"
+                                   "    return round_cents(sum(items))\n\n\ndef other(value):\n    return old_way(value)\n")
+        self.put("shop/gone.py", "def gone_soon():\n    return 1\n")
+        self.put("shop/api.py", "from .orders import total\n\n\ndef show():\n    return total([1])\n")
+        self.put("tests/test_api.py", "from shop.api import show\n\n\ndef test_show():\n    assert show()\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "one")
+
+    def report(self, *args, depth=2):
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        return "\n".join(impact.report(code, *args, depth=depth))
+
+    def test_nothing_changed(self):
+        self.assertIn("nothing changed since main", self.report())
+
+    def test_a_branch_with_work_that_is_not_committed(self):
+        self.git("checkout", "-b", "work")
+        path = self.root / "shop/money.py"
+        path.write_text(path.read_text().replace("round(value)", "round(value, 2)"))
+        self.git("commit", "-am", "two")
+        text = path.read_text().replace("def old_way(value):\n    return value\n\n\n", "")
+        path.write_text(text.replace("def quiet(value):\n    return value", "def quiet(value):\n    return value + 1"))
+        self.put("shop/fresh.py", "def brand_new():\n    return 1\n")
+        self.put("notes.txt", "x\n")
+        (self.root / "shop/gone.py").unlink()
+        text = self.report(depth=3)
+        self.assertIn("compared with main", text)
+        self.assertIn("shop/money.py: round_cents 4-5, quiet 8-9", text)
+        self.assertIn("brand_new 1-2 (new)", text)
+        self.assertIn("deleted: shop/gone.py", text)
+        self.assertIn("not code, so not followed: notes.txt", text)
+        self.assertIn("old_way (was in shop/money.py): shop/orders.py:9 (other)", text)
+        self.assertIn("step 2: 1 in the code, 0 in tests\n    shop/api.py: show 4-5", text)
+        self.assertIn("tests that reach them: tests/test_api.py", text)
+        self.assertRegex(text, r"no test found .*: quiet shop/money.py:8-9, brand_new shop/fresh.py:1-2$")
+
+    def test_a_changed_caller_carries_its_test(self):
+        for rel, old, new in (("shop/orders.py", "sum(items)", "sum(items, 0)"), ("shop/api.py", "[1]", "[1, 2]")):
+            path = self.root / rel
+            path.write_text(path.read_text().replace(old, new))
+        self.assertNotIn("no test found", self.report())
+
+    def test_a_base_that_is_not_there(self):
+        with self.assertRaisesRegex(impact.NoBase, "no commit 'x'"):
+            self.report("x")
+        with self.assertRaises(impact.NoBase):
+            self.report("--output=x")
 
 
 class Inner(TempCase):

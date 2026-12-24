@@ -85,6 +85,7 @@ def plain(name: str) -> bool:
 
 class _Links:
     def __init__(self, graph) -> None:
+        from . import structure
         from .graph import LANGUAGES
 
         self.db = graph.db
@@ -114,15 +115,21 @@ class _Links:
         for a, targets in list(self.imports.items()):  # a file that only passes on what others define
             for b in targets & gate:
                 self.imports[a] = self.imports[a] | self.imports.get(b, set())
+        self.find, self.number = structure.finder(list(self.paths.values())), {p: i for i, p in self.paths.items()}
+        self.source: dict[tuple, str] = {}  # (file, name): the module that the file imports this name from
         self.fields: dict[tuple, list[tuple]] = defaultdict(list)  # (type, field): the type of the field, and the file
         for file, owner, field, kind in self.db.execute("SELECT file, owner, field, type FROM fields"):
-            self.fields[owner, field].append((kind, file))
+            if owner == "import":
+                self.source[file, field] = kind
+            else:
+                self.fields[owner, field].append((kind, file))
         self.shared: dict[str, list[tuple]] = defaultdict(list)  # a variable of a file: its type, and the file
         for (owner, field), found in self.fields.items():
             if not owner:
                 self.shared[field] = found
         self.bases: dict[int, list[tuple]] = defaultdict(list)
         self.edges: dict[tuple, list] = {}
+        self.open: set[tuple] = set()  # calls of a known name that got no link: (name, file, line)
 
     def add(self, a: int, b: int, kind: str, sure: int, line: int) -> None:
         old = self.edges.get((a, b, kind))
@@ -145,6 +152,11 @@ class _Links:
         if near:
             return near[0], 1
         near = [r for r in rows if r[1] in self.imports[file]]
+        if len({r[1] for r in near}) > 1 and (file, name) in self.source:  # the import says which one
+            homes = {self.number[p] for p in self.find(self.paths[file], self.source[file, name])}
+            homes |= {other for home in homes for other in self.imports.get(home, ())} if not any(
+                r[1] in homes for r in near) else set()
+            near = [r for r in near if r[1] in homes] or near
         if near:
             return (near[0], 1) if len({r[1] for r in near}) == 1 else None
         if self.family[file] in _TOGETHER:
@@ -240,10 +252,10 @@ class _Links:
 
     def run(self) -> None:
         refs = self.db.execute(
-            "SELECT r.file, r.line, r.kind, n.name, r.receiver, r.who FROM refs r "
+            "SELECT r.file, r.line, r.kind, n.name, r.receiver, r.who, n.id FROM refs r "
             "JOIN names n ON n.id = r.name").fetchall()
         calls = []
-        for file, line, kind, name, on, who in refs:
+        for file, line, kind, name, on, who, number in refs:
             if kind in ("inherits", "implements"):
                 found = self.type_of(name, file)
                 mine = self.type_of(who, file) if who else None
@@ -255,25 +267,24 @@ class _Links:
                     self.bases[source].append((found[0], name, found[1]))
                     self.add(source, found[0][0], kind, found[1], line)
             elif name in self.named or on == "file":
-                calls.append((file, line, kind, name, on))
+                calls.append((file, line, kind, name, on, number))
         self._go_interfaces()
         by_path = {p: i for i, p in self.paths.items()}
         ends: dict[str, list[str]] = defaultdict(list)
         for path in by_path:
             ends[os.path.basename(path)].append(path)
-        for file, line, kind, name, on in calls:
+        for file, line, kind, name, on, number in calls:
             held = self.holder(file, line)
             source = held[2] if held else -file
             if kind == "mentions":
                 self._mention(source, file, line, name, on, by_path, ends)
-            elif kind == "renders":
-                found = self.pick([r for r in self.named[name] if not r[3]], file, name)
-                if found:
-                    self.add(source, found[0][0], kind, found[1], line)
+                continue
+            found = self.call(name, on, file) if kind == "calls" else self.pick(
+                [r for r in self.named[name] if not r[3]], file, name)
+            if found:
+                self.add(source, found[0][0], kind, found[1], line)
             else:
-                found = self.call(name, on, file)
-                if found:
-                    self.add(source, found[0][0], kind, found[1], line)
+                self.open.add((number, file, line))
 
     def _mention(self, source: int, file: int, line: int, name: str, on: str, by_path: dict,
                  ends: dict) -> None:
@@ -332,5 +343,7 @@ def connect(graph) -> None:
                 rows = links.named.get(word, ())
                 if len(rows) == 1 and re.search(r"[a-z\d][A-Z]|_", word):
                     links.add(number, rows[0][0], "mentions", 0, first)
+    db.execute("DELETE FROM open")
+    db.executemany("INSERT INTO open VALUES (?,?,?)", links.open)
     db.execute("DELETE FROM edges")
     db.executemany("INSERT INTO edges VALUES (?,?,?,?,?)", ((*key, *value) for key, value in links.edges.items()))
