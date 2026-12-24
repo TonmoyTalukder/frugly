@@ -4,7 +4,7 @@ Keeps coding-agent sessions small. Every model call sends the whole conversation
 output and stale context are paid for many times. frugly removes them, and keeps your agent
 rules in one place. For Claude Code, and in part for Codex.
 
-> **Beta: version 0.1.0-beta.8.** It is installed from GitHub; there is no PyPI package yet. Settings and commands can
+> **Beta: version 0.1.0-beta.9.** It is installed from GitHub; there is no PyPI package yet. Settings and commands can
 > still change. Each project keeps a file with findings that you can share: see [beta feedback](docs/beta.md).
 
 ## What it does

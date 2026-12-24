@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.9 - 2026-12-24
 
 - `--affected` and `--diff` now keep [calls apart from places that only hand a function on](docs/search.md#ask-the-graph-yourself), such as a file that registers a
   handler for a route. Before, both stood in one list, and an agent took all of them for callers.
