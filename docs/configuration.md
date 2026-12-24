@@ -25,7 +25,7 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.5 or
 | Stop the message after a long pause | `frugly set idle.enabled off` |
 | Show that message for a smaller context too | `frugly set idle.min_context 100k` |
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
-| Choose [how the agent finds code](search.md#map-or-graph): `auto`, `map`, `graph` or `off` | `frugly set search.mode map` |
+| Choose [how the agent finds code](search.md#map-or-graph): `auto`, `map`, `graph`, `first` or `off` | `frugly set search.mode map` |
 | Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again | `frugly set subagents.warn off` |
 | Leave out an [engineer](engineers.md), or add one | `frugly set engineers auto,-product-analyst,ai-engineer` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
@@ -111,7 +111,7 @@ its answer with this advice. It comes again only when the session has grown by 5
 | `engineers` | `auto` | Which [engineers](engineers.md#which-ones-your-project-gets) `init` adds: `auto` by the project, `all`, `off`, or names with commas. `auto,NAME,-NAME` adds one and leaves one out |
 | `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone |
 | `subagents.min_context` | `150000` | Not for a subagent with a smaller context |
-| `search.mode` | `"auto"` | How the agent finds code: `map`, `graph`, `off`, or `auto`, which [chooses](search.md#map-or-graph) by the size of the code and what searches cost |
+| `search.mode` | `"auto"` | How the agent finds code: `map`, `graph`, `first` (the graph before any search), `off`, or `auto`, which [chooses](search.md#map-or-graph) by the size of the code and what searches cost |
 | `search.map` | `"change-workflow"` | The skill with the map: a table with the column `Task`, which names files |
 | `search.files` | `500` | From this many files with code on, `auto` starts with the graph |
 | `search.limit` | `5` | Look-ups in a row before frugly helps, from 3 to 20 |

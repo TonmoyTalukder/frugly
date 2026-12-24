@@ -308,8 +308,8 @@ email. Some files are changed.</pre></div>
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
-    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>knowledge.py</code><code>documents.py</code></p></div>
-    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
+    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>knowledge.py</code><code>routes.py</code><code>documents.py</code></p></div>
+    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>impact.py</code><code>across.py</code><code>flow.py</code><code>wiki.py</code><code>mcp.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
@@ -320,6 +320,11 @@ email. Some files are changed.</pre></div>
       <tr><td><code>graph.py</code></td><td>Reads the code into the graph, keeps it up to date, and answers questions about names and files</td></tr>
       <tr><td><code>syntax.py</code></td><td>Fetches the parsers when you ask for them, checks them, and reads one file with them</td></tr>
       <tr><td><code>knowledge.py</code></td><td>Finds what each call, type and document means, across files, and draws the named links</td></tr>
+      <tr><td><code>routes.py</code></td><td>Finds which paths the code answers and requests, and joins the two</td></tr>
+      <tr><td><code>across.py</code></td><td>Follows a request into another repository</td></tr>
+      <tr><td><code>impact.py</code></td><td>Finds the functions that a branch changed, and what they reach</td></tr>
+      <tr><td><code>flow.py</code>, <code>wiki.py</code></td><td>Write call diagrams and pages for people</td></tr>
+      <tr><td><code>mcp.py</code></td><td>Offers the graph to other assistants</td></tr>
       <tr><td><code>picture.py</code></td><td>Writes the graph as a page to look at</td></tr>
       <tr><td><code>documents.py</code></td><td>Reads the PDF and Word files, images and videos that you add, and finds the page that fits</td></tr>
       <tr><td><code>structure.py</code></td><td>Turns imports into files, and finds areas and circles</td></tr>
@@ -422,7 +427,7 @@ search(step):
   <table>
     <thead><tr><th>In this order</th><th>Way</th></tr></thead>
     <tbody>
-      <tr><td><code>search.mode</code> is <code>map</code> or <code>graph</code></td><td>What it says</td></tr>
+      <tr><td><code>search.mode</code> is <code>map</code>, <code>graph</code> or <code>first</code></td><td>What it says</td></tr>
       <tr><td>There is no map</td><td>Graph</td></tr>
       <tr><td>40 searches with the map took 10,000 tokens or more each after the limit, on average</td><td>Graph</td></tr>
       <tr><td>Searches with an answer from the graph cost more than those without</td><td>Map. To change again, it needs twice as many tokens</td></tr>

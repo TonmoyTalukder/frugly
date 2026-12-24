@@ -239,6 +239,7 @@ This one is for a runner that prints `[ok]` for each passing case:
 | Codex | `AGENTS.md` | yes | idle rule and recap; `frugly graph` as a command |
 | Other tools that read `AGENTS.md` | `AGENTS.md` | no | no |
 | Gemini CLI | `GEMINI.md` | no | no |
+| Tools that use MCP | – | no | no; [the graph as five tools](search.md#other-assistants) |
 
 Choose with `frugly init --platform claude,agents,gemini`. Without `--platform`, `init` keeps to what
 is set up already, or starts with Claude Code.

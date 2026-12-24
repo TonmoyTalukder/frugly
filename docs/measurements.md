@@ -355,16 +355,26 @@ of its calls that we have:
 | Project | 0.1.0-beta.7, right and found | Now, with patterns | Now, with [the parser](search.md#a-real-parser) |
 |---|---|---|---|
 | Go, 3,461 files | 67% and 82% | 86% and 85% | 99.2% and 97.1% |
-| Go, 3,257 files | 70% and 69% | 94% and 85% | 99.8% and 97.7% |
-| TypeScript, 2,967 files | 81% and 68% | 88% and 81% | 99.4% and 99.6% |
+| Go, 3,257 files | 70% and 69% | 94% and 85% | 99.8% and 98.8% |
+| TypeScript, 2,967 files | 81% and 68% | 88% and 81% | 99.4% and 99.7% |
 | TypeScript, 1,790 files | 81% and 70% | 84% and 79% | 99.5% and 99.5% |
-| TypeScript, 704 files | 89% and 53% | 93% and 80% | 98.6% and 99.5% |
+| TypeScript, 704 files | 89% and 53% | 93% and 80% | 98.6% and 99.7% |
 
 - We built the graph while looking at the first and the third project, and later fixed faults that the second one and the fourth one showed. Only the last project is
   completely new to it.
 - For 0.1.0-beta.7 we checked 1,500 functions of each project, chosen by chance. Calls into generated code and into libraries do not count.
-- Other languages were tested with small examples only. We have no numbers for them.
+- Other languages have no numbers like these. In real code of Perl (1,288 files), Lua (66) and Terraform (16) we looked at 14 links of each,
+  chosen by chance, and all were right. In Objective-C (427 files) we only looked whether the links are plausible. All others were tested with small examples.
 - A function that is only passed on, such as `onClick={save}`, is no call. The graph names such places, but not as a link.
+
+### Does the self-check work
+
+frugly also [searches for the name as text](search.md#ask-the-graph-yourself), and says what it finds beside the links. We asked for 500 functions in each of three
+of these projects, two in TypeScript and one in Go, and compared with the compiler:
+
+- **"Finds no other place"** came 988 times. In 986 of them the graph really had every file with a call. In 2 it did not.
+- **Calls that it shows without a link** were real calls of this function in 27 of 86 cases. The others belong to something else with the same name.
+  They are there to look at, not to trust.
 
 ### What does a change reach
 
@@ -387,6 +397,27 @@ once for each setup. It was told that the command is there:
 - **An earlier state of the new graph did badly.** In the first three questions of this kind it missed files or named too many, and cost more than no graph. We fixed
   what we saw, and took new questions for the table.
 - Six questions with one run each are few, and the agent was told to answer just this. So this does not show what an ordinary session saves.
+
+### Two repositories, and a branch
+
+On 24 December 2026 we asked Claude Haiku five new questions, once for each setup, in copies of a real backend in Go and its frontend in TypeScript. Three were "which files of
+the frontend depend on this handler of the backend?", and two "which files does this branch reach?". A fixed random draw chose the functions. With the graph, the
+agent was told about the command:
+
+| Mean of one answer | No graph | frugly | |
+|---|---|---|---|
+| Three questions across the repositories | $0.0161, 568,000 tokens | $0.0106, 338,000 tokens | −34% and −40% |
+| Two questions about a branch | $0.0167, 476,000 tokens | $0.0090, 204,000 tokens | −46% and −57% |
+
+- **Both setups found every file of our list, each time.** So the gain is in the cost, not in the answers.
+- **We left one file out of the list.** Git ignored it in our copy, so frugly did not read it. The agent without a graph found it.
+- **The agent still searched by itself** in the questions across the repositories, because the answer stopped one step before the components. It now goes on to them. We repeated
+  the three questions: the mean was 364,000 tokens, so this did not make them cheaper.
+- We replaced one question before the test, because it was not clear which answer is right.
+- Five questions with one run each are few. This does not show what an ordinary session saves.
+
+**The routes themselves.** In two pairs of real projects, frugly compared each request of the frontend with the routes of the backend. In one pair 704 requests had a
+route and 13 had none. We looked at those without a route: most were real mistakes, such as a path that the backend does not have.
 
 ### Next to Graphify
 

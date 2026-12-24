@@ -18,9 +18,13 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | Change when Claude Code compacts | `frugly compact-window 250k`; with `--local` only for this user |
 | See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
 | Find where a name is defined, what calls it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
+| See what the branch reaches, and which tests cover it | `frugly graph --diff` |
+| Follow a request from the frontend to the backend | `frugly graph GET /orders/7`. For another repository, once: `frugly graph --with ../backend` |
+| Link the ideas of a document or picture to the code | `frugly graph --ideas <file>`, and give the task that it prints to a subagent. Only when the user asks for it |
+| Write pages or a call diagram for people | `frugly graph --wiki`, `frugly graph --flow <name>` |
 | Show the user a picture of the project | `frugly graph --view`. Exact links need the parser, which is a download from PyPI: `frugly graph --parser`, only when the user agrees |
 | Use a PDF, Word file, image or video that the user names | `frugly graph --add <file>`, then `frugly graph "<words>"`. Only when the user asks for it. If a program is missing, look at the file once and add `--text "<what it shows, with its names and numbers>"` |
-| Choose how code is found: by itself, the map, the graph | `frugly set search.mode auto`, or `map`, `graph`, `off` |
+| Choose how code is found: by itself, the map, the graph | `frugly set search.mode auto`, or `map`, `graph`, `first` (the graph before any search), `off` |
 | Check the setup | `frugly doctor` |
 | Postpone compaction near the end of a task | `frugly hold "<step>"`, then `frugly release` |
 | Render rules, skills and agents from one source | `frugly generate` |

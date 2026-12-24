@@ -5,13 +5,23 @@
 - The graph is now a [knowledge graph](docs/search.md#what-the-graph-is). It holds named links between definitions, files and documents: calls, imports,
   extends, implements, shows and describes. An answer says what is certain (`called by`) and what is only likely. It also shows comments such as `WHY:` and
   `NOTE:`, and the documents that describe a definition. The [map](docs/search.md#map-or-graph) still comes first.
-- `frugly graph --parser` fetches [a real parser](docs/search.md#a-real-parser), tree-sitter, for 16 languages. Nothing is fetched without this command.
+- `frugly graph --parser` fetches [a real parser](docs/search.md#a-real-parser), tree-sitter, for 31 languages. Fifteen of them are fetched only when your project uses them. Nothing is fetched without this command.
   [The links are right far more often with it](docs/measurements.md#are-the-links-right).
 - `frugly graph --view` opens [an interactive picture](docs/search.md#the-picture) of the project, as one page that works without a network.
 - `frugly graph path/to/file.ts:name` asks for one definition when several have the same name. `--affected` follows one definition and
   says which others it left out. Before, it mixed them. It names every file, up to 60 for each step. Before, it stopped at 15 functions.
 - The [comparison](docs/comparison.md#how-the-agent-finds-code) has a test of both graphs, [frugly and Graphify](docs/measurements.md#next-to-graphify),
   on the same projects and questions.
+- Each answer of the graph [checks itself](docs/search.md#ask-the-graph-yourself) with a text search, and shows the calls that it could not link.
+  [How often that is right](docs/measurements.md#does-the-self-check-work).
+- `frugly graph --diff` shows [what a branch reaches](docs/search.md#what-a-branch-reaches), and which tests cover it. `pr-reviewer` runs it first.
+- The graph links [the requests of a frontend to the routes of its backend](docs/search.md#frontend-and-backend). `frugly graph --with ../backend` does it for
+  another repository, and lists requests that no route answers. `frugly graph GET /orders/7` shows both sides.
+- `frugly graph --ideas docs/spec.pdf` lets a subagent [read a document or a picture](docs/documents.md#ideas-in-a-document) and link its ideas to the code.
+- `frugly graph --wiki` writes a page for each area of the project, and `--flow` draws the calls of a function [for Mermaid](docs/search.md#pages-and-drawings).
+- `frugly mcp` offers the graph to [other assistants](docs/search.md#other-assistants) that use MCP.
+- `frugly set search.mode first` lets the agent [ask the graph before any search](docs/search.md#map-or-graph). `auto` stays the default.
+- The search in added documents finds other forms of a word, such as `rounded` and `rounding`.
 - `frugly graph` reads your project again once after this update, because the file of the graph has a new form.
 - `pr-reviewer` is told to read every commit message in full, with the command for it. Before, the text said only "its commits". With similar
   words, reviewers in two other projects read only the titles, and [missed promises that stood below](docs/measurements.md#the-whole-commit-message).

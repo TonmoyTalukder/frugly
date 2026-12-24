@@ -22,6 +22,9 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
   numbers of your code, and no source text. It is deleted when nobody used it for 30 days. It is built when you
   run `frugly graph`, or in the background when [the graph is chosen](search.md#map-or-graph). `frugly graph --remove` deletes it at once,
   and also the page that `frugly graph --view` makes. That page holds the same names and paths.
+- `frugly graph --wiki` and `--flow` write names and paths of your code where you ask for it. `--with` reads another repository on your machine, and
+  changes nothing in it.
+- `frugly mcp` opens no connection to the network. It answers the program that started it, with names, paths and lines of your code. That program can send them to its model.
 - The text of [documents that you add](documents.md) is in `.frugly/text` in the project, and Git ignores it. frugly reads no other PDF, Word file, image or
   video. `frugly graph --drop` deletes the text. For some files it starts a program on your machine, such as `pdftotext` or `whisper`.
 - In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no

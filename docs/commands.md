@@ -81,12 +81,19 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 | `frugly graph Orders.create` | Shows where a name is defined, what calls it and what it calls. Several names, or words in quotes, work too |
 | `frugly graph --affected Orders.create` | Shows what uses it, and what uses that. `--depth 3` follows one step more |
 | `frugly graph --path FROM TO` | Shows how one definition reaches another |
+| `frugly graph --diff` | Shows what [the changes of your branch](search.md#what-a-branch-reaches) reach, and which tests cover them. `--diff release` compares with another branch |
+| `frugly graph --with ../backend` | Links the requests of this repository to [the routes of another one](search.md#frontend-and-backend). Without a name, it shows how they fit. `--without ../backend` forgets it |
+| `frugly graph GET /orders/7` | Shows who answers a path, and who requests it |
+| `frugly graph --flow Orders.create` | Draws what it calls, as text for [Mermaid](search.md#pages-and-drawings) |
+| `frugly graph --wiki` | Writes [a page for each area](search.md#pages-and-drawings) of the project to `.frugly/wiki`, or to a folder that you name |
 | `frugly graph --add docs/spec.pdf` | Reads [PDF and Word files, images and videos](documents.md), or a folder of them. Without a name, those that changed |
 | `frugly graph --add docs/flow.png --text "..."` | Adds one file in your own words |
+| `frugly graph --ideas docs/spec.pdf` | Prints a task for a subagent, which reads the file and [links its ideas](documents.md#ideas-in-a-document) to the code |
 | `frugly graph --drop docs/spec.pdf` | Forgets what `--add` read from it. Without a name, from all of them |
 | `frugly graph --view` | Opens the graph as [a picture](search.md#the-picture) in your browser. With a file name, it writes the page there |
 | `frugly graph --parser` | Fetches [a real parser](search.md#a-real-parser) from PyPI, once for all your projects. `--parser off` removes it |
 | `frugly graph --remove` | Deletes the graph. The next use builds it again |
+| `frugly mcp` | Offers the graph to [other assistants](search.md#other-assistants), which start this command themselves |
 
 [How the agent finds code](search.md) explains the map and the graph, and how frugly chooses between them by itself.
 

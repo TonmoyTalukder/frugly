@@ -41,7 +41,10 @@ All three can save tokens, but they solve different problems.
 | What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, whose ideas a model links |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
 | How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. When that is not enough, a knowledge graph helps too,** by itself | Normal search, with shorter output | **It asks a knowledge graph** |
-| How it reads code | Patterns, or [a real parser](search.md#a-real-parser) after one command, for 18 kinds of files | Not its purpose | A real parser, for about 40 languages |
+| How it reads code | Patterns, or [a real parser](search.md#a-real-parser) after one command, for 33 kinds of files | Not its purpose | A real parser, for about 40 languages |
+| Links a frontend to its backend | [**The requests to the routes**](search.md#frontend-and-backend), also of another repository | Not its purpose | Merges the graphs of several repositories |
+| Says when the graph may miss something | [**Yes, with each answer**](search.md#ask-the-graph-yourself) | Not its purpose | Not documented |
+| Pages and call diagrams | [Yes, from the code only](search.md#pages-and-drawings) | Not its purpose | Yes |
 | Picture of the graph | [Yes](search.md#the-picture) | Not its purpose | **Yes** |
 | Skills for complete work | **Ten, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |

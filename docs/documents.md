@@ -34,6 +34,31 @@ documents that fit, with the lines of their text:
 
 In Claude Code you do not need to ask: when your message fits an added document well, the agent gets this line with it.
 
+## Ideas in a document
+
+`--add` keeps the text. It finds a page by its words, and links a section to the code whose names stand in it. A document often means a function without naming it.
+For that, a subagent can read the file and write down its ideas:
+
+```bash
+frugly graph --ideas docs/refund-policy.pdf
+```
+
+This prints a task. Your agent gives it to a subagent, so the file does not fill your session. Or tell your agent: *"Read the ideas in docs/refund-policy.pdf into frugly."*
+The subagent saves a few ideas, each with the code that it is about and the ideas that belong to it, also those of other files:
+
+```text
+$ frugly graph "why are refunds rounded"
+documents that fit, with the lines of their text:
+  docs/refund-policy.pdf, Idea: Refund rounding  .frugly/text/docs/refund-policy.pdf.md:8-12 (read by a model)
+what belongs to these ideas:
+  Refund rounding: round_cents shop/money.py:1-2; same as Round to cents step
+```
+
+- **A model can be wrong.** So these links always say `read by a model`, and never count as certain.
+- **It works for scans and pictures too,** without `tesseract`, when the model can see. Videos need `--add` first, because a model reads only their text.
+- **frugly calls no model itself.** The subagent runs in your assistant, and costs what a subagent costs there.
+- We tried it with a scan and a diagram, and Claude Haiku. It linked both to the right functions, and to each other. We did not measure more.
+
 ## What it needs
 
 | File | Sections | It needs |
@@ -58,7 +83,7 @@ In Claude Code you do not need to ask: when your message fits an added document 
 - A changed PDF or Word file is read again with the next `frugly graph`. For images and videos, frugly says that they changed.
 - The file has to be inside the project.
 - `whisper` downloads its model the first time it runs. frugly itself makes no network calls for this.
-- [Graphify](https://github.com/Graphify-Labs/graphify) goes further: it puts code, documents, images and videos into one knowledge graph.
+- [Graphify](https://github.com/Graphify-Labs/graphify) links the ideas of all your documents, images and videos in one go. frugly does it only for the files that you name.
 
 ## Does it help?
 

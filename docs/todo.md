@@ -45,5 +45,8 @@ and the graph by itself. The graph of 0.1.0-beta.7
       for calls of the whole store, so `--affected` names too many files there.
 - [ ] In Go, the graph knows what a function gives back only for functions of the same folder. When a variable gets its type from a function in
       another folder, its calls are missing, unless the function follows the custom `NewStore` gives a `Store`.
+- [ ] Does [`first`](search.md#map-or-graph) save more than `auto` in real sessions? If it does, it could become the default.
+- [ ] Test the [routes](search.md#frontend-and-backend) with real projects in more than Go and Next.js, and link calls over GraphQL and gRPC.
+- [ ] Test the fifteen new languages with real projects, and add a parser for Dart when there is one from a known source.
 - [ ] The option for Codex. Its hooks can add text after a shell command, but not after a group of calls, and it was not
       tested.
