@@ -232,6 +232,8 @@ class Graph:
         self.root = Path(root)
         self.path = path or path_for(self.root)
         self.db = sqlite3.connect(self.path, timeout=wait)
+        self.near: list[Graph] | None = None  # the other repositories, once something asks for them; see `across`
+        self.table = self.incoming = None
         try:
             if self._version() != VERSION:
                 if not create:  # another process may be filling this file now
@@ -252,7 +254,7 @@ class Graph:
         self.db.execute("PRAGMA journal_mode=WAL")  # a hook can read while the background writes
         drop = "".join(f"DROP TABLE IF EXISTS {t};" for t in (
             "meta", "files", "names", "defs", "uses", "imports", "parts", "links", "areas", "refs", "fields", "notes",
-            "pages", "edges", "open"))
+            "pages", "edges", "open", "http", "ways"))
         self.db.executescript(drop + """
             CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
             CREATE TABLE files (id INTEGER PRIMARY KEY, path TEXT UNIQUE, time INTEGER, size INTEGER);
@@ -267,6 +269,8 @@ class Graph:
                                 PRIMARY KEY (a, b, kind)) WITHOUT ROWID;
             CREATE TABLE open (name INTEGER, file INTEGER, line INTEGER,
                                PRIMARY KEY (name, file, line)) WITHOUT ROWID;
+            CREATE TABLE http (file INTEGER, line INTEGER, side TEXT, method TEXT, path TEXT, name TEXT, receiver TEXT);
+            CREATE TABLE ways (side TEXT, method TEXT, path TEXT, def INTEGER, line INTEGER);
             CREATE TABLE uses (name INTEGER, file INTEGER, PRIMARY KEY (name, file)) WITHOUT ROWID;
             CREATE TABLE imports (file INTEGER, module TEXT, PRIMARY KEY (file, module)) WITHOUT ROWID;
             CREATE TABLE parts (word TEXT, file INTEGER, share REAL, PRIMARY KEY (word, file)) WITHOUT ROWID;
@@ -279,6 +283,8 @@ class Graph:
             CREATE INDEX defs_file ON defs (file);
             CREATE INDEX uses_file ON uses (file);
             CREATE INDEX refs_file ON refs (file);
+            CREATE INDEX http_file ON http (file);
+            CREATE INDEX ways_def ON ways (def);
             CREATE INDEX fields_file ON fields (file);
             CREATE INDEX notes_file ON notes (file);
             CREATE INDEX edges_b ON edges (b);
@@ -287,6 +293,8 @@ class Graph:
         self.db.commit()
 
     def close(self) -> None:
+        for other in self.near or ():
+            other.close()
         self.db.close()
 
     def meta(self, key: str) -> str | None:
@@ -309,7 +317,7 @@ class Graph:
         for end in ("a", "b"):
             self.db.execute(f"DELETE FROM edges WHERE {end} = ? OR {end} IN (SELECT id FROM defs WHERE file=?)",
                             (-file, file))
-        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes", "open"):
+        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes", "open", "http"):
             self.db.execute(f"DELETE FROM {table} WHERE file=?", (file,))
 
     def _ids(self, names: set[str]) -> dict[str, int]:
@@ -354,8 +362,10 @@ class Graph:
         if _GENERATED.search(text[:1500]) or len(text) > 400 * (text.count("\n") + 1):
             return True  # generated or minified: nobody edits it
         language = LANGUAGES[path.suffix.lower()]
-        from . import knowledge, syntax
+        from . import knowledge, routes, syntax
 
+        self.db.executemany("INSERT INTO http VALUES (?,?,?,?,?,?,?)", (
+            (file, *h) for h in routes.read(text, language, rel)))
         facts = syntax.read(text, path.suffix.lower())
         if facts:
             found, words = facts.defs, words_in(text, language)
@@ -585,7 +595,7 @@ class Graph:
             for i, line in enumerate(lines, 1):
                 if name not in line or i in starts or line.lstrip().startswith(_NOT_CODE) or len(line) > 400:
                     continue
-                if (rel, i) in known and (rel, i) not in gave_up:
+                if (rel, i) in known and not {(rel, i), (rel, -i)} & gave_up:
                     continue  # the graph has a link for it, to this definition or to another one
                 found = next((m for m in word.finditer(line) if not _ASIDE.search(line[:m.start()])
                               and not _PROSE_AFTER.match(line, m.end())), None)
@@ -608,19 +618,24 @@ class Graph:
 
     def edges(self, target: dict, out: bool = False) -> list[dict]:
         """The named links to a definition, or from it with `out`: (kind, sure, at) and what stands at the other end."""
-        row = self.db.execute(
-            "SELECT d.id FROM defs d JOIN files f ON f.id = d.file JOIN names n ON n.id = d.name "
-            "WHERE f.path=? AND d.line=? AND n.name=?", (target["path"], target["line"], target["name"])).fetchone()
-        if not row:
+        number = self.number(target)
+        if not number:
             return []
         mine, other = ("a", "b") if out else ("b", "a")
         found = []
         for end, kind, sure, line in self.db.execute(
-                f"SELECT {other}, kind, sure, line FROM edges WHERE {mine}=? ORDER BY sure DESC, line", row).fetchall():
+                f"SELECT {other}, kind, sure, line FROM edges WHERE {mine}=? ORDER BY sure DESC, line",
+                (number,)).fetchall():
             node = self.node(end)
             if node:
                 found.append({**node, "link": kind, "sure": bool(sure), "at": line})
         return found
+
+    def number(self, target: dict) -> int | None:
+        row = self.db.execute(
+            "SELECT d.id FROM defs d JOIN files f ON f.id = d.file JOIN names n ON n.id = d.name "
+            "WHERE f.path=? AND d.line=? AND n.name=?", (target["path"], target["line"], target["name"])).fetchone()
+        return row[0] if row else None
 
     def weight(self, target: dict) -> int:
         """How many places surely mean this definition."""
@@ -846,7 +861,7 @@ def build(root: Path, wait: bool = True) -> Graph | None:
             return None
         graph = Graph(root, path)
         try:
-            from . import syntax
+            from . import documents, knowledge, syntax
             if graph.meta("reader") != syntax.mark():  # with a parser now, or without one again
                 graph.db.execute("UPDATE files SET time = 0")
                 graph.set_meta("reader", syntax.mark())
@@ -854,6 +869,9 @@ def build(root: Path, wait: bool = True) -> Graph | None:
             graph.update()
             if graph.meta("linked") != "1":
                 graph.link()
+            elif graph.meta("papers") != documents.mark(root):
+                knowledge.connect(graph)
+                graph.db.commit()
         except BaseException:
             graph.close()
             raise

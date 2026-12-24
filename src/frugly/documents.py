@@ -38,6 +38,10 @@ _TITLE = re.compile(r"^#{2,5} (.+)$")
 _APART = re.compile(r"[\s!-/:-@\[-`{-~\u0964\u0965\u2010-\u2027\u3000-\u303f]+")
 _CUE = re.compile(r"(?:(\d+):)?(\d\d):(\d\d)[.,]\d+\s*-->")
 DESCRIBED = "What it shows"
+IDEA = "Idea: "          # a section that a model wrote about one idea in the file
+OLDER = " (from before the file changed)"
+RELATIONS = ("needs", "explains", "replaces", "contradicts", "part of", "same as")
+_RELATION = re.compile(rf"^(?:[-*]\s*)?({'|'.join((*RELATIONS, 'code'))})\s*:\s*(.+)$", re.I)
 
 
 class Unreadable(Exception):
@@ -314,7 +318,10 @@ def sections_of(root: Path, rel: str) -> list[tuple]:
 
 
 def _described(root: Path, rel: str) -> list[tuple]:
-    return [(2, title, text) for title, _, _, text in sections_of(root, rel) if title == DESCRIBED]
+    """What a model or a person wrote about the file. It stays when the file is read again."""
+    old = OLDER if _state(root, rel) == "changed" else ""
+    return [(2, title if title == DESCRIBED or title.endswith(OLDER) else title + old, text)
+            for title, _, _, text in sections_of(root, rel) if title == DESCRIBED or title.startswith(IDEA)]
 
 
 def add(root: Path, rel: str, text: str | None = None) -> int:
@@ -334,6 +341,114 @@ def add(root: Path, rel: str, text: str | None = None) -> int:
             raise Unreadable("it holds no text")
     _write(root, rel, sections)
     return len(sections)
+
+
+# --- ideas, read by a model --------------------------------------------------------------------------
+
+BRIEF = """\
+Give this task to a subagent. A small model is enough for text; for a picture, take one that can see.
+
+Read these files, and write down the ideas in them: rules, decisions, terms, parts of a system, and how they belong
+together. Leave out what is only told in passing. Up to 12 ideas for each file; a small file has two or three.
+{files}
+For each file, run this once, with your ideas between the two lines with END:
+
+{launcher} graph --ideas {first} --text - <<'END'
+## Refund limit
+A refund above 100 euro needs the approval of a manager. (page 3)
+code: Orders.refund, MAX_REFUND
+needs: Approval by a manager
+## Approval by a manager
+...
+END
+
+- The first line of an idea is its name, in a few words. Then one to three sentences that are true without the file,
+  with the page or place in brackets.
+- `code:` names what the idea is about in the code of this project. Find the names with: {launcher} graph "some words"
+  Leave the line out when there is none. Never guess a name.
+- The other lines link ideas by their names, with `;` between two: {relations}. An idea of another
+  file counts too{known}.
+- The command says which names it does not know. Correct them, and run it again: it replaces the ideas of that file.
+Return one line for each file, and nothing else.
+"""
+
+
+def ideas_of(root: Path) -> list[dict]:
+    """All ideas: the file, the name, the lines, the names in the code, and the links to other ideas."""
+    return [_idea(rel, title[len(IDEA):], first, last, text) for rel in added(root)
+            for title, first, last, text in sections_of(root, rel) if title.startswith(IDEA)]
+
+
+def _idea(rel: str, name: str, first: int, last: int, text: str) -> dict:
+    idea = {"path": rel, "name": name.removesuffix(OLDER), "line": first, "last": last, "code": [], "links": [],
+            "text": []}
+    for line in text.splitlines():
+        found = _RELATION.match(line)
+        if not found:
+            idea["text"].append(line)
+        elif found[1].lower() == "code":
+            idea["code"] += [w for part in re.split(r"[,;]", found[2]) if (w := part.strip(" `()."))]
+        else:
+            idea["links"] += [(found[1].lower(), w) for part in found[2].split(";") if (w := part.strip(" `."))]
+    return idea
+
+
+def read_ideas(rel: str, text: str) -> list[dict]:
+    parts = re.split(r"(?m)^#{1,5}[ \t]+(.+)$", text)
+    return [_idea(rel, " ".join(name.split()).removeprefix(IDEA)[:100], 0, 0, body.strip())
+            for name, body in zip(parts[1::2], parts[2::2], strict=True) if body.strip()]
+
+
+def command_ideas(root: Path, given: list[str], text: str | None, launcher: str, knows) -> tuple[list[str], int]:
+    """Without a text, the task for a subagent. With it, the ideas that the subagent found. `knows` says whether the
+    code has a name."""
+    rels, lines = chosen(root, given) if given else (added(root), [])
+    if not rels:
+        return lines or [f"No file was added yet. Name one: {launcher} graph --ideas docs/spec.pdf"], 1
+    if text is None:
+        shown = []
+        for rel in rels[:20]:
+            if _state(root, rel) != "same":
+                try:
+                    add(root, rel)
+                except Unreadable:
+                    pass  # the model looks at the file itself
+            read = [s for s in sections_of(root, rel) if not s[0].startswith(IDEA)]
+            whole = bool(read) and kind_of(rel) != "image"  # the text of a picture says little about it
+            shown.append(f"- {rel}" + (f": its text is in {text_file(root, rel)}, so read that" if whole else ""))
+        known = sorted({i["name"] for i in ideas_of(root) if i["path"] not in rels})[:40]
+        if len(rels) > 20:
+            lines.append(f"These are the first 20 of {len(rels)} files. Name the others after that.")
+        return [*lines, BRIEF.format(files="\n".join(shown), launcher=launcher, first=rels[0],
+                                     relations=", ".join(f"`{r}:`" for r in RELATIONS),
+                                     known=f": {'; '.join(known)}" if known else "").rstrip()], 0
+    if len(rels) != 1 or lines:
+        return [*lines, "--text belongs to one file: name that file"], 2
+    rel, ideas = rels[0], read_ideas(rels[0], text)
+    if not ideas:
+        return ["No idea found in the text. Each one starts with a line such as `## Refund limit`, and has a "
+                "sentence."], 2
+    names = {i["name"].lower() for i in [*ideas, *ideas_of(root)]}
+    lost = []
+    sections = []
+    for idea in ideas:
+        code = [c for c in idea["code"] if knows(c)]
+        links = [(kind, to) for kind, to in idea["links"] if to.lower() in names]
+        lost += [f"{idea['name']}: no `{c}` in the code" for c in idea["code"] if c not in code]
+        lost += [f"{idea['name']}: no idea `{to}`" for kind, to in idea["links"] if (kind, to) not in links]
+        body = ["\n".join(idea["text"]).strip()]
+        if code:
+            body.append("code: " + ", ".join(f"`{c}`" for c in code))
+        body += [f"{kind}: " + "; ".join(t for k, t in links if k == kind) for kind in RELATIONS
+                 if any(k == kind for k, _ in links)]
+        sections.append((2, IDEA + idea["name"], "\n".join(body)))
+    kept = [(2, title, body) for title, _, _, body in sections_of(root, rel) if not title.startswith(IDEA)]
+    _write(root, rel, [*sections, *kept])
+    count = sum(1 for i in ideas_of(root) if i["path"] == rel)
+    lines = [f"{rel}: {count} {'idea' if count == 1 else 'ideas'} in {text_file(root, rel)}"]
+    if lost:
+        lines += ["Left out, because the name is not there:", *(f"  {text}" for text in lost[:30])]
+    return lines, 0
 
 
 def drop(root: Path, rel: str) -> bool:
@@ -426,7 +541,15 @@ def mentions(root: Path, name: str, most: int = 5) -> list[dict]:
 
 
 def line(row: dict) -> str:
-    return f"{row['path']}, {row['title']}  {row['at']}"
+    by = " (read by a model)" if row["title"].startswith(IDEA) else ""
+    return f"{row['path']}, {row['title']}  {row['at']}{by}"
+
+
+def mark(root: Path) -> str:
+    """Another value when the kept texts changed, so that the graph links them again."""
+    from hashlib import sha256
+    return sha256(repr([(rel, info.st_size, info.st_mtime_ns) for rel in added(root)
+                        for info in [text_file(root, rel).stat()]]).encode()).hexdigest()[:16]
 
 
 # --- the command ------------------------------------------------------------------------------------

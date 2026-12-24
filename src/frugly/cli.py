@@ -160,11 +160,21 @@ def _parser():
                    help="open the graph as a picture in the browser; with FILE, write the page there")
     p.add_argument("--parser", nargs="?", const="on", choices=("on", "off"),
                    help="fetch a real parser (tree-sitter) from PyPI, once for all your projects; off removes it")
+    p.add_argument("--with", nargs="*", metavar="REPO", dest="others",
+                   help="link requests to the routes of another repository (../backend); without REPO, show them")
+    p.add_argument("--without", nargs="+", metavar="REPO", help="forget another repository")
     p.add_argument("--remove", action="store_true", help="delete the graph of this project")
     p.add_argument("--add", nargs="*", metavar="FILE",
                    help="read PDF, Word, image and video files, or a folder of them; without FILE, those that changed")
-    p.add_argument("--text", metavar="TEXT", help="with --add: what one file shows, in your words")
+    p.add_argument("--ideas", nargs="*", metavar="FILE",
+                   help="the task for a subagent that reads documents and links their ideas to the code")
+    p.add_argument("--text", metavar="TEXT",
+                   help="with --add: what one file shows, in your words; with --ideas: what the subagent found. "
+                        "- reads it from the input")
     p.add_argument("--drop", nargs="*", metavar="FILE", help="forget files that --add read; without FILE, all")
+
+    p = sub.add_parser("mcp", help="offer the graph to assistants that use MCP; they start this command themselves")
+    p.add_argument("--project", type=Path, help="the folder of the project (default: the one where it starts)")
 
     p = sub.add_parser("measure", help="token use from local Claude Code transcripts")
     p.add_argument("--split", metavar="YYYY-MM-DD", help="compare before and after this date")
@@ -280,19 +290,36 @@ def _graph(args) -> int:
     if args.remove:
         print("removed" if graph.remove(graph.path_for(config.root)) else "there is no graph of this project")
         return 0
-    if args.text is not None and args.add is None:
-        print("error: --text belongs to --add FILE", file=sys.stderr)
+    if args.text is not None and args.add is None and args.ideas is None:
+        print("error: --text belongs to --add FILE or --ideas FILE", file=sys.stderr)
         return 2
+    if args.text == "-":
+        args.text = sys.stdin.read()
     if args.add is not None or args.drop is not None:
         from . import documents
         lines, status = documents.command_drop(config.root, args.drop) if args.drop is not None else \
             documents.command_add(config.root, args.add, args.text, config.launcher)
         print("\n".join(lines))
         return status
+    if args.others is not None or args.without:
+        from . import across
+        lines, status = across.command(config.root, args.others or [], args.without or [])
+        if status or args.without and args.others is None:
+            print("\n".join(lines))
+            return status
     if not graph.existing(config.root):
         print("Reading the code. This happens once, later only what changed.", file=sys.stderr)
     code = graph.build(config.root)
-    if args.view is not None:
+    if args.ideas is not None:
+        from . import documents
+        lines, status = documents.command_ideas(config.root, args.ideas, args.text, config.launcher,
+                                                lambda name: bool(code.defs(name, exact=True)))
+        code.close()
+        print("\n".join(lines))
+        return status
+    if args.others is not None:
+        lines += across.about(code)
+    elif args.view is not None:
         try:
             lines = _picture(code, args.view)
         except OSError as error:
@@ -401,6 +428,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "graph":
         return _graph(args)
+    if args.cmd == "mcp":
+        from . import mcp
+        return mcp.serve(cfg.find_root(args.project))
     if args.cmd == "note":
         return _note(" ".join(args.text))
     if args.cmd == "findings":

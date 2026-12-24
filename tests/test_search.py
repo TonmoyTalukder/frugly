@@ -457,6 +457,35 @@ class Limit(Case):
         self.assertIn("search", findings.PARTS)
 
 
+class GraphFirst(Case):
+    def message(self, text="why is the total wrong?"):
+        found = search.new_message({"session_id": "s", "prompt": text}, self.config(mode="first"))
+        return found and found["hookSpecificOutput"]["additionalContext"]
+
+    def test_it_says_so_once_until_a_compaction(self):
+        self.assertIn("graph NAME` says where", self.message())
+        self.assertEqual(self.started, [self.root])  # there is no graph yet
+        self.assertIsNone(self.message())
+        search.forget({"session_id": "s"})
+        self.assertIn("frugly: this project has a knowledge graph", self.message())
+
+    def test_it_says_nothing_with_auto(self):
+        self.assertIsNone(search.new_message({"session_id": "s", "prompt": "why?"}, self.config()))
+
+    def test_the_graph_answers_beside_the_first_search(self):
+        graph.build(self.root).close()
+        cfg = self.config(mode="first")
+        self.assertIsNone(self.step(cfg=cfg))  # it reads a file that it knows already
+        text = self.step("Grep", cfg, chance=0, pattern="show_money")  # never held back, there is nothing to compare
+        self.assertIn("shop/money.py:1-2 show_money", text)
+        search.new_message({"session_id": "s", "prompt": "next"}, cfg)
+        self.assertEqual(search.load_limit(cfg)["shown"], [])
+
+    def test_about(self):
+        self.assertIn("ask it before it searches", "\n".join(search.about(self.config(mode="first"))))
+        self.assertIn("only the commands answer", search.about(self.config(mode="off"))[0])
+
+
 class Guard(TempCase):
     def test_python_starts_only_where_it_is_set_up(self):
         """The hook runs after every step, so a project that does not use it must not wait for it."""

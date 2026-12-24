@@ -10,7 +10,7 @@ from unittest import mock
 
 from helpers import TempCase
 
-from frugly import config, documents, search
+from frugly import answers, config, documents, graph, picture, search
 
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
@@ -162,6 +162,57 @@ class Documents(TempCase):
         self.assertEqual(self.add("flow.png", text=" ")[1], 2)
         self.put("b.png", "x")
         self.assertEqual(self.add("flow.png", "b.png", text="two")[1], 2)
+
+    IDEAS = ("## Refund limit\nA refund above 100 needs a manager. (page 3)\ncode: Orders.refund, no_such_name\n"
+             "needs: Approval by a manager; Something else\n\n## Approval by a manager\nA manager says yes or no.\n")
+
+    def ideas(self, name, text=None):
+        return documents.command_ideas(self.root, [str(self.root / name)], text, "frugly",
+                                       lambda n: n == "Orders.refund")
+
+    def test_the_task_for_a_subagent(self):
+        self.word("docs/rules.docx", paragraph("A refund above 100 needs a manager"))
+        self.put("docs/flow.png", "x")
+        lines, status = self.ideas("docs")
+        text = "\n".join(lines)
+        self.assertEqual(status, 0)
+        self.assertIn("- docs/flow.png\n", text)  # it has to look at the picture itself
+        self.assertRegex(text, r"docs/rules.docx: its text is in \S+rules.docx.md, so read that")
+        self.assertIn("frugly graph --ideas docs/flow.png --text - <<'END'", text)
+
+    def test_ideas_become_part_of_the_graph(self):
+        self.put("shop/orders.py", "class Orders:\n    def refund(self):\n        return 1\n")
+        path = self.word("docs/rules.docx", paragraph("A refund above 100 needs a manager"))
+        code = graph.build(self.root)
+        code.close()
+        self.add("docs/rules.docx")
+        lines, status = self.ideas("docs/rules.docx", self.IDEAS)
+        self.assertEqual(status, 0)
+        self.assertIn("  Refund limit: no `no_such_name` in the code", lines)
+        self.assertIn("  Refund limit: no idea `Something else`", lines)
+        code = graph.build(self.root)  # no code changed, only the document
+        self.addCleanup(code.close)
+        self.assertEqual({(code.node(a)["name"], kind, code.node(b)["name"], sure) for a, b, kind, sure in
+                          code.db.execute("SELECT a, b, kind, sure FROM edges")}, {
+            ("Idea: Refund limit", "mentions", "refund", 0),
+            ("Idea: Refund limit", "relates", "Idea: Approval by a manager", 0)})
+        text = "\n".join(answers.answer(code, ["refund limit"]))
+        self.assertIn("(read by a model)", text)
+        self.assertIn("  Refund limit: Orders.refund shop/orders.py:2-3; needs Approval by a manager", text)
+        self.assertIn("in documents: docs/rules.docx, Idea: Refund limit",
+                      "\n".join(answers.answer(code, ["Orders.refund"])))
+        self.assertIn("relates", picture.page(code))
+        path.write_bytes(self.word("other.docx", paragraph("Now 200")).read_bytes())
+        documents.refresh(self.root)
+        self.assertEqual(self.titles("docs/rules.docx"), [
+            "Idea: Refund limit (from before the file changed)",
+            "Idea: Approval by a manager (from before the file changed)", "Start"])
+        self.ideas("docs/rules.docx", "## Refund limit\nIt is 200 now.\n")
+        self.assertEqual(self.titles("docs/rules.docx"), ["Idea: Refund limit", "Start"])
+
+    def test_a_text_without_an_idea(self):
+        self.word("a.docx", paragraph("x y"))
+        self.assertEqual(self.ideas("a.docx", "nothing here")[1], 2)
 
     def test_svg(self):
         self.put("a.svg", '<svg><style>text{fill:red}</style><title>Order flow</title>'

@@ -369,6 +369,8 @@ def load_limit(config: Config) -> dict:
 def way(config: Config, data: dict, files: int, mapped: bool) -> tuple[str, str]:
     """`map` or `graph`, and why."""
     mode = config["search"]["mode"]
+    if mode == "first":
+        return "graph", "search.mode is first: the agent is told to ask it before it searches"
     if mode != "auto":
         return mode, "search.mode says so"
     if not mapped:
@@ -412,6 +414,8 @@ def _learn(config: Config, case: dict | None, now: str = "graph", mapped: bool =
 
 
 def _learn_from(config: Config, case: dict | None, now: str, mapped: bool) -> None:
+    if config["search"]["mode"] == "first":
+        return  # it always answers at once, so there is nothing to compare
     data = load_limit(config)
     cost = min(case["steps"] * STEP_TOKENS + case["chars"] // 4, 25 * STEP_TOKENS) if case else 0
     free = mapped and config["search"]["mode"] == "auto"
@@ -450,13 +454,16 @@ def about(config: Config) -> list[str]:
     """How the agent finds code here, and why, for `frugly graph` and `frugly doctor`."""
     rule = config["search"]
     if rule["mode"] == "off":
-        return [f"search: off. To turn it on: {config.launcher} set search.mode auto"]
+        return [f"search: off, so only the commands answer, such as {config.launcher} graph NAME. "
+                f"To turn it on: {config.launcher} set search.mode auto"]
     data = load_limit(config)
     now, why = way(config, data, _files(config), bool(the_map(config)))
     lines = [f"search: the {now}, because {why}",
              f"search limit: after {data['limit']} look-ups in a row"
              + (f" (started at {data['start']})" if data["limit"] != data["start"] else "")]
-    if rule["adapt"] and now == "graph":
+    if rule["mode"] == "first":
+        lines[1] = "search limit: none, the graph answers beside the first search"
+    elif rule["adapt"] and now == "graph":
         lines[1] += f"; {len(data['shown']) + len(data['kept'])} searches compared, checked after each {BATCH}"
     if now == "graph":
         from . import syntax
@@ -512,17 +519,34 @@ def new_message(event: dict, config: Config) -> dict | None:
         state = load_state(key)
         _end(state, config)
         state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
-        rows = _new_rows(config, state) if person else []
+        first = _graph_first(config, state) if person else []
+        rows = _new_rows(config, state) if person and not first else []
         pages = _new_pages(config, state, prompt) if person else []
         save_state(key, state)
-    if not (rows or pages) or is_codex(event.get("transcript_path")):  # not tested there
+    if not (first or rows or pages) or is_codex(event.get("transcript_path")):  # not tested there
         return None
     lines = [f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it "
-             "does, open its files now, without a search:", *(f"- {row}" for row in rows)] if rows else []
+             "does, open its files now, without a search:", *(f"- {row}" for row in rows)] if rows else first
     if pages:
         lines += ["frugly: these documents may fit too. If you need them, read only these lines, and not the document "
                   "itself:", *(f"- {page}" for page in pages)]
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(lines)}}
+
+
+def _graph_first(config: Config, state: dict) -> list[str]:
+    """With `search.mode first`: say once that the graph comes before a search. A compaction makes it forget that."""
+    graph, given = _graph(), state.get("given", [])
+    if config["search"]["mode"] != "first" or not graph or "graph first" in given:
+        return []
+    if not graph.path_for(config.root).is_file() and (config.root / ".git").exists():
+        graph.start(config.root)
+    state["given"] = [*given, "graph first"][-60:]
+    ask = f"{config.launcher} graph"
+    return ["frugly: this project has a knowledge graph of its code, and it is always up to date. Ask it before you "
+            f"use grep or open files to look around: `{ask} NAME` says where a name is defined and everything that "
+            f"calls it, `{ask} --affected NAME` what a change reaches, `{ask} \"some words\"` which files fit a "
+            "question. It says itself what a text search finds beside its links, so do not search again for the same "
+            "name."]
 
 
 def _new_pages(config: Config, state: dict, prompt: str) -> list[str]:
@@ -634,7 +658,8 @@ def _step(event: dict, config: Config, opened: bool, seen: list[tuple], now: flo
             _graph().start(config.root)
     limit = load_limit(config)["limit"]
     text = None
-    if state["count"] >= limit and not case:
+    at_once = config["search"]["mode"] == "first" and state.get("names")  # it searches for a name the graph can know
+    if (at_once or state["count"] >= limit) and not case:
         text = _at_limit(event, config, state, chance)
     elif case and case["shown"] and case.get("way") != "map" and state["count"] >= 3 * limit and not case.get("again"):
         case["again"] = True
@@ -672,6 +697,8 @@ def _at_limit(event: dict, config: Config, state: dict, chance: int | None) -> s
                          "more": 0, "steps": 0, "chars": 0, "hits": 0}
         return text
     text, found = _ask(config, state, event)
+    if config["search"]["mode"] == "first":
+        chance = 255
     if chance is None:
         chance = os.urandom(1)[0] if config["search"]["adapt"] else 255
     # One case in four gets no answer: without it nobody could tell whether the answers save anything.

@@ -64,7 +64,7 @@ aside button small,#hits small{color:var(--ink2);display:block}
 <script>
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i),SAY={calls:['calls','called by'],imports:['imports','imported by'],inherits:['extends','extended by'],
-implements:['implements','implemented by'],renders:['shows','shown by'],mentions:['is about','described in']};
+implements:['implements','implemented by'],renders:['shows','shown by'],mentions:['is about','described in'],relates:['belongs with','belongs with'],passes:['hands on','handed on by'],requests:['requests','requested by']};
 const TYPE=['code','tests','documents','added files'];
 const el=(t,text,c)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(c)e.className=c;return e};
 const base=p=>p.split('/').pop(),many=(n,w)=>n.toLocaleString('en')+' '+w+(n===1?'':'s');

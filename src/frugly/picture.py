@@ -15,7 +15,7 @@ from .knowledge import PAGE
 
 MOST = 3000   # files in the picture: more is a cloud, and slow
 AREAS = 7     # areas with a colour of their own
-KINDS = ("calls", "imports", "inherits", "implements", "renders", "mentions")
+KINDS = ("calls", "imports", "inherits", "implements", "renders", "mentions", "relates", "passes", "requests")
 
 
 def _area_names(groups: dict[int, list[str]], weight: dict[str, int]) -> dict[int, str]:

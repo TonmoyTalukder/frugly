@@ -9,7 +9,7 @@ import re
 import time
 from collections import Counter
 
-from . import documents, knowledge, structure
+from . import across, documents, knowledge, structure
 from .graph import LANGUAGES, Graph, _full, is_test, subwords
 from .syntax import ENDINGS
 
@@ -144,6 +144,7 @@ def explain(graph: Graph, name: str, most: int = MOST) -> list[str]:
         rest = _users(graph, row, rows, most) if row["kind"] == "value" or graph.meta("linked") != "1" else \
             _check(graph, row, bool(known), most if row["kind"] == "func" else long)
         lines += [text for text in rest if text not in lines or "text search" not in text]
+        lines += across.lines(graph, row) if row["kind"] == "func" else []
         calls = graph.calls(row) if row["kind"] == "func" else []
         if calls:
             lines.append("  calls: " + ", ".join(f"{_full(c['name'], c['parent'])} {where(c)}" for c in calls[:most]))
@@ -247,13 +248,14 @@ def affected(graph: Graph, name: str, depth: int = 2, most: int = 60) -> list[st
     if len(rows) > 1:
         lines.append(f"  not this one: {', '.join(where(r) for r in rows[1:7])}{', ...' if len(rows) > 7 else ''}. "
                      f"To ask for it: `{rows[1]['path']}:{rows[1]['name']}`")
-    return lines + _steps(graph, rows[:1], depth, most)[0]
+    steps, _, reached = _steps(graph, rows[:1], depth, most)
+    return lines + steps + across.reached(graph, reached, depth)
 
 
-def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list[str], dict[tuple, set]]:
-    """What these definitions reach, step by step, and the tests that reach each of them."""
+def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list[str], dict[tuple, set], list[dict]]:
+    """What these definitions reach, step by step, the tests that reach each of them, and all that is reached."""
     lines: list[str] = []
-    level, certain = start, _parsed(graph)
+    level, certain, everything = start, _parsed(graph), [*start]
     seen = {(row["path"], row["line"]) for row in start}
     callers: dict[tuple, set[tuple]] = {}  # a definition, and what calls it
     checked: dict[tuple, set[str]] = {}    # a definition, and the tests that call it
@@ -290,6 +292,7 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
         if not found:
             break
         rows = list(found.values())
+        everything += rows
         code = [f for f in rows if not is_test(f["path"])]
         lines.append(f"step {step}: {len(code)} in the code, {len(rows) - len(code)} in tests")
         files: dict[str, list[str]] = {}
@@ -311,7 +314,7 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
         for key in way:
             way += callers.get(key, set()) - set(way)
         tested[way[0]] = set().union(*(checked.get(key, set()) for key in way))
-    return lines, tested
+    return lines, tested, everything
 
 
 def _open(graph: Graph, row: dict) -> list[dict]:
@@ -383,8 +386,28 @@ def import_cycles(graph: Graph) -> list[list[str]]:
     return structure.cycles(edges)
 
 
+def _beside_ideas(graph: Graph, pages: list[dict]) -> list[str]:
+    """The code and the other ideas that belong to the ideas in this answer."""
+    lines, all_ideas = [], documents.ideas_of(graph.root) if any(
+        p["title"].startswith(documents.IDEA) for p in pages) else []
+    for page in pages:
+        idea = next((i for i in all_ideas if i["path"] == page["path"]
+                     and page["at"].endswith(f":{i['line']}-{i['last']}")), None)
+        if not idea:
+            continue
+        ends = [f"{c} {where(rows[0])}" for c in idea["code"] if (rows := graph.defs(c, exact=True))]
+        ends += [f"{kind} {to}" for kind, to in idea["links"]]
+        ends += [f"{i['name']} {kind} it" for i in all_ideas for kind, to in i["links"]
+                 if to.lower() == idea["name"].lower()]
+        if ends:
+            lines.append(f"  {idea['name']}: {'; '.join(ends[:MOST])}")
+    return ["what belongs to these ideas:", *lines] if lines else []
+
+
 def answer(graph: Graph, words: list[str]) -> list[str]:
     """One name or several: each is explained. Other words are a question. Added documents answer too."""
+    if across.is_path(words):
+        return across.by_path(graph, words)
     lines, rest = [], []
     for word in words:
         # several words in one argument are a question
@@ -400,6 +423,7 @@ def answer(graph: Graph, words: list[str]) -> list[str]:
             lines += [f"files that fit {asked!r}:", *(f"  {x}" for x in found)]
         if pages:
             lines += ["documents that fit, with the lines of their text:", *(f"  {documents.line(p)}" for p in pages)]
+            lines += _beside_ideas(graph, pages)
         if not found and not pages:
             lines.append(f"nothing found for {asked!r}")
     return lines

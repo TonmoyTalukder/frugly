@@ -10,7 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from . import answers, knowledge
+from . import across, answers, knowledge
 from .graph import LANGUAGES, Graph, _full, is_test, parse
 
 MOST_FILES = 400   # changed files that are read. A larger change is no longer a review
@@ -158,7 +158,8 @@ def report(graph: Graph, given: str = "", depth: int = 2) -> list[str]:
     follow = [r for r in rows if r["kind"] != "value" or graph.weight(r) or len(graph.files_with(r["name"])) > 1]
     if not follow:
         return lines
-    steps, tested = answers._steps(graph, follow, depth, SHOWN)
+    steps, tested, reached = answers._steps(graph, follow, depth, SHOWN)
+    lines += across.reached(graph, reached, 1)
     tests = set().union(*tested.values())
     lines.append("what they reach, and what to check:")
     lines += [f"  {text}" for text in steps] or ["  nothing else uses them"]

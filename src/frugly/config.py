@@ -35,7 +35,8 @@ DEFAULTS: dict = {
         "min_context": 150_000,
     },
     "search": {
-        "mode": "auto",        # auto: the map or the graph, by the size of the code and what searches cost here
+        "mode": "auto",        # auto: the map or the graph, by the size of the code and what searches cost here.
+                               # first: ask the graph before a search. off: only the commands
         "map": "change-workflow",  # the skill whose table names the files for each kind of task
         "files": 500,          # auto: from this many code files on, start with the graph
         "limit": 5,            # look-ups in a row before frugly names the places to open next
@@ -60,7 +61,7 @@ DEFAULTS: dict = {
 }
 
 
-SEARCH_MODES = ("auto", "map", "graph", "off")
+SEARCH_MODES = ("auto", "map", "graph", "first", "off")
 TEXTS = ("presets", "checks", "failures", "recap.plan_paths")
 LAUNCHER = re.compile(r"^[\w-][\w.-]*(?:/[\w-][\w.-]*)*$")  # a relative path, safe in a shell
 

@@ -16,7 +16,8 @@ PAGE = 1 << 40           # the numbers of document sections start here; a file h
 TYPES = frozenset("class interface struct trait enum record object protocol type union module".split())
 SAY = {"calls": ("calls", "called by"), "inherits": ("extends", "extended by"),
        "implements": ("implements", "implemented by"), "renders": ("shows", "shown by"),
-       "mentions": ("is about", "described in")}
+       "mentions": ("is about", "described in"), "relates": ("belongs with", "belongs with"),
+       "passes": ("hands on", "handed on by"), "requests": ("requests", "requested by")}
 _TOGETHER = ("go", "java", "c", "ruby", "php", "rust")  # files of one folder see each other without an import
 _CALL = re.compile(r"(?:([\w$][\w$.\[\]()]*?|\$this)\s*(?:\?\.|\.|->|::))?([A-Za-z_$][\w$]*)\s*\(")
 _SELF = ("self", "this", "cls", "$this")
@@ -129,7 +130,8 @@ class _Links:
                 self.shared[field] = found
         self.bases: dict[int, list[tuple]] = defaultdict(list)
         self.edges: dict[tuple, list] = {}
-        self.open: set[tuple] = set()  # calls of a known name that got no link: (name, file, line)
+        self.open: set[tuple] = set()  # calls of a known name without a link: (name, file, line), and the
+        # line below zero when the name is handed on
 
     def add(self, a: int, b: int, kind: str, sure: int, line: int) -> None:
         old = self.edges.get((a, b, kind))
@@ -279,6 +281,13 @@ class _Links:
             if kind == "mentions":
                 self._mention(source, file, line, name, on, by_path, ends)
                 continue
+            if kind == "passes":  # a function that is given to another one. Most arguments are something else
+                found = None if plain(name) and not on else self.call(name, on, file)
+                if found and found[0][2] == "func" and found[1] and found[0][0] != source:
+                    self.add(source, found[0][0], kind, 1, line)
+                else:
+                    self.open.add((number, file, -line))
+                continue
             found = self.call(name, on, file) if kind == "calls" else self.pick(
                 [r for r in self.named[name] if not r[3]], file, name)
             if found:
@@ -331,18 +340,37 @@ def connect(graph) -> None:
     """Draw all named links again. It reads the database, and the text of documents that someone added."""
     links = _Links(graph)
     links.run()
+    from . import routes
+    routes.connect(links)
     db = graph.db
     db.execute("DELETE FROM pages")
     from . import documents
-    number = PAGE
+    number, ideas = PAGE, {}
     for rel in documents.added(graph.root):
         for title, first, last, text in documents.sections_of(graph.root, rel):
             number += 1
             db.execute("INSERT INTO pages VALUES (?,?,?,?,?)", (number, rel, title, first, last))
+            if title.startswith(documents.IDEA):
+                ideas[rel, first] = number
+                continue
             for word in {w for w in re.findall(r"[A-Za-z_$][\w$]{3,}", text) if not plain(w)}:
                 rows = links.named.get(word, ())
                 if len(rows) == 1 and re.search(r"[a-z\d][A-Z]|_", word):
                     links.add(number, rows[0][0], "mentions", 0, first)
+    names = {}
+    found = [(number, i) for i in documents.ideas_of(graph.root) if (number := ideas.get((i["path"], i["line"])))]
+    for number, idea in found:
+        names.setdefault(idea["name"].lower(), number)
+    for number, idea in found:  # a model read these, so they are never sure
+        for name in idea["code"]:
+            parts = re.split(r"\.|::|->|#", name)
+            rows = [r for r in links.named.get(parts[-1], ()) if len(parts) == 1 or r[3] == parts[-2]]
+            for row in rows if len(rows) <= 3 else ():
+                links.add(number, row[0], "mentions", 0, idea["line"])
+        for _, other in idea["links"]:
+            if other.lower() in names:
+                links.add(number, names[other.lower()], "relates", 0, idea["line"])
+    graph.set_meta("papers", documents.mark(graph.root))
     db.execute("DELETE FROM open")
     db.executemany("INSERT INTO open VALUES (?,?,?)", links.open)
     db.execute("DELETE FROM edges")

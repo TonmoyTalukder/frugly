@@ -29,7 +29,7 @@ _loaded: dict[str, tuple | None] = {}
 
 class Ref(NamedTuple):
     """A place where one thing names another."""
-    kind: str      # calls, inherits, implements, renders, mentions
+    kind: str      # calls, passes, inherits, implements, renders, mentions
     name: str
     on: str        # what stands before the dot, or its type as `:Type`
     line: int
@@ -57,6 +57,8 @@ _JS = """
 (call_expression function: (identifier) @calls)
 (call_expression function: (member_expression object: (_) @on property: (property_identifier) @calls))
 (new_expression constructor: (identifier) @calls)
+(arguments (identifier) @passes)
+(arguments (member_expression object: (_) @on property: (property_identifier) @passes))
 (jsx_opening_element name: (identifier) @renders)
 (jsx_self_closing_element name: (identifier) @renders)
 (import_specifier name: (_) @real alias: (_) @alias)
@@ -106,6 +108,8 @@ _QUERIES: dict[str, tuple[str, str, str]] = {
 (class_definition superclasses: (argument_list (attribute attribute: (identifier) @inherits)))
 (call function: (identifier) @calls)
 (call function: (attribute object: (_) @on attribute: (identifier) @calls))
+(call arguments: (argument_list (identifier) @passes))
+(call arguments: (argument_list (attribute object: (_) @on attribute: (identifier) @passes)))
 (aliased_import name: (dotted_name) @real alias: (identifier) @alias)
 (typed_parameter (identifier) @var type: (type (identifier) @type))
 (typed_default_parameter name: (identifier) @var type: (type (identifier) @type))
@@ -141,6 +145,8 @@ _QUERIES: dict[str, tuple[str, str, str]] = {
 (import_spec !name path: (_) @path)
 (call_expression function: (identifier) @calls)
 (call_expression function: (selector_expression operand: (_) @on field: (field_identifier) @calls))
+(argument_list (identifier) @passes)
+(argument_list (selector_expression operand: (_) @on field: (field_identifier) @passes))
 (field_declaration !name type: (type_identifier) @inherits)
 (field_declaration !name type: (pointer_type (type_identifier) @inherits))
 (parameter_declaration name: (identifier) @var type: [(type_identifier) @type (pointer_type (type_identifier) @type)
@@ -155,6 +161,8 @@ _QUERIES: dict[str, tuple[str, str, str]] = {
   (unary_expression operand: (composite_literal type: [(type_identifier) @type
     (qualified_type) @type]))
   (call_expression function: [(identifier) @made (selector_expression) @made])]))
+(short_var_declaration left: (expression_list . (identifier) @var)
+  right: (expression_list . (selector_expression) @from))
 (function_declaration name: (identifier) @gives result: [(type_identifier) @type
   (pointer_type (type_identifier) @type) (qualified_type) @type (pointer_type (qualified_type) @type)])
 (function_declaration name: (identifier) @gives result: (parameter_list . (parameter_declaration type: [
@@ -505,6 +513,8 @@ def read(text: str, ending: str) -> Facts | None:
         elif "holder" in found:
             node = found["inside"][0]
             inside.append((node.start_byte, node.end_byte, say(found["holder"][0])))
+        elif "from" in found:  # `handler := deps.Orders`
+            types.append(("var", found["var"][0].start_byte, say(found["var"][0]), "=" + say(found["from"][0])))
         elif "type" in found or "made" in found:
             what = next(k for k in ("field", "gives", "var") if k in found)
             kind = say(found["type"][0]) if "type" in found else ""
@@ -519,7 +529,7 @@ def read(text: str, ending: str) -> Facts | None:
                 for node in found[what]:
                     types.append((what, node.start_byte, say(node).lstrip("$@"), kind))
         else:
-            kind = next((k for k in found if k in ("calls", "inherits", "implements", "renders")), "")
+            kind = next((k for k in found if k in ("calls", "passes", "inherits", "implements", "renders")), "")
             for node in found.get(kind, ()):
                 on = say(found["on"][0]) if "on" in found else ""
                 refs.append((node.start_byte, kind, say(node), on if len(on) <= 60 else "?", node.start_point[0] + 1))
@@ -534,7 +544,7 @@ def read(text: str, ending: str) -> Facts | None:
         return f"{packages.get(place, place)}#{last}" if mark else aliases.get(kind, kind)
 
     scopes: dict[tuple, str] = {}
-    fields = []
+    fields, taken = [], []
     for what, at, title, kind in types:
         around = _around(holders, at)
         if what == "gives":
@@ -544,10 +554,17 @@ def read(text: str, ending: str) -> Facts | None:
                 (n for a, b, n in inside if a < at <= b), "")
             if owner:
                 fields.append((owner, title, full(kind)))
+        elif kind.startswith("="):
+            taken.append((at, title, kind[1:], around))
         else:
             scopes[around[0][5] if around else -1, title] = full(kind)
             if not around:  # one object for the whole project, such as `export const store: Store = ...`
                 fields.append(("", title, full(kind)))
+    for at, title, value, around in taken:
+        on = _receiver(value, around, next((d[4] for d in around if d[1] == "func" and d[4]), ""), scopes, fields,
+                       {**aliases, **packages})
+        if on.startswith(":") and around:
+            scopes.setdefault((around[0][5], title), on[1:])
     result = []
     for at, kind, title, on, line in refs:
         if kind == "renders" and not title[:1].isupper():
