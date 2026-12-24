@@ -238,9 +238,10 @@ class Answers(Project):
 
     def test_what_a_change_reaches(self):
         text = self.text(answers.affected(self.build(), "format_cents", 3))
-        self.assertIn("step 1: 1 in the code, 0 in tests\n  show_money", text)
-        self.assertIn("step 2: 1 in the code, 1 in tests\n  Orders.create_order", text)
-        self.assertIn("step 3: 1 in the code, 0 in tests\n  post_order", text)
+        self.assertIn("step 1: 1 in the code, 0 in tests\n  shop/money.py: show_money 1-2", text)
+        self.assertIn("step 2: 1 in the code, 1 in tests\n  shop/orders.py: Orders.create_order 5-6\n"
+                      "  tests: tests/test_money.py", text)
+        self.assertIn("step 3: 1 in the code, 0 in tests\n  shop/api.py: post_order 4-6", text)
 
     def test_the_map(self):
         self.put("shop/money.py", "from shop.api import post_order\n" + SHOP["shop/money.py"])

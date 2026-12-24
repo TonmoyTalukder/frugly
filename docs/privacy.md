@@ -1,6 +1,7 @@
 # Privacy
 
-Everything stays on your machine. frugly makes no network calls, and sends no usage data.
+Everything stays on your machine. frugly makes no network calls by itself, and sends no usage data. One command downloads something when you run it:
+`frugly graph --parser` fetches [a parser](search.md#a-real-parser) from PyPI.
 
 As a Claude Code plugin it runs these hooks, each with `python3` and the files of the plugin:
 
@@ -17,9 +18,10 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 - Saved output can hold what your command printed, secrets included. Only your user can read the files.
   They are in the scratch folder of the session, or in `~/.cache/frugly`. There, old files are removed after 7 days,
   the next time that frugly saves one. `trim.save_full_output` turns saving off.
-- The [code graph](search.md) is in `~/.cache/frugly/graphs`, one file for each project. It holds the names, paths and line
+- The [knowledge graph](search.md) is in `~/.cache/frugly/graphs`, one file for each project. It holds the names, paths and line
   numbers of your code, and no source text. It is deleted when nobody used it for 30 days. It is built when you
-  run `frugly graph`, or in the background when [the graph is chosen](search.md#map-or-graph). `frugly graph --remove` deletes it at once.
+  run `frugly graph`, or in the background when [the graph is chosen](search.md#map-or-graph). `frugly graph --remove` deletes it at once,
+  and also the page that `frugly graph --view` makes. That page holds the same names and paths.
 - The text of [documents that you add](documents.md) is in `.frugly/text` in the project, and Git ignores it. frugly reads no other PDF, Word file, image or
   video. `frugly graph --drop` deletes the text. For some files it starts a program on your machine, such as `pdftotext` or `whisper`.
 - In a project with a `.frugly.json`, each hook also adds a row to `.frugly/findings.md`: numbers and fixed words, with no

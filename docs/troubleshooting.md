@@ -11,8 +11,8 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | *"the hooks run twice"* | The plugin and the project settings both supply them. Run `frugly init`, or turn the plugin off for this project with the command that `doctor` prints |
 | The agent needs the hidden output | The last line of a trimmed output names a file with all of it. Put `NO_TRIM=1` in front of a command to trim nothing |
 | A passing check is not trimmed | Failing, piped, verbose and JSON output is never trimmed, and not every tool has a profile. See [the table](integration.md#by-toolchain) |
-| The agent gets places from the code graph that do not help | It happens: they are a guess from its own searches. `frugly set search.limit 10` lets them come later, and `frugly set search.mode map` stops them |
-| `frugly graph` does not find a definition | It reads code with patterns, so an unusual form can be missing. Git must know the file, or not ignore it, and the language must be [one of these](search.md#what-the-graph-is) |
+| The agent gets places from the graph that do not help | It happens: they are a guess from its own searches. `frugly set search.limit 10` lets them come later, and `frugly set search.mode map` stops them |
+| `frugly graph` does not find a definition | With patterns, an unusual form can be missing: `frugly graph --parser` fetches [a real parser](search.md#a-real-parser). Git must know the file, or not ignore it, and the language must be [one of these](search.md#what-the-graph-is) |
 | You look for a command or an option | [Commands](commands.md) has all of them, and `frugly <command> --help` shows them in the terminal |
 | Compaction comes too early or too late | Change the window: `frugly compact-window 250k`. The project's window wins over a size saved with `/autocompact`. See [the compaction window](configuration.md#the-compaction-window) |
 | Compaction does not run | A check failed last, or the agent asked for a hold. A passing run ends the first, `frugly release` the second. It always runs near the limit of the window. `/compact` always works |
@@ -45,7 +45,7 @@ your version. Remove private paths and names first. Report a security problem [p
   number of pauses in past sessions. Set `idle.seconds` to change it.
 - The Codex hooks were tested with Codex 0.147 and a stand-in for the model, not with a paid session.
 - claude.ai and Cowork do not install plugins that have a `bin/` folder.
-- The code graph knows names, not types. When a name has several definitions, it says that the use is unclear.
+- Without [the parser](search.md#a-real-parser), the graph knows names, not types. When a name has several definitions, it says that the use is unclear.
 - Windows is not tested.
 
 Ideas that are not built yet are in the [TODO](todo.md) list.

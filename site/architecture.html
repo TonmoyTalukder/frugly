@@ -60,7 +60,7 @@
 
   <section>
   <h2 id="overview">Six small programs, and nothing in between</h2>
-  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. There is no server and no network call.</p>
+  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. There is no server, and no hook makes a network call.</p>
   <span id="data-flow"></span>
   <!-- FLOW -->
   <p class="more"><a href="#modules">See the modules</a> <a href="#contracts">See the exact messages</a></p>
@@ -76,7 +76,7 @@
     <li><b>Skills and checks</b><span><code>go test ./internal/refund</code></span></li>
   </ol>
   <p><strong>The map is a table in one skill.</strong> Each kind of task has one row, and everything for that task is in it. frugly compares your words with the rows and gives the agent the one that fits. So it loads one row, and not every rule of the project.</p>
-  <p><strong>The graph knows what no table can hold:</strong> every name in the code, and what uses it. After five look-ups in a row, frugly asks it, and puts the exact lines next to the result that the agent is waiting for.</p>
+  <p><strong>The graph knows what no table can hold:</strong> every name in the code, what calls it, what extends it, and which document describes it. After five look-ups in a row, frugly asks it, and puts the exact lines next to the result that the agent is waiting for.</p>
   <figure class="swap whole">
     <div class="window"><div class="window-bar"><span>What the agent did</span><span>5 look-ups</span></div><pre class="term">Grep   partial refund
 Read   internal/refund/a.go
@@ -99,7 +99,7 @@ Grep   remainder</pre></div>
   <dl class="trade">
     <div><dt>Chosen</dt><dd>frugly switches between the two for each project, and <code>frugly doctor</code> says why. One answer in four is held back, to compare.</dd></div>
     <div><dt>Not chosen</dt><dd>Asking the graph first. In our tests of Graphify that cost more tokens than it saved.</dd></div>
-    <div><dt>The price</dt><dd>Someone has to fill in the map once: <code>/frugly-setup</code> drafts it. The graph reads patterns, so an unusual definition can be missing.</dd></div>
+    <div><dt>The price</dt><dd>Someone has to fill in the map once: <code>/frugly-setup</code> drafts it. The graph reads patterns, until you fetch <a href="docs/search.html#a-real-parser">a real parser</a> with one command.</dd></div>
   </dl>
   <p class="more"><a href="#search-steps">See the exact steps</a> <a href="docs/search.html">The map, the graph, and how to change the choice</a></p>
   </section>
@@ -275,7 +275,7 @@ email. Some files are changed.</pre></div>
   <section>
   <h2 id="rejected">Four ideas that did not make it</h2>
   <ul class="rules">
-    <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. <a href="docs/measurements.html#search-and-the-code-graph">The numbers</a></li>
+    <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. <a href="docs/measurements.html#search-and-the-knowledge-graph">The numbers</a></li>
     <li><b>Only naming the places</b>The graph first gave a list of files. The agent followed it, and sent just as many tokens. Now the lines come with it.</li>
     <li><b>Cutting every long output</b>The agent asked for that text. Reading it again costs another call.</li>
     <li><b>A background service</b>One more thing to trust, to save less than a tenth of a second.</li>
@@ -308,8 +308,8 @@ email. Some files are changed.</pre></div>
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
-    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>documents.py</code></p></div>
-    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
+    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>knowledge.py</code><code>documents.py</code></p></div>
+    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
@@ -318,6 +318,9 @@ email. Some files are changed.</pre></div>
       <tr><td><code>cli.py</code></td><td>Reads the event, starts one hook, and turns the answer into output and an exit status</td></tr>
       <tr><td><code>search.py</code></td><td>Finds the row of the map, counts look-ups, scores the places in the graph, and chooses between the two</td></tr>
       <tr><td><code>graph.py</code></td><td>Reads the code into the graph, keeps it up to date, and answers questions about names and files</td></tr>
+      <tr><td><code>syntax.py</code></td><td>Fetches the parsers when you ask for them, checks them, and reads one file with them</td></tr>
+      <tr><td><code>knowledge.py</code></td><td>Finds what each call, type and document means, across files, and draws the named links</td></tr>
+      <tr><td><code>picture.py</code></td><td>Writes the graph as a page to look at</td></tr>
       <tr><td><code>documents.py</code></td><td>Reads the PDF and Word files, images and videos that you add, and finds the page that fits</td></tr>
       <tr><td><code>structure.py</code></td><td>Turns imports into files, and finds areas and circles</td></tr>
       <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
@@ -443,8 +446,9 @@ search(step):
   <p>What was read already is left out, also when it is one part of a file. Before the answer, each file is checked again, so a line number is never old. A file that your permissions keep from the agent is named, but its code is not shown.</p>
   <h3>The links in the graph</h3>
   <ul>
-    <li><strong>Certain:</strong> the file imports the other one, and uses a name from it.</li>
-    <li><strong>Likely:</strong> it uses a name that few files define, in the same language.</li>
+    <li><strong>Named:</strong> calls, imports, extends, implements, shows (a component) and describes (a document).</li>
+    <li><strong>Certain:</strong> the code says the target: the same file, an import, or the type of a variable. Types need <a href="docs/search.html#a-real-parser">the parser</a>.</li>
+    <li><strong>Likely:</strong> only the name points there, and one definition has that name.</li>
     <li><strong>Unclear:</strong> the name has several definitions. The command counts those and does not guess.</li>
   </ul>
   <h3>How the limit moves</h3>
@@ -548,7 +552,7 @@ search(step):
   <details id="data">
     <summary><b>Stored data</b><span>Five kinds of files, who can read them, when they go</span></summary>
     <div class="inside">
-<p>There are three kinds of files for a session, the code graph, and the text of documents that you added. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
+<p>There are three kinds of files for a session, the knowledge graph, the parsers if you fetched them, and the text of documents that you added. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
   <table>
     <thead><tr><th></th><th>Session file</th><th>Saved output</th><th>Findings</th></tr></thead>
     <tbody>
@@ -558,7 +562,7 @@ search(step):
       <tr><td>Removed</td><td>7 days after the last change, when the next one is written</td><td>7 days after it was saved, when the next one is saved</td><td>Never by itself. It stops growing at 300 KB</td></tr>
     </tbody>
   </table>
-  <p>The code graph is one SQLite file for each project, in <code>~/.cache/frugly/graphs/</code>, and only you can read it. It holds names, paths and line numbers, and no source text. It is deleted when nobody used it for 30 days. Beside it, in <code>~/.cache/frugly/search/</code>, is the limit of each project.</p>
+  <p>The knowledge graph is one SQLite file for each project, in <code>~/.cache/frugly/graphs/</code>, and only you can read it. It holds names, paths and line numbers, and no source text. It is deleted when nobody used it for 30 days. Beside it, in <code>~/.cache/frugly/search/</code>, is the limit of each project.</p>
   <p>The text of an added document is in <code>.frugly/text/</code> in the project, one Markdown file for each. Git ignores it. <code>frugly graph --drop</code> deletes it.</p>
   <p>The findings file is for the beta. Each hook adds one row for what it did, with numbers and fixed words only: no command, output, file name or branch. It never follows a link, and a failure to write is ignored. <a href="docs/beta.html">Every kind of row</a></p>
   <p>A search has a file of its own in the same folder: the count, the names that were searched for and read, the listed lines, and which lines of which file were read. The session file has at most six fields:</p>
@@ -605,7 +609,7 @@ search(step):
     <summary><b>Speed</b><span>What each hook costs, and what to improve first</span></summary>
     <div class="inside">
 <ul>
-    <li><strong>Search</strong> runs after every step, in projects with a <code>.frugly.json</code>, and takes about 0.1 seconds. Turned off, a check in the shell ends it before Python starts. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and 12 seconds for 3,400 files, in the background with the lowest priority.</li>
+    <li><strong>Search</strong> runs after every step, in projects with a <code>.frugly.json</code>, and takes about 0.1 seconds. Turned off, a check in the shell ends it before Python starts. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and about 30 seconds for 3,500 files, in the background with the lowest priority.</li>
     <li><strong>Trim</strong> runs after every shell command, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
     <li><strong>Gate and idle rule</strong> read the whole session file, so their time grows with it. The gate took 0.07 seconds on a session of 0.5 MB, and 1.4 seconds on the largest one at hand, with 94 MB. Compaction itself is rare, so this is acceptable. The idle rule reads the same file at every message, and is the first place to improve.</li>
     <li><strong>Patterns</strong> have a limit on each repetition. Without it, a very long command could keep a pattern busy for seconds. Two tests guard this.</li>

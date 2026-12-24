@@ -27,7 +27,8 @@ Until then: no new part that does not make sessions smaller. Take out what still
 ## The map and the graph: find out where each one pays
 
 **Status:** [built](search.md#map-or-graph), and on. frugly gives the row of the map with the message, and chooses between the map
-and the graph by itself. The graph [saved nothing](measurements.md#search-and-the-code-graph) in our test with short questions.
+and the graph by itself. The graph of 0.1.0-beta.7
+[saved nothing](measurements.md#help-in-a-long-search) in our test with short questions. The new one [did in a small test](measurements.md#what-does-a-change-reach).
 
 1. [ ] Test the switch in long working sessions, where one step costs five to ten times as much as in the test. The rows with
        `search` in the findings files show each change, and the tokens behind it.
@@ -38,8 +39,11 @@ and the graph by itself. The graph [saved nothing](measurements.md#search-and-th
 
 **Take the graph out of the choice if** it goes back to the map in nearly every project, and keep the command.
 
-## The code graph
+## The knowledge graph
 
-- [ ] Test whether an agent that is told about `frugly graph --affected` misses fewer places in a change.
+- [ ] Functions inside an object, such as the actions of a Zustand store (`{ clear: () => ... }`), are not definitions yet. The graph takes their calls
+      for calls of the whole store, so `--affected` names too many files there.
+- [ ] In Go, the graph knows what a function gives back only for functions of the same folder. When a variable gets its type from a function in
+      another folder, its calls are missing, unless the function follows the custom `NewStore` gives a `Store`.
 - [ ] The option for Codex. Its hooks can add text after a shell command, but not after a group of calls, and it was not
       tested.

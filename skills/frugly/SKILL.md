@@ -17,7 +17,8 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | See optional skills, and skills by others | `frugly suggest`; the user installs them |
 | Change when Claude Code compacts | `frugly compact-window 250k`; with `--local` only for this user |
 | See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
-| Find where a name is defined, what uses it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
+| Find where a name is defined, what calls it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
+| Show the user a picture of the project | `frugly graph --view`. Exact links need the parser, which is a download from PyPI: `frugly graph --parser`, only when the user agrees |
 | Use a PDF, Word file, image or video that the user names | `frugly graph --add <file>`, then `frugly graph "<words>"`. Only when the user asks for it. If a program is missing, look at the file once and add `--text "<what it shows, with its names and numbers>"` |
 | Choose how code is found: by itself, the map, the graph | `frugly set search.mode auto`, or `map`, `graph`, `off` |
 | Check the setup | `frugly doctor` |
@@ -37,7 +38,7 @@ two folders above the folder of this file. Run it once with `link`, and after th
 - A line that starts with `[frugly trim:` names a file with the full output. Search that file
   before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
 - After several look-ups in a row, a hook names the fitting rows of the map, the table in the `change-workflow` skill, or
-  adds places from the code graph with their lines. `frugly doctor` says which of the two is used here, and why. These lines are the lines of the files as they are now, so do not open them again.
+  adds places from the graph with their lines. `frugly doctor` says which of the two is used here, and why. These lines are the lines of the files as they are now, so do not open them again.
 - A message to a subagent can come back with "not sent yet": its cache is gone. Start a new one with a short brief, or send
   the same message again when the work needs what the old one knows.
 - Compaction is postponed while the latest test, build or lint run failed. A passing run ends that.

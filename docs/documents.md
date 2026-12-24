@@ -4,7 +4,7 @@ An agent that opens a PDF or an image pays for all of it, and pays again in the 
 and then give the agent only the page, chapter or minute that it needs.
 
 **This is off until you ask for it.** frugly reads only the files that you add. Markdown is different: it is part of the
-[code graph](search.md#what-the-graph-is) already, so do not add it.
+[graph](search.md#what-the-graph-is) already, so do not add it.
 
 ## Add a file
 
@@ -57,7 +57,7 @@ In Claude Code you do not need to ask: when your message fits an added document 
 - The text is in `.frugly/text` in your project, on your machine only. Git ignores it. Each developer adds the files for themselves.
 - A changed PDF or Word file is read again with the next `frugly graph`. For images and videos, frugly says that they changed.
 - The file has to be inside the project.
-- `whisper` downloads its model the first time it runs. frugly itself makes no network calls.
+- `whisper` downloads its model the first time it runs. frugly itself makes no network calls for this.
 - [Graphify](https://github.com/Graphify-Labs/graphify) goes further: it puts code, documents, images and videos into one knowledge graph.
 
 ## Does it help?

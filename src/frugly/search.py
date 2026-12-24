@@ -458,6 +458,11 @@ def about(config: Config) -> list[str]:
              + (f" (started at {data['start']})" if data["limit"] != data["start"] else "")]
     if rule["adapt"] and now == "graph":
         lines[1] += f"; {len(data['shown']) + len(data['kept'])} searches compared, checked after each {BATCH}"
+    if now == "graph":
+        from . import syntax
+        if syntax.mark() == "patterns":
+            lines.append("the graph reads code with patterns. For a real parser, once for all your projects: "
+                         f"{config.launcher} graph --parser")
     return lines
 
 
@@ -690,7 +695,7 @@ def _ask(config: Config, state: dict, event: dict, again: bool = False) -> tuple
                 code.close()
     count, lines = state["count"], []
     if found:
-        lines = [f"frugly: {count} look-ups in a row. Likely to matter, and not read yet, from the code graph:",
+        lines = [f"frugly: {count} look-ups in a row. Likely to matter, and not read yet, from the knowledge graph:",
                  *(f"- {p['path']}:{p['line']}-{p['last']} {p['name']}" for p in found),
                  f"For another name: {config.launcher} graph <name>",
                  *([f"The map of the project: the `{config['search']['map']}` skill"]

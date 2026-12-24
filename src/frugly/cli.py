@@ -154,6 +154,10 @@ def _parser():
     p.add_argument("--path", nargs=2, metavar=("FROM", "TO"), help="how one definition reaches another")
     p.add_argument("--affected", metavar="NAME", help="what uses a definition, and what uses that")
     p.add_argument("--depth", type=int, default=2, help="how many steps --affected follows (default 2)")
+    p.add_argument("--view", nargs="?", const="", metavar="FILE",
+                   help="open the graph as a picture in the browser; with FILE, write the page there")
+    p.add_argument("--parser", nargs="?", const="on", choices=("on", "off"),
+                   help="fetch a real parser (tree-sitter) from PyPI, once for all your projects; off removes it")
     p.add_argument("--remove", action="store_true", help="delete the graph of this project")
     p.add_argument("--add", nargs="*", metavar="FILE",
                    help="read PDF, Word, image and video files, or a folder of them; without FILE, those that changed")
@@ -239,9 +243,34 @@ def _build_graph() -> int:
     return 0
 
 
+def _parsers(state: str) -> int:
+    from . import syntax
+
+    if state == "off":
+        print("removed, the graph reads with patterns again" if syntax.drop() else "there is no parser")
+        return 0
+    try:
+        print("\n".join(syntax.fetch()))
+    except (OSError, ValueError) as error:  # no network, a full disk, or a file with another checksum
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _picture(code, target: str) -> list[str]:
+    from . import picture
+
+    path = picture.write(code, Path(target).resolve() if target else None)
+    opened = not target and picture.show(path)
+    return [f"{'Opened' if opened else 'Written:'} {path}",
+            "It shows the names and paths of this project, so share it only with people who may see the code."]
+
+
 def _graph(args) -> int:
     from . import answers, graph
 
+    if args.parser:
+        return _parsers(args.parser)
     config = cfg.load_for_hook()
     if not any((config.root / name).exists() for name in (".git", cfg.FILENAME)):
         print(f"{config.root} is no project: it has no .git and no {cfg.FILENAME}", file=sys.stderr)
@@ -261,7 +290,14 @@ def _graph(args) -> int:
     if not graph.existing(config.root):
         print("Reading the code. This happens once, later only what changed.", file=sys.stderr)
     code = graph.build(config.root)
-    if args.path:
+    if args.view is not None:
+        try:
+            lines = _picture(code, args.view)
+        except OSError as error:
+            code.close()
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+    elif args.path:
         lines = answers.path_between(code, *args.path)
     elif args.affected:
         lines = answers.affected(code, args.affected, max(1, min(args.depth, 5))) or \

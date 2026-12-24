@@ -39,7 +39,7 @@ DOCS = [
      "and several at once"),
     ("subagents", "docs/subagents.md", "Subagents", "What they cost, how to make them start smaller, and when an old one is "
      "used again"),
-    ("search", "docs/search.md", "How the agent finds code", "The map, the code graph, and how frugly changes between them"),
+    ("search", "docs/search.md", "How the agent finds code", "The map, the knowledge graph, and how frugly changes between them"),
     ("documents", "docs/documents.md", "PDF, Word, images, videos", "Letting the agent read one page of a document instead "
      "of all of it"),
     ("starter-skills", "docs/skills.md", "Starter skills", "How to add them, their task table, and skills by others"),
@@ -164,6 +164,7 @@ def render(source: str) -> tuple[str, str, list[tuple[str, str]], list[dict]]:
                 f'aria-label="Link to this section">#</a></h{level}>')
 
     body = re.sub(r"<h([23])>(.*?)</h\1>", heading, body, flags=re.S)
+    body = body.replace('src="../site/assets/', 'src="../assets/').replace("<img ", '<img loading="lazy" ')
     body = re.sub(r'href="([^"]+)"', lambda m: f'href="{html.escape(link(source, html.unescape(m[1])))}"', body)
     url, entries = f"docs/{PAGES[source]}", []
     for part in re.split(r"(?=<h[23] id=)", body):

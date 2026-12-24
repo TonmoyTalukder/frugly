@@ -35,12 +35,14 @@ All three can save tokens, but they solve different problems.
 
 | | frugly | [RTK](https://github.com/rtk-ai/rtk) | [Graphify](https://github.com/Graphify-Labs/graphify) |
 |---|---|---|---|
-| Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want one knowledge graph of code, documents, images and videos |
+| Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want an agent to link the ideas in code, documents, images and videos |
 | What it works on | The conversation: when it is compacted, and what stays in it | The output of commands | How the agent finds code |
 | Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
-| What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, in one graph |
+| What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, whose ideas a model links |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
-| How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. In a large codebase a graph helps too,** by itself | Normal search, with shorter output | **It asks a graph of the code** |
+| How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. When that is not enough, a knowledge graph helps too,** by itself | Normal search, with shorter output | **It asks a knowledge graph** |
+| How it reads code | Patterns, or [a real parser](search.md#a-real-parser) after one command, for 18 kinds of files | Not its purpose | A real parser, for about 40 languages |
+| Picture of the graph | [Yes](search.md#the-picture) | Not its purpose | **Yes** |
 | Skills for complete work | **Ten, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
 | Rules for several assistants from one source | **Yes** | Not documented | Not documented |
 | Assistants | Claude Code, and Codex in part | **18** | **More than 20** |
@@ -59,14 +61,14 @@ All three can save tokens, but they solve different problems.
 | | How it works | What it costs |
 |---|---|---|
 | **Claude Code by itself** | It searches for a name, opens the files that come up, and repeats that | Nothing to build. A long search stays in the conversation |
-| **frugly** | The agent loads one skill. Its table is a map: it names the exact files for this kind of task. In a large codebase, or when searches cost many tokens, frugly [changes to its graph by itself](search.md#map-or-graph): after five look-ups in a row, the agent gets up to four exact places with their lines | The map must be filled in once: `/frugly-setup` drafts it. The graph takes seconds to build, in the background. Counting adds about 0.1 seconds to each step, in Claude Code only |
+| **frugly** | The agent loads one skill. Its table is a map: it names the exact files for this kind of task. In a large codebase, or when searches cost many tokens, frugly [changes to its knowledge graph by itself](search.md#map-or-graph): after five look-ups in a row, the agent gets up to four exact places with their lines | The map must be filled in once: `/frugly-setup` drafts it. The graph takes seconds to build, in the background. Counting adds about 0.1 seconds to each step, in Claude Code only |
 | **Graphify** | It builds a knowledge graph of the code, and the agent asks the graph before it searches | A graph to build and keep up to date. Strong for questions across many files |
 
 Why frugly does not start with its graph: in our test of Graphify, an agent that had to use the graph first sent 13% more
 tokens in one repository and 55% more in the other three, and its answers were not better. On questions that need ten or
 more look-ups it was between 17% fewer and 3% more. So the map comes first, and the graph
 helps only when a search gets long. In our test with short questions and no map, that help saved nothing with Claude Sonnet and
-Claude Haiku. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
-[All the numbers](measurements.md#search-and-the-code-graph).
+Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-change-reach) with one kind of question. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
+[All the numbers](measurements.md#search-and-the-knowledge-graph).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

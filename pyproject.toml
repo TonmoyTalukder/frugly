@@ -30,7 +30,7 @@ version = { attr = "frugly.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-frugly = ["templates/*.md", "templates/agents/*.md"]
+frugly = ["templates/*.md", "templates/*.html", "templates/*.json", "templates/agents/*.md"]
 
 [tool.ruff]
 line-length = 120
@@ -39,4 +39,4 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
-per-file-ignores = { "scripts/build_site.py" = ["E501"], "scripts/diagrams.py" = ["E501"] }  # HTML in strings
+per-file-ignores = { "scripts/build_site.py" = ["E501"], "scripts/diagrams.py" = ["E501"], "tests/test_knowledge.py" = ["E501"] }  # HTML and small programs in strings

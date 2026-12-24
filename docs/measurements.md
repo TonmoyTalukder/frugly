@@ -32,7 +32,7 @@ of them from before frugly. The costs are API prices for each model. A subscript
 | Trim | Nothing. Of 26,699 test, build and lint runs, the agent had put 24,760 through a pipe already. The trim would have changed 32 outputs |
 | Gate | Nothing. It protects the work while a check fails, and a session that waits gets larger. A check was failing at 112 of 804 automatic compactions |
 | Idle rule | Little. It speaks after the cache is lost, and then most of the cost is there already |
-| Search help and the code graph | [Nothing](#search-and-the-code-graph) |
+| Search help and the knowledge graph | [Nothing](#search-and-the-knowledge-graph) |
 | Starter skills | They [cost a little more](#what-the-skills-change), for more complete work |
 
 Where the cost was, in one project that works mostly with subagents (69,600 calls):
@@ -203,7 +203,7 @@ Sonnet before did see that no mail is sent, but asked whether that is intended. 
 Haiku on a change that keeps all its promises, the new text reported none as broken. We wrote the second of the two new lines after a try
 in which one of four Haiku runs missed both promises. A large pull request was not tested.
 
-#### The whole commit message
+### The whole commit message
 
 The text of 0.1.0-beta.7 did not say how to read the commits. We put the same idea into the reviewers of two private projects, which have their own text, and
 tested them with Sonnet on the project above. In all six runs they read only the title of the commit, or no message at all, and did not see that it promised
@@ -281,10 +281,9 @@ So it helps in a larger project whose rules nobody wrote down, and hardly in a s
 through a route was still missed in most runs on the larger project. There, a Sonnet review cost 9% more with the
 skill, and a Haiku review twice as much. A second Claude model compared each report with the list of breaks.
 
-## Search and the code graph
+## Search and the knowledge graph
 
-Three looks at how an agent finds code, all in December 2026. The two on the graph used questions about private repositories with
-known answers.
+How an agent finds code, all in December 2026. The tests of the graph used private repositories and questions with known answers.
 
 ### The map
 
@@ -344,6 +343,50 @@ How we got there:
 2. **With the code of the places:** 13% lower cost on the same 18 questions.
 3. **A better order of the places:** on the recorded searches, the exact place was right in 38% of the cases, and before in 13%.
 4. **New questions,** which had no part in the first three steps: the table above. The 13% did not come back.
+
+That was the graph of 0.1.0-beta.7. We have not repeated this test with the new one.
+
+### Are the links right
+
+The compilers of Go and TypeScript know which function each call means. We asked them, and compared their answer with
+[the graph](search.md#what-the-graph-is) of five private projects. "Right" is the share of our links that the compiler has too. "Found" is the share
+of its calls that we have:
+
+| Project | 0.1.0-beta.7, right and found | Now, with patterns | Now, with [the parser](search.md#a-real-parser) |
+|---|---|---|---|
+| Go, 3,461 files | 67% and 82% | 86% and 85% | 99.2% and 97.1% |
+| Go, 3,257 files | 70% and 69% | 94% and 85% | 99.8% and 97.7% |
+| TypeScript, 2,967 files | 81% and 68% | 88% and 81% | 99.4% and 99.1% |
+| TypeScript, 1,790 files | 81% and 70% | 84% and 79% | 99.5% and 98.8% |
+| TypeScript, 704 files | 89% and 53% | 93% and 80% | 98.6% and 99.5% |
+
+- We built the graph while looking at the first and the third project, and later fixed faults that the second one and the fourth one showed. Only the last project is
+  completely new to it.
+- For 0.1.0-beta.7 we checked 1,500 functions of each project, chosen by chance. Calls into generated code and into libraries do not count.
+- Other languages were tested with small examples only. We have no numbers for them.
+- A function that is only passed on, such as `onClick={save}`, is no call. The graph names such places, but not as a link.
+
+### What does a change reach
+
+**A task that fits a graph:** "Which files call this function, and which files call those?" Claude Haiku answered six such questions about two of the projects,
+once for each setup. It was told that the command is there:
+
+| Mean of one answer | No graph | Graph of 0.1.0-beta.7 | New graph, with the parser |
+|---|---|---|---|
+| Cost | $0.018 | $0.015 | $0.007 (−59%) |
+| Tokens | 519,000 | 500,000 | 223,000 (−57%) |
+| Steps of the agent | 8.0 | 8.3 | 4.3 |
+| Files with code that it found | 100% | 100% | 98% |
+
+- **The gain is in the four questions about Go,** where many functions share a name such as `Get`: 205,000 tokens, and 633,000 without a graph. In the two about
+  TypeScript it was 258,000 and 290,000, which can be chance.
+- **Without a graph the answers were complete, and with it not always.** In two of the six, the new graph missed test files, and in one of them a file with code. The agent
+  trusted it and did not look again. The table counts files with code only. We fixed both causes and repeated the two questions: the answers were complete, for the same cost.
+- **With an easier question there was no gain.** "Which files call this function?" took one search without a graph too: all six answers were complete, with 56,000 to 60,000
+  tokens at the end of each.
+- **An earlier state of the new graph did badly.** In the first three questions of this kind it missed files or named too many, and cost more than no graph. We fixed
+  what we saw, and took new questions for the table.
+- Six questions with one run each are few, and the agent was told to answer just this. So this does not show what an ordinary session saves.
 
 ### Asking a graph first
 

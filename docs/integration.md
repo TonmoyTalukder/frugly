@@ -250,7 +250,7 @@ open Codex in the repository and enter `/hooks`. Two parts stay out on purpose:
   recap then names the check that was failing, with the end of its output.
 - **The output trim.** A Codex hook can only reject an output, not shorten it.
 
-The [code graph](search.md) works with Codex too: tell it to use `frugly graph <name>`, or run it yourself. The
+The [knowledge graph](search.md) works with Codex too: tell it to use `frugly graph <name>`, or run it yourself. The
 [map](search.md#the-map) works there as well. Help by itself in a long search is for Claude Code only.
 
 ## Monorepos

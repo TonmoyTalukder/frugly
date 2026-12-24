@@ -16,7 +16,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Idle rule** | After a long pause on a large context, suggests `/compact` before the next message |
 | **Subagents** | Before an old subagent is used again after its cache is gone, lets the main agent choose a new one. `frugly agents` shows what subagents cost and [makes them start smaller](docs/subagents.md) |
 | **The map** | One skill holds a table: for each kind of task, the exact files, the skills and the checks. frugly gives the agent the row that fits your message, so it [goes there without a search](docs/search.md#the-map) |
-| **Code graph** | In a large project, or when searches get long, frugly also asks a graph of the code and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>` |
+| **Knowledge graph** | When the map is not enough, in a large project or a long search, frugly also asks a graph of your code and documents, and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>`, or [look at it](docs/search.md#the-picture): `frugly graph --view` |
 | **Documents** | On request: reads PDF and Word files, images and videos once, and then gives the agent only the page it needs. [How to add one](docs/documents.md) |
 | **End of a stage** | After a commit or a passing check in a large session, tells you what is cheaper: [`/compact` or a new session](docs/configuration.md#the-end-of-a-stage) |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
@@ -78,7 +78,8 @@ the rules out again.
 ## Does it save tokens?
 
 **A little, and less than we hoped.** In the sessions of one developer, compacting near 300k tokens instead of 400k is worth
-about 4% to 9% of the cost, in a calculation. The trim and the graph saved nothing there. In a small test, [the map](docs/measurements.md#the-map) lowered the cost of a question by 17%. The gate and
+about 4% to 9% of the cost, in a calculation. The trim and the graph of that time saved nothing there. In a small test, [the map](docs/measurements.md#the-map) lowered the cost of a question by 17%.
+In another one, the new graph lowered the cost of ["what does this change reach?"](docs/measurements.md#what-does-a-change-reach) by 59%, and that of simple questions not at all. The gate and
 the skills protect the work, and do not save tokens. [What we measured](docs/measurements.md#in-real-use) also says where the cost really was.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The
@@ -89,7 +90,7 @@ the gate makes safe. Newer Claude Code versions compact earlier by themselves, s
 
 ## Privacy
 
-Everything stays on your machine. frugly makes no network calls, and sends no usage data.
+Everything stays on your machine. frugly makes no network calls by itself, and sends no usage data.
 [Privacy](docs/privacy.md) says what each hook reads and keeps.
 
 ## Documentation
@@ -104,7 +105,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Configuration](docs/configuration.md) | Every setting, the compaction window, trim profiles, the generator |
 | [Engineers](docs/engineers.md) | Twenty subagents for a software team, and several of them at once |
 | [Subagents](docs/subagents.md) | What they cost, a smaller start, and the choice before an old one is used again |
-| [How the agent finds code](docs/search.md) | The map, the code graph, and how frugly changes between them |
+| [How the agent finds code](docs/search.md) | The map, the knowledge graph, and how frugly changes between them |
 | [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |

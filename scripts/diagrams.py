@@ -14,7 +14,7 @@ HEADS = ("<defs>" + "".join(
 # file, what is in it, which way the data goes, and the parts that use it
 FILES = [
     ("Session transcript", "messages, tokens, results", "read", "idle gate reuse"),
-    ("Map and code graph", "exact files and lines", "both", "search"),
+    ("Map and graph", "exact files and lines", "both", "search"),
     (".frugly.json", "your settings", "read", "trim search idle gate recap reuse"),
     ("Git", "branch, commits, files", "read", "recap"),
     ("Session file", "small notes", "both", "trim search idle gate reuse"),

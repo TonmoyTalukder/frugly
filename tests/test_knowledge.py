@@ -1,0 +1,339 @@
+"""The named links of the graph, the parsers that someone can fetch, and the picture."""
+import hashlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from unittest import mock, skipUnless
+
+from helpers import REPO, TempCase
+
+from frugly import answers, documents, graph, knowledge, picture, syntax
+
+HERE = syntax.home() if syntax.mark() != "patterns" else None  # before the tests change the cache folder
+
+SHOP = {
+    "shop/money.py": "def round_cents(value):\n    # WHY: the bank refuses half cents\n    return round(value)\n",
+    "shop/base.py": "class Base:\n    def guard(self):\n        return 1\n",
+    "shop/orders.py": (
+        "from .base import Base\nfrom .money import round_cents\n\n\nclass Orders(Base):\n"
+        "    def create(self, item):\n        self.check(item)\n        return round_cents(item)\n\n"
+        "    def check(self, item):\n        self.guard()\n        return item\n"),
+    "shop/other.py": "class Other:\n    def check(self):\n        return 2\n",
+    "docs/orders.md": "# Orders\n\nEvery sum goes through `round_cents` in `shop/money.py`.\n",
+    "web/Page.tsx": "import { Cart } from './Cart'\nexport function Page() {\n  return <Cart />\n}\n",
+    "web/Cart.tsx": "export function Cart() {\n  return null\n}\n",
+}
+
+
+class Links(TempCase):
+    def setUp(self):
+        super().setUp()
+        for rel, text in SHOP.items():
+            self.put(rel, text)
+
+    def build(self):
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        return code
+
+    def links(self, code):
+        def name(number):
+            node = code.node(number)
+            return graph._full(node["name"], node["parent"]) or node["path"]
+        return {(name(a), kind, name(b)) for a, b, kind in code.db.execute("SELECT a, b, kind FROM edges")}
+
+    WANTED = {
+        ("Orders", "inherits", "Base"), ("Orders.create", "calls", "Orders.check"), ("Orders.create", "calls", "round_cents"),
+        ("Orders.check", "calls", "Base.guard"), ("Orders", "mentions", "round_cents"),
+        ("Orders", "mentions", "shop/money.py"), ("Page", "renders", "Cart")}
+
+    def test_with_patterns(self):
+        self.assertEqual(self.links(self.build()), self.WANTED)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_with_the_parser(self):
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            self.assertEqual(self.links(self.build()), self.WANTED)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_parser_that_came_later_reads_all_files_again(self):
+        self.put("shop/use.py", "from .orders import Orders\n\n\ndef run():\n    shop = Orders()\n    shop.check(1)\n")
+        self.build()
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            links = self.links(self.build())
+        self.assertIn(("run", "calls", "Orders.check"), links)  # the type of `shop` says which `check`
+
+    def test_the_answer_names_the_links(self):
+        text = "\n".join(answers.explain(self.build(), "round_cents"))
+        self.assertIn("called by 1: shop/orders.py:8 (Orders.create)", text)
+        self.assertIn("note shop/money.py:2 WHY: the bank refuses half cents", text)
+        self.assertIn("described in: docs/orders.md:3 (Orders)", text)
+
+    def test_a_method_with_the_same_name_is_not_mixed_up(self):
+        lines = answers.explain(self.build(), "Other.check")
+        self.assertNotIn("shop/orders.py:7", "\n".join(lines))
+
+    def test_a_change_reaches_the_callers(self):
+        text = "\n".join(answers.affected(self.build(), "round_cents"))
+        self.assertIn("Orders.create", text)
+
+    def test_the_file_still_holds_no_source_text(self):
+        code = self.build()
+        code.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        self.assertNotIn(b"half cents", code.path.read_bytes())
+
+    def test_links_of_a_changed_file_go_away_at_once(self):
+        code = self.build()
+        self.put("shop/orders.py", "def nothing():\n    return 0\n")
+        self.assertTrue(code.fresh(["shop/orders.py"]))
+        self.assertEqual(code.edges(code.defs("round_cents")[0])[0]["link"], "mentions")
+
+    def test_an_added_document_is_in_the_graph(self):
+        self.put("docs/spec.png", "x")
+        documents.add(self.root, "docs/spec.png", "The sum uses round_cents before the order is stored.")
+        found = [e for e in self.build().edges(self.build().defs("round_cents")[0]) if e["kind"] == "page"]
+        self.assertEqual([e["path"] for e in found], ["docs/spec.png"])
+
+
+class SameName(TempCase):
+    """Several things with one name, as in real projects."""
+    def setUp(self):
+        super().setUp()
+        self.put("lib/store.ts", "interface Api {\n  remove(key: string): void\n}\n\nclass Real implements Api {\n"
+                 "  remove(key: string) {\n    localStorage.removeItem(key)\n  }\n}\n\n"
+                 "const none: Api = {\n  remove() {\n    return\n  },\n}\n\nexport const store: Api = ok ? new Real() : none\n")
+        self.put("lib/a.ts", "export function remove(row: number) {\n  return row\n}\n")
+        for i in range(15):
+            self.put(f"app/page{i}.ts", f"import {{ store }} from '../lib/store'\n\nexport function leave{i}() {{\n"
+                                        "  store.remove('user')\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            self.code = graph.build(self.root)
+        self.addCleanup(self.code.close)
+        guard = mock.patch.object(syntax, "home", return_value=HERE)
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_the_used_one_is_first_and_its_list_is_complete(self):
+        first, users = answers.explain(self.code, "remove")[:2]
+        self.assertEqual(first, "Api.remove (func)  lib/store.ts:2")
+        self.assertIn("called by 15: ", users)
+        self.assertNotIn("more", users)
+        self.assertEqual(users.count("app/page"), 15)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_the_class_shows_the_calls_to_its_interface(self):
+        text = "\n".join(answers.explain(self.code, "Real.remove"))
+        self.assertIn("as Api.remove, called by 15: ", text)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_name_can_hold_its_file(self):
+        self.assertEqual(answers.explain(self.code, "lib/a.ts:remove")[0], "remove (func)  lib/a.ts:1-3")
+        self.assertEqual([r["path"] for r in self.code.defs("a.ts:remove")], ["lib/a.ts"])
+        self.assertEqual(answers.explain(self.code, "lib/b.ts:remove"), [])
+        self.assertIn("lib/a.ts:1-3", "\n".join(answers.answer(self.code, ["lib/a.ts:remove"])))
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_change_follows_one_of_them_and_says_so(self):
+        text = "\n".join(answers.affected(self.code, "remove"))
+        self.assertIn("not this one: ", text)
+        self.assertIn("step 1: 15 in the code", text)
+        self.assertNotIn("app/page", "\n".join(answers.affected(self.code, "lib/a.ts:remove")))
+
+
+class Inner(TempCase):
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_change_reaches_the_component_around_an_inner_function(self):
+        self.put("money.ts", "export function toCents(v: number) {\n  return v * 100\n}\n")
+        self.put("Card.tsx", "import { toCents } from './money'\n\nexport function Card() {\n  const row = () => toCents(1)\n"
+                             "  return <b>{row()}</b>\n}\n")
+        self.put("Page.tsx", "import { Card } from './Card'\n\nexport function Page() {\n  return <Card />\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            text = "\n".join(answers.affected(code, "toCents"))
+        self.assertIn("Card.tsx: Card.row 4-4, Card 3-6", text)
+        self.assertIn("Page.tsx: Page 3-5", text)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_variable_with_the_same_name_is_named_and_not_followed(self):
+        self.put("money.ts", "export function shopHeaders() {\n  return 1\n}\n")
+        self.put("use.ts", "import { shopHeaders } from './money'\n\nexport function send() {\n  return shopHeaders()\n}\n")
+        self.put("other.ts", "export function fetchAll(x: number) {\n  const shopHeaders = x\n  return [shopHeaders]\n}\n")
+        self.put("page.ts", "import { fetchAll } from './other'\n\nexport function show() {\n  return fetchAll(1)\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            text = "\n".join(answers.affected(code, "shopHeaders"))
+        self.assertIn("step 1: 1 in the code", text)
+        self.assertIn("not followed: other.ts:2 (fetchAll)", text)
+        self.assertNotIn("page.ts", text)
+
+
+class GoLinks(TempCase):
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_types_of_another_package_and_interfaces(self):
+        self.put("app/orders/service.go", "package orders\n\ntype Repo interface {\n\tSaveOrder(id int) error\n}\n\n"
+                 "type Service struct {\n\trepo Repo\n}\n\nfunc (s *Service) Create(id int) error {\n"
+                 "\treturn s.repo.SaveOrder(id)\n}\n")
+        self.put("app/stock/service.go", "package stock\n\ntype Service struct{}\n\nfunc (s *Service) Create(id int) error {\n"
+                 "\treturn nil\n}\n")
+        self.put("app/store/pg.go", "package store\n\ntype Pg struct{}\n\nfunc (p *Pg) SaveOrder(id int) error {\n\treturn nil\n}\n")
+        self.put("http/handler.go", "package http\n\nimport orderapp \"example.com/shop/app/orders\"\n\n"
+                 "type Handler struct {\n\tservice *orderapp.Service\n}\n\nfunc (h *Handler) Post() {\n\th.service.Create(1)\n}\n")
+        self.put("http/jobs.go", "package http\n\nfunc (h *Handler) Job() {\n\th.service.Create(2)\n}\n")
+        self.put("web/handler.go", "package web\n\nimport \"example.com/shop/app/stock\"\n\ntype Handler struct {\n\tservice *stock.Service\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            made = next(r for r in code.defs("Create") if "orders" in r["path"])
+            self.assertEqual(sorted(e["name"] for e in code.edges(made)), ["Job", "Post"])
+            other = next(r for r in code.defs("Create") if "stock" in r["path"])
+            self.assertEqual(code.edges(other), [])
+            self.assertEqual([(e["name"], e["sure"]) for e in code.edges(code.defs("Repo")[0])], [("Pg", False)])
+            reached = "\n".join(answers.affected(code, "Pg.SaveOrder"))
+            self.assertIn("Service.Create", reached)  # it calls the interface that Pg implements
+
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_package_with_another_name_than_its_folder_and_a_new_object(self):
+        self.put("app/stock_items/service.go", "package stockitems\n\ntype Service struct{}\n\nfunc NewService() *Service {\n"
+                 "\treturn &Service{}\n}\n\nfunc (s *Service) Load() {}\n\nfunc Sort() {}\n")
+        self.put("app/other/service.go", "package other\n\ntype Service struct{}\n\nfunc (s *Service) Load() {}\n")
+        self.put("http/handler.go", "package http\n\nimport \"example.com/shop/app/stock_items\"\n\n"
+                 "type Handler struct {\n\titems *stockitems.Service\n}\n\nfunc (h *Handler) Get() {\n\th.items.Load()\n}\n\n"
+                 "func Start() {\n\tstockitems.NewService().Load()\n\tstockitems.Sort()\n}\n")
+        self.put("app/stock_items/service_test.go", "package stockitems\n\nfunc setUp(t int) (*Service, error) {\n"
+                 "\treturn NewService(), nil\n}\n\nfunc TestLoad(t int) {\n\tservice, _ := setUp(t)\n\tservice.Load()\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            load = next(r for r in code.defs("Load") if "stock" in r["path"])
+            self.assertEqual({(e["name"], e["sure"]) for e in code.edges(load)}, {("Get", True), ("Start", True), ("TestLoad", True)})
+            self.assertEqual([e["name"] for e in code.edges(code.defs("Sort")[0])], ["Start"])
+
+
+@skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+class Languages(TempCase):
+    def test_every_query_fits_its_parser(self):
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            for name in syntax._QUERIES:
+                with self.subTest(name):
+                    self.assertIsNotNone(syntax._load(name))
+
+    def test_what_each_language_calls(self):
+        for ending, text, wanted in (
+                (".java", "class A extends B {\n  private Repo repo;\n  void run() { repo.save(1); }\n}\n", (":Repo", "save")),
+                (".php", "<?php\nclass A {\n  private Repo $repo;\n  function run() { $this->repo->save(1); }\n}\n", (":Repo", "save")),
+                (".cs", "class A { private Repo repo; void Run() { repo.Save(1); } }\n", (":Repo", "Save")),
+                (".rb", "class A\n  def initialize\n    @repo = Repo.new\n  end\n  def run\n    @repo.save(1)\n  end\nend\n",
+                 (":Repo", "save")),
+                (".rs", "struct A { repo: Repo }\nimpl A { fn run(&self) { self.repo.save(); } }\n", (":Repo", "save")),
+                (".kt", "class A(val repo: Repo) {\n  fun run() { repo.save(1) }\n}\n", (":Repo", "save")),
+                (".vue", "<template>\n  <Cart/>\n</template>\n<script setup lang=\"ts\">\nload()\n</script>\n", ("", "load"))):
+            with self.subTest(ending), mock.patch.object(syntax, "home", return_value=HERE):
+                self.assertIn(wanted, {(r.on, r.name) for r in syntax.read(text, ending).refs})
+
+
+def wheel(name="tree_sitter/__init__.py", text="x = 1\n"):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr(name, text)
+    return data.getvalue()
+
+
+class Fetch(TempCase):
+    def run_with(self, data, pinned=None):
+        files = [("tree-sitter", syntax.HOST + "a.whl", len(pinned or data), hashlib.sha256(pinned or data).hexdigest())]
+        with mock.patch.object(syntax, "plan", return_value=(files, [])), \
+                mock.patch.object(syntax, "_get", return_value=data):
+            return syntax.fetch()
+
+    def test_it(self):
+        self.assertEqual(syntax.mark(), "patterns")
+        self.run_with(wheel())
+        self.assertTrue((syntax.home() / "tree_sitter/__init__.py").is_file())
+        self.assertTrue(syntax.mark().startswith("tree-sitter "))
+        with mock.patch.object(syntax, "_get", side_effect=AssertionError("fetched twice")):
+            self.assertIn("already here", syntax.fetch()[0])
+        self.assertTrue(syntax.drop())
+        self.assertEqual(syntax.mark(), "patterns")
+
+    def test_a_changed_file_is_refused(self):
+        with self.assertRaisesRegex(OSError, "Nothing changed"):
+            self.run_with(wheel(text="bad = 1\n"), pinned=wheel())
+        self.assertEqual(syntax.mark(), "patterns")
+
+    def test_a_path_out_of_the_folder_is_refused(self):
+        with self.assertRaisesRegex(OSError, "unexpected path"):
+            self.run_with(wheel("../evil.py"))
+        self.assertEqual(syntax.mark(), "patterns")
+
+    def test_only_pypi(self):
+        with self.assertRaisesRegex(OSError, "not an address of PyPI"):
+            syntax._get("https://example.com/a.whl", 1)
+        for name, package in syntax.pinned().items():
+            self.assertTrue(all(f[0].startswith(syntax.HOST) and len(f[2]) == 64 for f in package["files"]), name)
+
+    def test_which_file_fits(self):
+        now = f"cp3{sys.version_info.minor}"
+        with mock.patch.object(sys, "platform", "linux"), mock.patch("platform.machine", return_value="x86_64"), \
+                mock.patch("platform.libc_ver", return_value=("glibc", "2.35")):
+            for name, fits in ((f"a-1-{now}-{now}-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", True),
+                               ("a-1-cp39-abi3-manylinux_2_28_x86_64.whl", True), ("a-1-cp39-abi3-manylinux_2_38_x86_64.whl", False),
+                               ("a-1-cp39-abi3-manylinux_2_17_aarch64.whl", False), ("a-1-cp399-abi3-manylinux_2_17_x86_64.whl", False),
+                               ("a-1-cp39-abi3-musllinux_1_2_x86_64.whl", False), ("a-1-cp39-abi3-win_amd64.whl", False)):
+                with self.subTest(name):
+                    self.assertEqual(syntax._fits(name), fits)
+
+    def test_nothing_is_fetched_without_the_command(self):
+        self.put("a.py", "def one():\n    return 1\n")
+        with mock.patch.object(syntax, "_get", side_effect=AssertionError("a network call")):
+            graph.build(self.root).close()
+
+
+class Picture(TempCase):
+    def test_it(self):
+        for rel, text in SHOP.items():
+            self.put(rel, text)
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        data = picture.data(code)
+        paths = [f[0] for f in data["files"]]
+        self.assertIn("shop/orders.py", paths)
+        names = {(data["defs"][a][1], data["kinds"][k], data["defs"][b][1]) for a, b, k, *_ in data["edges"]}
+        self.assertIn(("Orders.create", "calls", "round_cents"), names)
+        target = picture.write(code)
+        self.assertEqual(target.stat().st_mode & 0o077, 0)
+        text = target.read_text(encoding="utf-8")
+        self.assertNotIn("half cents", text)
+        self.assertNotRegex(text, r"(?:src|href)=|https?://|fetch\(")  # it loads nothing
+        packed = re.search(r"const D=(.*);\n", text)[1]
+        self.assertEqual(json.loads(packed)["name"], self.root.name)
+
+    def test_a_name_cannot_end_the_data(self):
+        self.put("a.py", "from b import two\n\n\ndef one():\n    return two()\n")
+        self.put("b.py", "def two():\n    return 1\n")
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        code.root = Path("</script><script>alert(1)")
+        self.assertNotIn("</script><script>alert", picture.page(code))
+
+    def test_the_command_writes_a_file(self):
+        self.put("a.py", "from b import two\n\n\ndef one():\n    return two()\n")
+        self.put("b.py", "def two():\n    return 1\n")
+        out = subprocess.run([sys.executable, "-m", "frugly", "graph", "--view", str(self.dir / "g.html")], cwd=self.root,
+                             env={**os.environ, "PYTHONPATH": str(REPO / "src")}, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("<canvas", (self.dir / "g.html").read_text(encoding="utf-8"))
+
+
+class Plain(TempCase):
+    def test_words_that_say_too_little(self):
+        self.assertTrue(all(map(knowledge.plain, ("load", "status", "_get"))))
+        self.assertFalse(any(map(knowledge.plain, ("loadOrder", "round_cents", "Orders"))))
