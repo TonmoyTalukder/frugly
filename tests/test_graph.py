@@ -174,7 +174,10 @@ class Store(Project):
 
     def test_the_background_build(self):
         self.put("json.py", "raise SystemExit('a module of the project was imported')\n")
-        graph.start(self.root)
+        started, real = [], subprocess.Popen
+        with mock.patch.object(graph.subprocess, "Popen", lambda *a, **k: started.append(real(*a, **k))):
+            graph.start(self.root)
+        self.addCleanup(started[0].wait, 30)  # it still writes when the graph is ready, and the folder goes after this
         for _ in range(100):
             code = graph.existing(self.root)
             if code:
