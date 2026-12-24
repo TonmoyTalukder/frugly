@@ -470,7 +470,7 @@ from the lists of the compiler, and the routes from the frontend, not from our g
 - **For the plain question both graphs help about equally.** Graphify was cheaper in two of the four, frugly in the other two.
 - **The answers with Graphify were more complete.** frugly missed three files in one question about a branch, and in the other it listed three files that only register a
   route. Graphify's text search found the three files that its own graph did not have.
-- **Across repositories and for a branch, frugly has a command for the question,** and we gave Graphify only `callers`, with the graphs of both repositories merged. In four
+- **Across repositories and for a branch, frugly has a command for the question,** and we gave Graphify only `callers`, with the graphs of both repositories merged. We did not try its `prs`, which names the areas that an open pull request touches. In four
   of these five questions the name exists more than 30 times. Graphify said "ambiguous", and the agent searched by itself.
 - **The test showed two faults of ours, which are fixed.** frugly did not list calls that stand outside of a function, such as `const update = makeHandler(orders)`. And in Go
   it did not follow an interface when a type and its methods are in different files. We repeated the two questions with the fix: the three files were there, and the second answer

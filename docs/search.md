@@ -146,7 +146,8 @@ what it finds beside the links: `finds no other place`, or the calls and places 
 [test](measurements.md#does-the-self-check-work) it said 988 times that there is no other place, and was wrong twice.
 
 **Several definitions with the same name?** The one that is used most comes first, and the others are named. Ask for one of them with its file:
-`frugly graph shop/orders.py:create`. `--affected` follows only that one. Places where the name is no call are listed, and not followed.
+`frugly graph shop/orders.py:create`. `--affected` follows only that one. A call that stands in no function, such as `const save = handler(orders)`, is
+listed with its line. Places where the name is no call are listed, and not followed.
 
 You can also ask your agent for it: *"Use `frugly graph` to find what a change of `Orders.create` reaches."*
 
@@ -297,6 +298,9 @@ on, in December 2026, and checked each answer against a list of facts:
 **The new graph, for "what does a change reach": yes, in a small test.** With the parser, Claude Haiku needed 57% fewer tokens than without a graph, over six
 questions. The gain was in Go code where many functions share a name. Two of the answers missed files at first, and we fixed the causes. For simple questions
 there was no gain. [The numbers, and what they do not show](measurements.md#what-does-a-change-reach).
+
+**In a second test, next to Graphify,** nine new questions cost 44% less than without a graph. Three were about a frontend and its backend, and two about a branch. One of the
+answers missed three files, because frugly did not list calls that stand outside of a function. It does now. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
 
 In a long working session each step costs more than in these short tests, so it could save more there. We have not measured
 that, nor the switch between the two. This is why frugly compares in your own project, and goes back to the map when the

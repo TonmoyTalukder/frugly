@@ -1,7 +1,7 @@
 # Comparison
 
 What Claude Code does by itself, what frugly adds, and when another tool fits better. Checked on 23 December 2026
-in the documentation of each tool. They all change quickly, so look there too.
+in the documentation of each tool. The [test of both graphs](#the-two-graphs-in-the-same-test) is from 24 December. They all change quickly, so look there too.
 
 ## Claude Code by itself, and with frugly
 
@@ -16,7 +16,8 @@ Newer versions of Claude Code do some of this work themselves. This table says w
 | After a compaction | The agent gets a summary, `CLAUDE.md` and a fresh Git status | The agent gets the branch, the last commits, the changed files and your changed plan files | **About the same** |
 | A task goes to a subagent | The built-in one starts with 26,000 tokens in our test, because it loads every tool | An [engineer](engineers.md) that fits the project starts with 7,000, and returns a short report | **New** |
 | An old subagent gets a new message | It is sent. After five minutes its cache is gone, and the whole context is written again | It is held once, and the main agent chooses: a new subagent, or send it again | **New** |
-| The agent looks for code | It searches for names and reads files | [A map and a graph](search.md). One skill names the exact files for each kind of task. In a large project, or when searches get long, frugly also asks a graph of the code by itself | **New**. The graph alone did not lower the tokens in our test |
+| The agent looks for code | It searches for names and reads files | [A map and a graph](search.md). One skill names the exact files for each kind of task. In a large project, or when searches get long, frugly also asks a graph of the code by itself | **New**. In long searches the graph saved nothing in our test. For [what a change reaches](measurements.md#next-to-graphify) it did |
+| You ask what a change or a branch can break | It searches for each name and reads | [`frugly graph --diff`](search.md#what-a-branch-reaches) lists the places and the tests, also [in the other repository](search.md#frontend-and-backend) | **New** |
 | The work is complete at the end | It depends on your prompt and your own skills | [Optional skills](skills.md) for tests, stored data, access, interfaces and design. With the starter skills 36 of 36 test runs had nothing missing, without them 28 of 36 | **New**, at about 4% more tokens for the starter skills |
 | One set of rules for two assistants | It reads `AGENTS.md` when the project has no `CLAUDE.md` | It writes both from one source, with size limits, and skills and agents too | **New** when you use skills or agents in both |
 | Seeing whether it helped | `/usage` shows what you use now | `frugly measure` compares your sessions before and after a date | **New** |
@@ -43,7 +44,9 @@ All three can save tokens, but they solve different problems.
 | How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. When that is not enough, a knowledge graph helps too,** by itself | Normal search, with shorter output | **It asks a knowledge graph** |
 | How it reads code | Patterns, or [a real parser](search.md#a-real-parser) after one command, for 33 kinds of files | Not its purpose | A real parser, for about 40 languages |
 | Links a frontend to its backend | [**The requests to the routes**](search.md#frontend-and-backend), also of another repository | Not its purpose | Merges the graphs of several repositories |
-| Says when the graph may miss something | [**Yes, with each answer**](search.md#ask-the-graph-yourself) | Not its purpose | Not documented |
+| Compares its answer with a text search | [**Yes**](search.md#ask-the-graph-yourself), and shows the calls without a link | Not its purpose | **Yes**, in its command `callers` |
+| Shows what a branch reaches | [**The functions, files and tests**](search.md#what-a-branch-reaches) | Not its purpose | For open pull requests on GitHub: the areas of the graph that they touch, and the number of places |
+| Offers its graph over MCP | [Yes](search.md#other-assistants) | Not its purpose | Yes |
 | Pages and call diagrams | [Yes, from the code only](search.md#pages-and-drawings) | Not its purpose | Yes |
 | Picture of the graph | [Yes](search.md#the-picture) | Not its purpose | **Yes** |
 | Skills for complete work | **Ten, for any language**. [What they changed in tests](measurements.md#what-the-skills-change) | Not its purpose | One, for asking its graph |
@@ -74,9 +77,21 @@ helps only when a search gets long. In our test with short questions and no map,
 Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-change-reach) with one kind of question. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
 [All the numbers](measurements.md#search-and-the-knowledge-graph).
 
-**The two graphs side by side:** both had about 99% of their links right in five projects. frugly found 95% to 97% of the calls, and Graphify 79% to 93%. For
+### The two graphs, in the same test
+
+On 24 December 2026 Claude Haiku answered nine new questions with each setup, one run each. Mean cost of one answer:
+
+| | No graph | frugly | Graphify |
+|---|---|---|---|
+| What does a change reach? (4 questions) | $0.0122 | **$0.0062** (−49%) | $0.0069 (−43%) |
+| What does a branch reach? (2) | $0.0195 | **$0.0132** (−32%) | $0.0255 (+30%) |
+| A change in the backend: which files of the frontend? (3) | $0.0153 | **$0.0080** (−48%) | $0.0191 (+25%) |
+| Files that were missed, in all nine | **0** | 3 | **0** |
+| Files that do not belong, in all nine | **1** | 3 | **1** |
+
+**The links:** both had about 99% of their links right in five projects. frugly found 95% to 97% of the calls, and Graphify 79% to 93%. For
 the question "what does a change reach?", the cost with both was close when a name exists once. When it exists many times, or for a branch or two repositories, frugly
 needed far less. But the answers with Graphify were more complete in our last test: frugly missed three files in one of nine answers, which we then fixed.
-[The tests, and why you should read it with care](measurements.md#next-to-graphify).
+[Both tests, and why you should read them with care](measurements.md#next-to-graphify).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

@@ -15,7 +15,8 @@
 <meta property="og:image" content="https://tonmoytalukder.github.io/frugly/assets/social.png">
 <meta property="article:author" content="https://www.tonmoytalukder.com/">
 <meta property="article:published_time" content="2026-12-22">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How frugly is designed","datePublished":"2026-12-22","url":"https://tonmoytalukder.github.io/frugly/architecture.html","author":{"@type":"Person","name":"Tonmoy Talukder","url":"https://www.tonmoytalukder.com/","sameAs":["https://github.com/TonmoyTalukder"]}}</script>
+<meta property="article:modified_time" content="2026-12-24">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How frugly is designed","datePublished":"2026-12-22","dateModified":"2026-12-24","url":"https://tonmoytalukder.github.io/frugly/architecture.html","author":{"@type":"Person","name":"Tonmoy Talukder","url":"https://www.tonmoytalukder.com/","sameAs":["https://github.com/TonmoyTalukder"]}}</script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
 <!-- THEME -->
@@ -31,7 +32,7 @@
   <h1>How frugly is designed</h1>
   <div>
     <p class="standfirst">A coding agent sends its whole conversation to the model again at every step. frugly keeps that conversation small. Most of its design is about knowing when to do nothing.</p>
-    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a></span><time datetime="2026-12-22">22 December 2026</time><span><!-- MINUTES --> minutes to read</span></p>
+    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a></span><span><time datetime="2026-12-22">22 December 2026</time>, updated on <time datetime="2026-12-24">24 December</time></span><span><!-- MINUTES --> minutes to read</span></p>
   </div>
 </header>
 
@@ -60,7 +61,7 @@
 
   <section>
   <h2 id="overview">Six small programs, and nothing in between</h2>
-  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. There is no server, and no hook makes a network call.</p>
+  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. No server runs in the background, and no hook makes a network call.</p>
   <span id="data-flow"></span>
   <!-- FLOW -->
   <p class="more"><a href="#modules">See the modules</a> <a href="#contracts">See the exact messages</a></p>
@@ -98,10 +99,10 @@ Grep   remainder</pre></div>
   </ul>
   <dl class="trade">
     <div><dt>Chosen</dt><dd>frugly switches between the two for each project, and <code>frugly doctor</code> says why. One answer in four is held back, to compare.</dd></div>
-    <div><dt>Not chosen</dt><dd>Asking the graph first. In our tests of Graphify that cost more tokens than it saved.</dd></div>
+    <div><dt>Not chosen</dt><dd>Asking the graph first, for everyone. In our tests of Graphify that cost more tokens than it saved. One setting turns it on.</dd></div>
     <div><dt>The price</dt><dd>Someone has to fill in the map once: <code>/frugly-setup</code> drafts it. The graph reads patterns, until you fetch <a href="docs/search.html#a-real-parser">a real parser</a> with one command.</dd></div>
   </dl>
-  <p class="more"><a href="#search-steps">See the exact steps</a> <a href="docs/search.html">The map, the graph, and how to change the choice</a></p>
+  <p class="more"><a href="#graph">What the graph can answer</a> <a href="#search-steps">See the exact steps</a> <a href="docs/search.html">The map, the graph, and how to change the choice</a></p>
   </section>
 
   <section>
@@ -247,6 +248,42 @@ email. Some files are changed.</pre></div>
   </section>
 
   <section>
+  <h2 id="graph">Graph: say what it may have missed</h2>
+  <p>It is 15:50, and your branch is ready. What can it break? A text search finds a name, but not which of ten functions called <code>save</code> is meant. The graph knows that. Its danger is another one: an agent that trusts it does not look again, so a call that the graph missed stays missed.</p>
+  <figure class="swap even">
+    <div class="window"><div class="window-bar"><span>frugly graph --diff</span></div><pre class="term">changed:
+  shop/money.py: <span class="f">round_cents</span> 4-6
+step 1: 1 in the code, 0 in tests
+  shop/orders.py: total 4-5
+step 2: 1 in the code, 1 in tests
+  shop/api.py: show 4-5
+tests that reach them:
+  tests/test_orders.py</pre></div>
+    <div class="window"><div class="window-bar"><span>frugly graph show_money</span></div><pre class="term">show_money  shop/money.py:1-2
+  called by 2:
+    shop/orders.py:6 (create_order)
+    tests/test_money.py:5 (test_show)
+  <span class="f">text search: finds no other place</span>
+  calls: format_cents
+    shop/money.py:5-6</pre></div>
+    <figcaption>Two answers from a demo project, shortened.</figcaption>
+  </figure>
+  <p><strong>Each answer checks itself.</strong> Beside the links, frugly searches for the name as plain text, and shows the calls that it could not link. In a test it said 988 times that there is no other place, and was wrong twice.</p>
+  <p><strong>It follows a request into the other repository.</strong> <code>fetch("/api/orders/7")</code> and the function that answers it share no name. frugly reads the routes of the backend and the requests of the frontend, and joins the two. So a change in the backend leads to the screens that show it.</p>
+  <ul class="rules three">
+    <li><b>Ideas, by a subagent</b>It reads a PDF or a picture that you name, and links its ideas to the code. Its reading stays out of your session.</li>
+    <li><b>Pages and drawings</b>A page for each area, and the calls of a function as a diagram. No model writes in them.</li>
+    <li><b>Other assistants</b><code>frugly mcp</code> offers the same answers to a program that uses MCP. That program starts it, and nothing goes to the network.</li>
+  </ul>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>Three levels: <i>called by</i> is certain, <i>likely called by</i> is a guess from the name, and the rest is listed without a link.</dd></div>
+    <div><dt>Not chosen</dt><dd>One list without a difference. An agent would follow a wrong link as far as a right one.</dd></div>
+    <div><dt>The price</dt><dd>Longer answers. And it reads types only after you fetch <a href="docs/search.html#a-real-parser">the parser</a>. Without that it finds fewer calls.</dd></div>
+  </dl>
+  <p class="more"><a href="#graph-steps">See the exact steps</a> <a href="docs/search.html#ask-the-graph-yourself">Every question that it answers</a></p>
+  </section>
+
+  <section>
   <h2 id="constraints">Six things it must never do</h2>
   <p>A tool between an agent and its commands can do real harm. These rules came before any feature.</p>
   <dl class="never">
@@ -262,23 +299,23 @@ email. Some files are changed.</pre></div>
 
   <section>
   <h2 id="measured">What the measurements said</h2>
-  <p>Some results went against the first idea. The trim looked like the main feature. In past sessions of one developer, 704 test and build runs matched it. It would have shortened two:</p>
-  <figure class="plain">
-    <!-- DOTS -->
-    <figcaption>Each dot is one run. The agent often piped its output through <code>tail</code> already.</figcaption>
-  </figure>
+  <p>Some results went against the first idea. The trim looked like the main feature. Then we counted, in the past sessions of one developer:</p>
+  <!-- RUNS -->
   <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
-  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the graph saved nothing. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
-  <p>It also happened in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
+  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the first graph saved nothing. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
+  <p><strong>So we built the graph again, and tested it for the questions that fit a graph.</strong> Claude Haiku answered nine new questions without a graph, with frugly and with <a href="https://github.com/Graphify-Labs/graphify">Graphify</a>. This is the mean cost of one answer:</p>
+  <!-- COSTS -->
+  <p>Cheaper is not all. The answers without a graph and with Graphify had every file. frugly missed three files in one of the nine, and named three wrong ones in another. We found two faults behind that and fixed them after the test. Few questions, one run each, and we wrote one of the tools: <a href="docs/measurements.html#next-to-graphify">how to read this test</a>.</p>
+  <p>The gate also had its moment in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
   </section>
 
   <section>
   <h2 id="rejected">Four ideas that did not make it</h2>
   <ul class="rules">
-    <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. <a href="docs/measurements.html#search-and-the-knowledge-graph">The numbers</a></li>
+    <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. So it is a setting, and not the default. <a href="docs/measurements.html#search-and-the-knowledge-graph">The numbers</a></li>
     <li><b>Only naming the places</b>The graph first gave a list of files. The agent followed it, and sent just as many tokens. Now the lines come with it.</li>
     <li><b>Cutting every long output</b>The agent asked for that text. Reading it again costs another call.</li>
-    <li><b>A background service</b>One more thing to trust, to save less than a tenth of a second.</li>
+    <li><b>A service that always runs</b>One more thing to trust, to save less than a tenth of a second.</li>
   </ul>
   </section>
 
@@ -289,6 +326,7 @@ email. Some files are changed.</pre></div>
     <thead><tr><th>Part</th><th>Claude Code</th><th>Codex</th></tr></thead>
     <tbody>
       <tr><td>Search</td><td>yes: the map and the graph, chosen by itself</td><td>the map, which the agent opens by itself, and the command <code>frugly graph</code></td></tr>
+      <tr><td>Questions to the graph</td><td>yes</td><td>yes. Other assistants can use <code>frugly mcp</code></td></tr>
       <tr><td>Trim</td><td>yes</td><td>no: a hook can reject an output, but not shorten it</td></tr>
       <tr><td>Gate</td><td>yes</td><td>no: stopping a compaction ends the whole turn</td></tr>
       <tr><td>Idle rule</td><td>yes</td><td>yes, with a cache lifetime of 30 minutes</td></tr>
@@ -451,13 +489,41 @@ search(step):
   <p>What was read already is left out, also when it is one part of a file. Before the answer, each file is checked again, so a line number is never old. A file that your permissions keep from the agent is named, but its code is not shown.</p>
   <h3>The links in the graph</h3>
   <ul>
-    <li><strong>Named:</strong> calls, imports, extends, implements, shows (a component) and describes (a document).</li>
+    <li><strong>Named:</strong> calls, imports, extends, implements, shows (a component), describes (a document), requests (a route), and belongs with (an idea).</li>
     <li><strong>Certain:</strong> the code says the target: the same file, an import, or the type of a variable. Types need <a href="docs/search.html#a-real-parser">the parser</a>.</li>
     <li><strong>Likely:</strong> only the name points there, and one definition has that name.</li>
     <li><strong>Unclear:</strong> the name has several definitions. The command counts those and does not guess.</li>
   </ul>
   <h3>How the limit moves</h3>
   <p>For each search, frugly adds up what came after the limit: 10,000 tokens for each step, because the conversation is sent again, and one token for four characters of new text. After each 40 searches it compares the ones with an answer to the ones without. Only a difference of more than three standard errors moves the limit: down by 1, or up by 2, between 3 and 20. After 400 searches it starts again.</p>
+    </div>
+  </details>
+  <details id="graph-steps">
+    <summary><b>What a change reaches, step by step</b><span>Branches, interfaces, routes, and what is only shown</span></summary>
+    <div class="inside">
+<pre><code>diff(branch):
+  start = the definitions whose lines changed
+  a name that was removed, but still stands somewhere → show those places
+  reach(start), and the tests on the way
+
+reach(definitions):                           # two steps, or --depth
+  for each definition of this step:
+    links = who calls it, shows it or hands it on
+    it is a method, and its type implements an interface
+                                              → also the calls to the interface
+    the call stands in no function            → name the file and line, stop there
+    the call stands in an inner function      → that one, and the one around it
+    a text search finds a call without a link → show it, do not follow it
+  it answers a route                          → go on with who requests that route,
+                                                also in another repository</code></pre>
+  <p>A name with several definitions is never mixed: <code>--affected</code> follows one of them and lists the others. A route of a framework, such as <code>GET</code> in a file of Next.js, is a word that stands everywhere, so it is not searched as text.</p>
+  <h3>How two repositories are joined</h3>
+  <ol>
+    <li>Read the routes on one side and the requests on the other. A part that changes, such as an id, becomes <code>{}</code>.</li>
+    <li>Leave out what stands before the paths on every server, such as <code>/api/v1</code>.</li>
+    <li>Compare method and path. What fits is a link. A request without a route is listed, because it is often a real mistake.</li>
+  </ol>
+  <p>A path that is put together at run time does not fit anything, and is not guessed.</p>
     </div>
   </details>
   <details id="trim-steps">
@@ -567,7 +633,7 @@ search(step):
       <tr><td>Removed</td><td>7 days after the last change, when the next one is written</td><td>7 days after it was saved, when the next one is saved</td><td>Never by itself. It stops growing at 300 KB</td></tr>
     </tbody>
   </table>
-  <p>The knowledge graph is one SQLite file for each project, in <code>~/.cache/frugly/graphs/</code>, and only you can read it. It holds names, paths and line numbers, and no source text. It is deleted when nobody used it for 30 days. Beside it, in <code>~/.cache/frugly/search/</code>, is the limit of each project.</p>
+  <p>The knowledge graph is one SQLite file for each project, in <code>~/.cache/frugly/graphs/</code>, and only you can read it. It holds names, paths and line numbers, and no source text. It is deleted when nobody used it for 30 days. Beside it, in <code>~/.cache/frugly/search/</code>, is the limit of each project. The places of other repositories that you named are in <code>.frugly/repositories</code>, and the pages of <code>--wiki</code> in <code>.frugly/wiki</code>. Git ignores both.</p>
   <p>The text of an added document is in <code>.frugly/text/</code> in the project, one Markdown file for each. Git ignores it. <code>frugly graph --drop</code> deletes it.</p>
   <p>The findings file is for the beta. Each hook adds one row for what it did, with numbers and fixed words only: no command, output, file name or branch. It never follows a link, and a failure to write is ignored. <a href="docs/beta.html">Every kind of row</a></p>
   <p>A search has a file of its own in the same folder: the count, the names that were searched for and read, the listed lines, and which lines of which file were read. The session file has at most six fields:</p>
@@ -615,6 +681,7 @@ search(step):
     <div class="inside">
 <ul>
     <li><strong>Search</strong> runs after every step, in projects with a <code>.frugly.json</code>, and takes about 0.1 seconds. Turned off, a check in the shell ends it before Python starts. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and about 30 seconds for 3,500 files, in the background with the lowest priority.</li>
+    <li><strong>A question to the graph</strong> is a command, and no hook. <code>--diff</code> took 0.6 seconds in a project with 3,000 files.</li>
     <li><strong>Trim</strong> runs after every shell command, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
     <li><strong>Gate and idle rule</strong> read the whole session file, so their time grows with it. The gate took 0.07 seconds on a session of 0.5 MB, and 1.4 seconds on the largest one at hand, with 94 MB. Compaction itself is rare, so this is acceptable. The idle rule reads the same file at every message, and is the first place to improve.</li>
     <li><strong>Patterns</strong> have a limit on each repetition. Without it, a very long command could keep a pattern busy for seconds. Two tests guard this.</li>
@@ -622,7 +689,7 @@ search(step):
     </div>
   </details>
   <details id="edge-cases">
-    <summary><b>Edge cases and their tests</b><span>Nineteen risky cases, and the test for each</span></summary>
+    <summary><b>Edge cases and their tests</b><span>Twenty-two risky cases, and the test for each</span></summary>
     <div class="inside">
 <p>There are <!-- TESTS --> tests. These cover the cases that can do the most harm:</p>
   <table>
@@ -633,6 +700,9 @@ search(step):
       <tr><td>A subagent still works when the message comes</td><td>The message goes through</td><td><code data-test>test_it_stays_quiet</code></td></tr>
       <tr><td>The search hook fails</td><td>The agent goes on</td><td><code data-test>test_it_never_stops_the_agent</code></td></tr>
       <tr><td>The code changed after the graph was built</td><td>The new line is shown</td><td><code data-test>test_an_answer_never_shows_a_place_that_moved</code></td></tr>
+      <tr><td>The graph has no link for a call</td><td>The text search shows it</td><td><code data-test>test_a_call_without_a_link_is_shown</code></td></tr>
+      <tr><td>A call stands outside of a function</td><td>Its file and line are named</td><td><code data-test>test_a_call_that_stands_in_no_function</code></td></tr>
+      <tr><td>A Go type and its methods are in different files</td><td>The caller behind the interface is found</td><td><code data-test>test_a_type_and_its_method_in_two_files_of_a_folder</code></td></tr>
       <tr><td>The agent may not read a file</td><td>Its code is not shown</td><td><code data-test>test_a_file_that_the_agent_may_not_read_is_not_shown</code></td></tr>
       <tr><td>A Word file is damaged, or no Word file at all</td><td>It is not added, and frugly says why</td><td><code data-test>test_word_that_is_none</code></td></tr>
       <tr><td>The model window is unknown</td><td>Counts as 200k</td><td><code data-test>test_an_unknown_window_is_treated_as_200k</code></td></tr>
@@ -657,6 +727,8 @@ search(step):
 <ul>
     <li>A test tool with an unusual format, behind a pipe, can leave the gate without a new result. Its pattern can be added in the settings.</li>
     <li>The Codex hooks were tested with a stand-in for the model, not in a paid session.</li>
+    <li>Links were compared with a compiler for Go and TypeScript only. Routes were tried in real projects with Go, Next.js and React only.</li>
+    <li>Does the graph save anything in long, ordinary sessions? That is not measured.</li>
     <li>Windows is not tested.</li>
   </ul>
     </div>
@@ -664,11 +736,15 @@ search(step):
   <details id="code">
     <summary><b>Read the code</b><span>The files on GitHub</span></summary>
     <div class="inside">
-<p>The whole tool is under 6,000 lines of Python. These files hold the parts described here:</p>
+<p>The whole tool is about 11,500 lines of Python. These files hold the parts described here:</p>
   <table>
     <thead><tr><th>File</th><th>What is in it</th></tr></thead>
     <tbody>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/gate.py"><code>gate.py</code></a></td><td>The gate, the evidence rules and the idle rule</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/search.py"><code>search.py</code></a></td><td>The map, the limit, and the choice between map and graph</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/knowledge.py"><code>knowledge.py</code></a></td><td>What each call means, and the links that follow from it</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/answers.py"><code>answers.py</code></a></td><td>What a change reaches, and the text search beside each answer</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/routes.py"><code>routes.py</code></a></td><td>The routes and requests of each framework</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/trim.py"><code>trim.py</code></a></td><td>Shortening an output, and saving the full one</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/shell.py"><code>shell.py</code></a></td><td>Telling a command that runs from one that is only mentioned</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/presets.py"><code>presets.py</code></a></td><td>What frugly knows about each toolchain</td></tr>

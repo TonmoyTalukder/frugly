@@ -151,11 +151,12 @@ All 40 packages pass. Next, the refund email.
           </svg>
           </div>
           <h4>The graph, when the project is large</h4>
-          <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them.</p>
+          <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them. <code>frugly graph --parser</code> makes its links far more exact.</p>
         </section>
         <div class="find-foot">
           <p><b>It switches by itself.</b> Below 500 files, the map is enough, and nothing is built. In a larger project, or when searches cost many tokens, the graph helps too. When it clearly costs more in your project, frugly goes back to the map. <a href="docs/search.html#map-or-graph">How it chooses</a></p>
           <p><b>You can ask it too.</b> <code>frugly graph --diff</code> shows <a href="docs/search.html#what-a-branch-reaches">what your branch reaches</a> and which tests cover it. A request in the frontend leads to <a href="docs/search.html#frontend-and-backend">the function in the backend</a> that answers it, also in another repository.</p>
+          <p><b>It says what it does not know.</b> Next to each answer, frugly searches for the name as text, and shows <a href="docs/search.html#ask-the-graph-yourself">the calls that it could not link</a>.</p>
           <div class="cmd"><pre><code>frugly graph Orders.create</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
         </div>
       </article>
@@ -298,6 +299,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">An old subagent gets a message</th><td data-label="Claude Code"><div>Writes its whole context again</div></td><td class="ours" data-label="With frugly"><div>Asks the main agent once: a new one, or send again</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">A task goes to a subagent</th><td data-label="Claude Code"><div>The built-in one starts with 26,000 tokens</div></td><td class="ours" data-label="With frugly"><div>An engineer for that job starts with 7,000</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#engineers">Your engineers</a></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>Gets the exact files from a map, and in a large project the exact lines from a graph</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
+        <tr><th scope="row">You ask what a branch can break</th><td data-label="Claude Code"><div>Searches for each changed name, and reads</div></td><td class="ours" data-label="With frugly"><div>One command lists the places and their tests, also in the other repository</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#graph-test">In our test</a></div></td></tr>
         <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Ten skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
       </tbody>
@@ -324,8 +326,17 @@ All 40 packages pass. Next, the refund email.
       <section class="ours"><h4>frugly</h4><ol><li>Get the row of the map that fits your message</li><li>Open the exact files that it names</li><li>Large project, or a long search: get the exact lines from the knowledge graph</li></ol><p>frugly switches between the two by itself, by the size of the code and by what searches cost. Documents are in the graph too, a PDF, Word file, image or video when you add it. You can look at it: <code>frugly graph --view</code>. <a class="nb" href="docs/search.html">How it works</a></p></section>
       <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files. A model reads documents, images and videos into it too.</p></section>
     </div>
-    <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our first graph saved nothing in long searches. The new one lowered the cost of one kind of question, what a change reaches, by 59% in a small test, and that of simple questions not at all. So frugly compares in your project, and stops it where it clearly costs more. <a href="docs/measurements.html#what-does-a-change-reach">The numbers</a></p>
-    <p class="source">From the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
+    <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our first graph saved nothing in long searches, and the new one saves nothing for simple questions. So frugly compares in your project, and stops it where it clearly costs more. Do you want the graph first anyway? <code>frugly set search.mode first</code></p>
+    <h3 id="graph-test">The two graphs, in the same test</h3>
+    <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered nine such questions with each setup. This is the mean cost of one answer.</p>
+    <!-- COSTS -->
+    <ul class="graph-facts">
+      <li><b>frugly was cheaper.</b> For the first kind of question the two are close. For branches and two repositories frugly has commands of its own. In four of those five questions, Graphify could not tell functions with the same name apart.</li>
+      <li><b>Graphify was more complete.</b> It missed no file in nine answers. frugly missed three files in one of them. We have fixed the fault.</li>
+      <li><b>Both are right about 99% of the time</b> when they say that one function calls another. frugly found 95% to 97% of all calls, and Graphify 79% to 93%.</li>
+    </ul>
+    <p class="source">24 December 2026, private projects in Go and TypeScript, Graphify 0.9.133 without a model, one run each. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
+    <p class="source">The table above is from the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>
 
@@ -343,6 +354,7 @@ All 40 packages pass. Next, the refund email.
       <tbody>
         <tr><th scope="row">Compacting earlier, at 300k tokens</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
         <tr><th scope="row">Hiding routine output</th><td><b>Nothing there.</b> Of 26,699 test, build and lint runs, it would have shortened 32. That agent piped its output through <code>tail</code> already.</td></tr>
+        <tr><th scope="row">The graph</th><td><b>Not measured in long sessions.</b> For questions about what a change reaches, it lowered the cost by 44% in <a href="#graph-test">a small test</a>.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
     </table>
@@ -363,6 +375,8 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row"><code>frugly set engineers auto,-NAME</code></th><td>Leaves one engineer out. <code>auto,NAME</code> adds one</td></tr>
         <tr><th scope="row"><code>frugly doctor</code></th><td>Checks the setup, and says what to run when something is wrong</td></tr>
         <tr><th scope="row"><code>frugly set</code></th><td>Shows every setting. <code>frugly set findings off</code> changes one</td></tr>
+        <tr><th scope="row"><code>frugly graph --diff</code></th><td>Shows what your branch reaches, and which tests cover it</td></tr>
+        <tr><th scope="row"><code>frugly graph --with ../backend</code></th><td>Links the requests of a frontend to the routes of its backend</td></tr>
         <tr><th scope="row"><code>frugly compact-window 250k</code></th><td>Changes when Claude Code compacts. The default is 300k</td></tr>
         <tr><th scope="row"><code>frugly auto-update on</code></th><td>Claude Code updates the plugin by itself</td></tr>
         <tr><th scope="row"><code>frugly uninstall</code></th><td>Takes the hooks and the rules out again</td></tr>
@@ -385,7 +399,7 @@ All 40 packages pass. Next, the refund email.
       <details><summary>Should I compact after each part of the work?</summary><p>Only when the session is above 200,000 tokens and you go on with the same task. For a new task, a new session is cheaper. Below 150,000, just go on. After a commit or a passing check in a large session, frugly reminds you. <a href="docs/configuration.html#the-end-of-a-stage">The end of a stage</a></p></details>
       <details><summary>Do twenty engineers make every session larger?</summary><p>No. A project gets only the ones that fit, and a session sees one line of about 40 tokens for each. The full text loads in the subagent that starts. <code>frugly set engineers off</code> removes them. <a href="docs/engineers.html">Engineers</a></p></details>
       <details><summary>What happens to my projects after an update?</summary><p>Nothing by itself. At your first message in a project, the agent tells you in one line what is new for it, and asks whether to run <code>frugly init</code>. What you changed stays. <a href="docs/engineers.html#after-an-update-of-frugly">After an update</a></p></details>
-      <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the idle rule and the recap work. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
+      <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the idle rule and the recap work. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. With <code>frugly mcp</code> they can <a href="docs/search.html#other-assistants">ask the graph</a> too. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
       <details><summary>Which systems and languages does it support?</summary><p>Linux and macOS, with Python 3.10 or later and Git. Windows is not tested. It knows the checks of Go, Node, Python, Rust, Java, .NET, Ruby, PHP and Make, and hides routine output for the first four. You can add your own. <a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p></details>
       <details><summary>Is it ready for daily work?</summary><p>It is a beta, version <!-- VERSION -->. Settings and commands can still change. Each project keeps a <a href="docs/beta.html">file with findings</a> that you can share to help.</p></details>
       <details><summary>How do I remove it?</summary><p><code>frugly uninstall</code> takes the hooks and the rules out of a project again. Your own text and settings stay. <a href="docs/installation.html">Installation</a> has the rest.</p></details>

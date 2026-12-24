@@ -66,7 +66,7 @@ COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make
             "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
 # the menu of the architecture page, where the heading itself is too long
 SHORT = {"problem": "The problem", "overview": "How the data flows", "search": "Search", "trim": "Trim", "gate": "Gate",
-         "recap": "Recap", "idle": "Idle rule", "subagents": "Subagents", "constraints": "What it must never do", "measured": "Measurements",
+         "recap": "Recap", "idle": "Idle rule", "subagents": "Subagents", "graph": "Graph", "constraints": "What it must never do", "measured": "Measurements",
          "rejected": "Ideas that did not make it", "platforms": "Claude Code and Codex"}
 TABINDEX = ' tabindex="-1"'
 HERE = ' aria-current="page"'
@@ -314,7 +314,7 @@ def article(page: str) -> tuple[str, list[dict]]:
                    + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
                    + "</td></tr>" for line in COMMANDS)
     for mark, text in {
-            "DAY": diagrams.day(), "DOTS": diagrams.dots(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
+            "DAY": diagrams.day(), "RUNS": diagrams.runs(), "COSTS": diagrams.costs(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
             "SEQUENCE gate": diagrams.sequence("gate"), "TESTS": str(len(known)), "VERSION": __version__,
             "DEFAULTS": f"<pre><code>{html.escape(json.dumps(defaults, indent=2))}</code></pre>",
             "COMMANDS": "<table><thead><tr><th>The agent writes</th><th>frugly sees</th></tr></thead>"
@@ -458,7 +458,7 @@ def main() -> None:
     (out / "docs/index.html").write_text(
         doc_page(sprite, "index", "Documentation", about, f"<p>{about}</p>{doc_list('')}"), encoding="utf-8")
     for mark, text in {"THEME": THEME, "HEADER": header(""), "FOOTER": footer(""), "VERSION": __version__,
-                       "FILM-STILL": diagrams.still(), "TEAM-BOARD": team_board(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
+                       "FILM-STILL": diagrams.still(), "COSTS": diagrams.costs(), "TEAM-BOARD": team_board(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
         if f"<!-- {mark} -->" not in home:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)

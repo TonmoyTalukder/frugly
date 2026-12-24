@@ -16,8 +16,8 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Idle rule** | After a long pause on a large context, suggests `/compact` before the next message |
 | **Subagents** | Before an old subagent is used again after its cache is gone, lets the main agent choose a new one. `frugly agents` shows what subagents cost and [makes them start smaller](docs/subagents.md) |
 | **The map** | One skill holds a table: for each kind of task, the exact files, the skills and the checks. frugly gives the agent the row that fits your message, so it [goes there without a search](docs/search.md#the-map) |
-| **Knowledge graph** | When the map is not enough, in a large project or a long search, frugly also asks a graph of your code and documents, and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>`, [what your branch reaches](docs/search.md#what-a-branch-reaches): `frugly graph --diff`, or [look at it](docs/search.md#the-picture): `frugly graph --view`. It also follows a request [from the frontend to the backend](docs/search.md#frontend-and-backend) |
-| **Documents** | On request: reads PDF and Word files, images and videos once, and then gives the agent only the page it needs. [How to add one](docs/documents.md) |
+| **Knowledge graph** | When the map is not enough, in a large project or a long search, frugly also asks a graph of your code and documents, and gives the agent the exact lines. [It chooses by itself](docs/search.md#map-or-graph). You can ask too: `frugly graph <name>`, [what your branch reaches](docs/search.md#what-a-branch-reaches): `frugly graph --diff`, or [look at it](docs/search.md#the-picture): `frugly graph --view`. It also follows a request [from the frontend to the backend](docs/search.md#frontend-and-backend), and [shows the calls that it could not link](docs/search.md#ask-the-graph-yourself). Other assistants can ask it [over MCP](docs/search.md#other-assistants) |
+| **Documents** | On request: reads PDF and Word files, images and videos once, and then gives the agent only the page it needs. A subagent can link [their ideas](docs/documents.md#ideas-in-a-document) to the code. [How to add one](docs/documents.md) |
 | **End of a stage** | After a commit or a passing check in a large session, tells you what is cheaper: [`/compact` or a new session](docs/configuration.md#the-end-of-a-stage) |
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
@@ -79,7 +79,8 @@ the rules out again.
 
 **A little, and less than we hoped.** In the sessions of one developer, compacting near 300k tokens instead of 400k is worth
 about 4% to 9% of the cost, in a calculation. The trim and the graph of that time saved nothing there. In a small test, [the map](docs/measurements.md#the-map) lowered the cost of a question by 17%.
-In another one, the new graph lowered the cost of ["what does this change reach?"](docs/measurements.md#what-does-a-change-reach) by 59%, and that of simple questions not at all. The gate and
+In another one, the new graph lowered the cost of ["what does this change reach?"](docs/measurements.md#what-does-a-change-reach) by 59%, and that of simple questions not at all.
+In [a test next to Graphify](docs/measurements.md#next-to-graphify), nine such questions cost 44% less than without a graph, but one answer missed three files. The gate and
 the skills protect the work, and do not save tokens. [What we measured](docs/measurements.md#in-real-use) also says where the cost really was.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The
@@ -106,7 +107,7 @@ Also on the website: <https://tonmoytalukder.github.io/frugly/>.
 | [Engineers](docs/engineers.md) | Twenty subagents for a software team, and several of them at once |
 | [Subagents](docs/subagents.md) | What they cost, a smaller start, and the choice before an old one is used again |
 | [How the agent finds code](docs/search.md) | The map, the knowledge graph, and how frugly changes between them |
-| [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify |
+| [Comparison](docs/comparison.md) | Claude Code by itself and with frugly; RTK and Graphify, with a test of both graphs |
 | [Skills](docs/skills.md) | The starter skills, and skills by others |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems, and the known limits |
 | [How it is designed](https://tonmoytalukder.github.io/frugly/architecture.html) | The problem, the decisions and what each one costs |

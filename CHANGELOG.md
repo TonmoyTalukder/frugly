@@ -12,7 +12,7 @@
   says which others it left out. Before, it mixed them. It names every file, up to 60 for each step. Before, it stopped at 15 functions.
   It also lists calls that stand outside of a function, and in Go it follows an interface when a type and its methods are in different files.
 - The [comparison](docs/comparison.md#how-the-agent-finds-code) has a test of both graphs, [frugly and Graphify](docs/measurements.md#next-to-graphify),
-  on the same projects and questions, in two tests.
+  on the same projects and questions, in two tests. The table there now says that Graphify compares its answers with a text search too.
 - Each answer of the graph [checks itself](docs/search.md#ask-the-graph-yourself) with a text search, and shows the calls that it could not link.
   [How often that is right](docs/measurements.md#does-the-self-check-work).
 - `frugly graph --diff` shows [what a branch reaches](docs/search.md#what-a-branch-reaches), and which tests cover it. `pr-reviewer` runs it first.
@@ -27,6 +27,7 @@
 - `pr-reviewer` is told to read every commit message in full, with the command for it. Before, the text said only "its commits". With similar
   words, reviewers in two other projects read only the titles, and [missed promises that stood below](docs/measurements.md#the-whole-commit-message).
   `frugly init` updates the file when you did not change it.
+- The page about [the design](https://tonmoytalukder.github.io/frugly/architecture.html#graph) explains the graph, what a change reaches, and what the tests showed.
 
 ## 0.1.0-beta.7 - 2026-12-23
 

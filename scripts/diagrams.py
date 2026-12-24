@@ -169,13 +169,39 @@ def day() -> str:
             "<figcaption>An example day. The curve is a sketch, not a measurement.</figcaption></figure>")
 
 
-def dots(total: int = 704, hits: tuple = (217, 530)) -> str:
-    """Each run is a dot, and the runs that the trim would have shortened are orange."""
-    across = 44
-    marks = "".join(f'<circle{" class=hot" if i in hits else ""} cx="{8 + i % across * 16.36:.1f}" cy="{8 + i // across * 16.36:.1f}" '
-                    f'r="{7 if i in hits else 4}"/>' for i in range(total))
-    return (f'<svg class="dots" viewBox="0 0 720 {16 + (total - 1) // across * 16.36:.0f}" role="img" '
-            f'aria-label="{total} dots, and {len(hits)} of them are orange.">{marks}</svg>')
+RUNS = [(24760, "The agent had shortened it already", "It sent the output through a pipe, such as <code>| tail -20</code>"),
+        (1907, "Nothing to do for the trim", "It would have left the output as it was"),
+        (32, "The trim would have made it shorter", "This is all that the main feature could do")]
+
+
+def runs() -> str:
+    """What happened to each test, build and lint run: one row for each answer, with its share as a bar."""
+    total = sum(n for n, *_ in RUNS)
+    rows = "".join(
+        f'<li{" class=hot" if i == len(RUNS) - 1 else ""}><p><b>{title}</b><span>{text}</span></p>'
+        f'<strong>{n:,}<small>{"%.1f" % (100 * n / total) if n < 100 else round(100 * n / total)}%</small></strong>'
+        f'<i style="--w:{100 * n / total:.2f}%"></i></li>' for i, (n, title, text) in enumerate(RUNS))
+    return f'<figure class="tally"><p>{total:,} runs of tests, builds and linters. The trim would have changed {RUNS[-1][0]}.</p><ul>{rows}</ul></figure>'
+
+
+# the mean cost of one answer in dollars, no graph, frugly and Graphify, and the change in percent (docs/measurements.md, "Next to Graphify", second test)
+COSTS = [("What does a change reach?", "4 questions", (0.0122, 0.0062, 0.0069), (0, -49, -43)),
+         ("What does my branch reach?", "2 questions", (0.0195, 0.0132, 0.0255), (0, -32, 30)),
+         ("A change in the backend: which files of the frontend?", "3 questions, two repositories", (0.0153, 0.0080, 0.0191), (0, -48, 25))]
+
+
+def costs() -> str:
+    """The same questions with each setup, as bars that carry their own names and numbers."""
+    most = max(max(values) for _, _, values, _ in COSTS)
+    out = []
+    for title, about, values, changes in COSTS:
+        rows = []
+        for name, kind, value, by in zip(("No graph", "frugly", "Graphify"), ("off", "ours", "other"), values, changes, strict=True):
+            change = "" if kind == "off" else f"<small>{by:+d}%</small>".replace("-", "\u2212")
+            rows.append(f'<div class="{kind}" style="--w:{100 * value / most:.1f}%"><dt>{name}</dt><dd><i></i>'
+                        f"<span>{value * 100:.2f}\u00a2 {change}</span></dd></div>")
+        out.append(f'<section><h4>{title}<small>{about}</small></h4><dl>{"".join(rows)}</dl></section>')
+    return f'<div class="versus">{"".join(out)}</div>'
 
 
 # (from, to, text), or (at, None, text) for something that happens in one place
