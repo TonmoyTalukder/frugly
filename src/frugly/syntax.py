@@ -302,16 +302,289 @@ _QUERIES: dict[str, tuple[str, str, str]] = {
 (function_definition name: (word) @name) @func
 (command name: (command_name (word) @calls))
 """),
+    # few projects have these; see MORE
+    "lua": ("lua", "language", """
+(function_declaration name: (identifier) @name) @func
+(function_declaration name: (dot_index_expression table: (identifier) @parent field: (_) @name)) @func
+(function_declaration name: (method_index_expression table: (identifier) @parent method: (_) @name)) @func
+(assignment_statement (variable_list . name: (identifier) @name)
+  (expression_list . value: (function_definition))) @func
+(assignment_statement (variable_list . name: (dot_index_expression table: (identifier) @parent field: (_) @name))
+  (expression_list . value: (function_definition))) @func
+(field name: (identifier) @name value: (function_definition)) @func
+(function_call name: (identifier) @calls)
+(function_call name: (dot_index_expression table: (_) @on field: (_) @calls))
+(function_call name: (method_index_expression table: (_) @on method: (_) @calls))
+(arguments (identifier) @passes)
+(arguments (dot_index_expression table: (_) @on field: (_) @passes))
+(assignment_statement (variable_list . name: (identifier) @alias) (expression_list . value: (function_call
+  name: (identifier) @_f arguments: (arguments (string content: (_) @real)))) (#eq? @_f "require"))
+"""),
+    "elixir": ("elixir", "language", """
+(call target: (identifier) @_d (arguments . (alias) @name) (do_block)
+  (#any-of? @_d "defmodule" "defprotocol")) @module
+(call target: (identifier) @_d (arguments . [(call target: (identifier) @name) (identifier) @name
+  (binary_operator left: [(call target: (identifier) @name) (identifier) @name])])
+  (#any-of? @_d "def" "defp" "defmacro" "defmacrop" "defguard" "defguardp" "defdelegate")) @func
+(call target: (identifier) @_d (arguments . (alias) @implements
+  (keywords (pair key: (keyword) @_k value: (alias) @holder))) (#eq? @_d "defimpl") (#match? @_k "^for")) @inside
+(call target: (identifier) @calls)
+(call target: (dot left: (_) @on right: (identifier) @calls))
+(unary_operator operand: (binary_operator left: (identifier) @passes right: (integer)))
+(call target: (identifier) @_d (arguments . (alias) @real (keywords (pair key: (keyword) @_k value: (alias) @alias)))
+  (#eq? @_d "alias") (#match? @_k "^as"))
+"""),
+    "haskell": ("haskell", "language", """
+(declarations (function name: (variable) @name) @func)
+(declarations (bind name: (variable) @name) @func)
+(instance_declarations (function name: (variable) @name) @func)
+(instance_declarations (bind name: (variable) @name) @func)
+(class_declarations (signature name: (variable) @name) @func)
+(local_binds (function name: (variable) @name) @func)
+(data_type name: (name) @name) @type_
+(newtype name: (name) @name) @type_
+(type_synonym name: (name) @name) @type_
+(class name: (name) @name) @trait
+(instance patterns: (type_patterns . (name) @holder)) @inside
+(instance name: (name) @implements)
+(apply function: (variable) @calls)
+(apply function: (qualified module: (module) @on id: (variable) @calls))
+(apply argument: (variable) @passes)
+(apply argument: (qualified module: (module) @on id: (variable) @passes))
+(infix left_operand: (variable) @calls operator: (operator) @_o (#any-of? @_o "$" "$!" "." "<$>" "=<<" "<=<"))
+(infix left_operand: (qualified module: (module) @on id: (variable) @calls) operator: (operator) @_o
+  (#any-of? @_o "$" "$!" "." "<$>" "=<<" "<=<"))
+(infix operator: (operator) @_o right_operand: (variable) @calls (#any-of? @_o "." ">>=" ">>" "<*>" "&" ">=>"))
+(infix operator: (infix_id (variable) @calls))
+(match expression: (variable) @calls)
+(exp (variable) @calls)
+(import module: (module) @real alias: (module) @alias)
+"""),
+    "julia": ("julia", "language", """
+(module_definition name: (_) @name) @module
+(struct_definition (type_head [(identifier) @name (binary_expression . (identifier) @name)
+  (parametrized_type_expression . (identifier) @name)
+  (binary_expression . (parametrized_type_expression . (identifier) @name))])) @struct
+(abstract_definition (type_head [(identifier) @name (binary_expression . (identifier) @name)])) @type_
+(function_definition (signature [(call_expression . [(identifier) @name (field_expression (identifier) @name .)])
+  (typed_expression . (call_expression . [(identifier) @name (field_expression (identifier) @name .)]))
+  (where_expression . (call_expression . [(identifier) @name (field_expression (identifier) @name .)]))])) @func
+(macro_definition (signature (call_expression . (identifier) @name))) @func
+(assignment . (call_expression . [(identifier) @name (field_expression (identifier) @name .)])) @func
+(assignment . (typed_expression . (call_expression . (identifier) @name))) @func
+(assignment . (where_expression . (call_expression . (identifier) @name))) @func
+(const_statement (assignment . (identifier) @name)) @value
+(type_head (binary_expression (identifier) @inherits .))
+(call_expression . (identifier) @calls)
+(call_expression . (field_expression value: (_) @on (identifier) @calls .))
+(macrocall_expression (macro_identifier (identifier) @calls))
+(argument_list (identifier) @passes)
+(typed_expression . (identifier) @var . (identifier) @type)
+(assignment . (identifier) @var . (operator) . (call_expression . (identifier) @type))
+"""),
+    "ocaml": ("ocaml", "language_ocaml", """
+(let_binding pattern: (value_name) @name (parameter)) @func
+(let_binding pattern: (value_name) @name body: [(fun_expression) (function_expression)]) @func
+(compilation_unit (value_definition (let_binding pattern: (value_name) @name) @value))
+(structure (value_definition (let_binding pattern: (value_name) @name) @value))
+(module_binding (module_name) @name) @module
+(module_type_definition (module_type_name) @name) @interface
+(value_specification (value_name) @name) @func
+(class_binding (class_name) @name) @class
+(method_definition (method_name) @name) @func
+(type_binding name: (type_constructor) @name) @type_
+(application_expression function: (value_path . (value_name) @calls))
+(application_expression function: (value_path (module_path) @on (value_name) @calls))
+(application_expression argument: (value_path . (value_name) @passes))
+(application_expression argument: (value_path (module_path) @on (value_name) @passes))
+(method_invocation object: (_) @on method: (method_name) @calls)
+(infix_expression operator: (_) @_o right: (value_path . (value_name) @calls) (#eq? @_o "|>"))
+(infix_expression operator: (_) @_o right: (value_path (module_path) @on (value_name) @calls) (#eq? @_o "|>"))
+(infix_expression left: (value_path . (value_name) @calls) operator: (_) @_o (#eq? @_o "@@"))
+(module_binding (module_name) @alias body: (module_path) @real)
+"""),
+    "perl": ("perl", "language", """
+(package_statement name: (package) @name) @rest
+(subroutine_declaration_statement name: (bareword) @name) @func
+(method_declaration_statement name: (bareword) @name) @func
+(use_statement module: (package) @_m (string_literal content: (_) @inherits) (#any-of? @_m "parent" "base"))
+(use_statement module: (package) @_m (quoted_word_list content: (_) @inherits) (#any-of? @_m "parent" "base"))
+(function_call_expression function: (function) @calls)
+(ambiguous_function_call_expression function: (function) @calls)
+(method_call_expression invocant: (_) @on method: (method) @calls)
+(assignment_expression left: (variable_declaration variable: (scalar (varname) @var))
+  right: (method_call_expression invocant: (bareword) @type method: (method) @_new) (#eq? @_new "new"))
+"""),
+    "zig": ("zig", "language", """
+(function_declaration name: (identifier) @name) @func
+(variable_declaration . (identifier) @name (struct_declaration)) @struct
+(variable_declaration . (identifier) @name (enum_declaration)) @enum
+(variable_declaration . (identifier) @name (union_declaration)) @union
+(source_file (variable_declaration . (identifier) @name
+  [(integer) (float) (string) (boolean) (call_expression) (binary_expression) (array_type)]) @value)
+(call_expression function: (identifier) @calls)
+(call_expression function: (field_expression object: (_) @on member: (identifier) @calls))
+(call_expression function: (_) (identifier) @passes)
+(parameter name: (identifier) @var type: [(identifier) @type (pointer_type (identifier) @type)])
+(container_field name: (identifier) @field type: [(identifier) @type (pointer_type (identifier) @type)])
+(variable_declaration . (identifier) @var (call_expression function: (field_expression
+  object: (identifier) @type member: (identifier) @_new)))
+"""),
+    "groovy": ("groovy", "language", """
+(class_declaration name: (identifier) @name) @class
+(interface_declaration name: (identifier) @name) @interface
+(enum_declaration name: (identifier) @name) @enum
+(method_declaration name: (identifier) @name) @func
+(constructor_declaration name: (identifier) @name) @func
+(function_definition name: (identifier) @name) @func
+(method_invocation !object name: (identifier) @calls)
+(method_invocation object: (_) @on name: (identifier) @calls)
+(juxt_function_call name: (identifier) @calls)
+(object_creation_expression type: (type_identifier) @calls)
+(superclass (type_identifier) @inherits)
+(super_interfaces (type_list (type_identifier) @implements))
+(formal_parameter type: (type_identifier) @type name: (identifier) @var)
+(local_variable_declaration type: (type_identifier) @type declarator: (variable_declarator name: (identifier) @var))
+(local_variable_declaration declarator: (variable_declarator name: (identifier) @var
+  value: (object_creation_expression type: (type_identifier) @type)))
+(field_declaration type: (type_identifier) @type declarator: (variable_declarator name: (identifier) @field))
+"""),
+    "objc": ("objc", "language", _C + """
+(class_interface . (identifier) @name) @class
+(class_implementation . (identifier) @name) @class
+(protocol_declaration . (identifier) @name) @protocol
+(method_definition (method_type) . (identifier) @name) @func
+(protocol_declaration (method_declaration (method_type) . (identifier) @name) @func)
+(class_interface superclass: (identifier) @inherits)
+(class_interface (parameterized_arguments (type_name (type_identifier) @implements)))
+(message_expression receiver: (_) @on . method: (identifier) @calls)
+(property_declaration (struct_declaration (type_identifier) @type
+  (struct_declarator (pointer_declarator declarator: (identifier) @field))))
+(declaration type: (type_identifier) @type
+  declarator: (init_declarator declarator: (pointer_declarator declarator: (identifier) @var)))
+(method_parameter (method_type (type_name (type_identifier) @type)) (identifier) @var)
+"""),
+    "solidity": ("solidity", "language", """
+(contract_declaration name: (identifier) @name) @class
+(interface_declaration name: (identifier) @name) @interface
+(library_declaration name: (identifier) @name) @module
+(struct_declaration name: (identifier) @name) @struct
+(enum_declaration name: (identifier) @name) @enum
+(function_definition name: (identifier) @name) @func
+(modifier_definition name: (identifier) @name) @func
+(event_definition name: (identifier) @name) @event
+(error_declaration name: (identifier) @name) @error
+(inheritance_specifier ancestor: (user_defined_type (identifier) @inherits))
+(call_expression function: (expression (identifier) @calls))
+(call_expression function: (expression (member_expression object: (_) @on property: (identifier) @calls)))
+(new_expression name: (type_name (user_defined_type (identifier) @calls)))
+(modifier_invocation (identifier) @calls)
+(emit_statement name: (expression (identifier) @calls))
+(revert_statement error: (expression (identifier) @calls))
+(parameter type: (type_name (user_defined_type (identifier) @type)) name: (identifier) @var)
+(variable_declaration type: (type_name (user_defined_type (identifier) @type)) name: (identifier) @var)
+(state_variable_declaration type: (type_name (user_defined_type (identifier) @type)) name: (identifier) @field)
+"""),
+    "hcl": ("hcl", "language", """
+(block . (identifier) @_b . (string_lit (template_literal) @parent) . (string_lit (template_literal) @name)
+  (#any-of? @_b "resource" "data")) @block
+(block . (identifier) @_b . (string_lit (template_literal) @name) (#eq? @_b "variable")) @variable
+(block . (identifier) @_b . (string_lit (template_literal) @name) (#eq? @_b "module")) @part
+(block . (identifier) @_b . (string_lit (template_literal) @name) (#eq? @_b "output")) @output
+(block . (identifier) @_b (body (attribute . (identifier) @name) @local) (#eq? @_b "locals"))
+(_ (variable_expr (identifier) @on) . (get_attr (identifier) @calls))
+(_ (variable_expr (identifier) @_d) . (get_attr (identifier) @on) . (get_attr (identifier) @calls) (#eq? @_d "data"))
+"""),
+    "powershell": ("powershell", "language", """
+(function_statement (function_name) @name) @func
+(class_statement . (simple_name) @name) @class
+(enum_statement . (simple_name) @name) @enum
+(class_method_definition (simple_name) @name) @func
+(class_statement . (simple_name) . (simple_name) @inherits)
+(command command_name: (command_name) @calls)
+(command command_name: (command_name_expr (path_command_name (path_command_name_token) @calls)))
+(invokation_expression . (variable) @on (member_name (simple_name) @calls))
+(invokation_expression . (type_literal (type_spec (type_name (type_identifier) @on)))
+  (member_name (simple_name) @calls))
+"""),
+    "fsharp": ("fsharp", "language", """
+(named_module name: (long_identifier (identifier) @name .)) @module
+(module_defn . (identifier) @name) @module
+(type_definition (_ (type_name type_name: (identifier) @name))) @type_
+(function_or_value_defn (function_declaration_left . (identifier) @name)) @func
+(declaration_expression (function_or_value_defn (value_declaration_left (identifier_pattern
+  (long_identifier_or_op (identifier) @name)))) @value)
+(method_or_prop_defn name: (property_or_ident (identifier) @name .)) @func
+(member_signature . (identifier) @name) @func
+(class_inherits_decl (simple_type (long_identifier (identifier) @inherits .)))
+(interface_implementation (simple_type (long_identifier (identifier) @implements .)))
+(application_expression . (long_identifier_or_op . [(identifier) @calls (long_identifier . (identifier) @calls .)]))
+(application_expression . (long_identifier_or_op (long_identifier (identifier) @on . (identifier) @calls .)))
+(application_expression (_) . (long_identifier_or_op . [(identifier) @passes
+  (long_identifier . (identifier) @passes .)]))
+(infix_expression (infix_op) @_o . (long_identifier_or_op . [(identifier) @calls
+  (long_identifier . (identifier) @calls .)]) (#any-of? @_o "|>" ">>" "<|"))
+(infix_expression (infix_op) @_o . (long_identifier_or_op (long_identifier (identifier) @on . (identifier) @calls .))
+  (#any-of? @_o "|>" ">>" "<|"))
+(primary_constr_args (typed_pattern (identifier_pattern (long_identifier_or_op (identifier) @field))
+  (simple_type (long_identifier (identifier) @type .))))
+(argument_patterns (typed_pattern (identifier_pattern (long_identifier_or_op (identifier) @var))
+  (simple_type (long_identifier (identifier) @type .))))
+"""),
+    "gdscript": ("gdscript", "language", """
+(class_name_statement name: (name) @name) @rest
+(class_definition name: (name) @name) @class
+(function_definition name: (name) @name) @func
+(enum_definition name: (name) @name) @enum
+(signal_statement name: (name) @name) @signal
+(source (const_statement name: (name) @name) @value)
+(source (variable_statement name: (name) @name) @value)
+(extends_statement (type (identifier) @inherits))
+(call . (identifier) @calls)
+(attribute (_) @on . (attribute_call (identifier) @calls))
+(arguments (identifier) @passes)
+(typed_parameter . (identifier) @var type: (type (identifier) @type))
+(variable_statement name: (name) @var type: (type (identifier) @type))
+(variable_statement name: (name) @var value: (attribute . (identifier) @type . (attribute_call (identifier) @_new)
+  (#eq? @_new "new")))
+"""),
+    "fortran": ("fortran", "language", """
+(module (module_statement (name) @name)) @module
+(submodule (submodule_statement (name) @name)) @module
+(subroutine (subroutine_statement name: (name) @name)) @func
+(function (function_statement name: (name) @name)) @func
+(program (program_statement (name) @name)) @func
+(derived_type_definition (derived_type_statement (type_name) @name)) @type_
+(base_type_specifier (identifier) @inherits)
+(binding (binding_name (identifier) @name)) @func
+(binding (method_name) @calls)
+(subroutine_call subroutine: (identifier) @calls)
+(subroutine_call subroutine: (derived_type_member_expression (_) @on (type_member) @calls))
+(call_expression . (identifier) @calls)
+(call_expression . (derived_type_member_expression (_) @on (type_member) @calls))
+(variable_declaration type: (derived_type name: (type_name) @type) declarator: (identifier) @var)
+"""),
 }
 ENDINGS = {end: name for name, ends in {
     "python": "py pyi", "javascript": "js jsx mjs cjs", "typescript": "ts mts cts vue svelte astro", "tsx": "tsx",
     "go": "go", "rust": "rs", "java": "java", "c": "c h", "cpp": "cc cpp cxx hpp hh", "ruby": "rb rake",
     "csharp": "cs", "php": "php", "kotlin": "kt kts", "scala": "scala", "swift": "swift", "bash": "sh bash",
+    "lua": "lua", "elixir": "ex exs", "haskell": "hs", "julia": "jl", "ocaml": "ml", "perl": "pl pm", "zig": "zig",
+    "groovy": "groovy", "objc": "m mm", "solidity": "sol", "hcl": "tf hcl", "powershell": "ps1 psm1",
+    "fsharp": "fs fsx", "gdscript": "gd", "fortran": "f90 f95 f03 f08",
 }.items() for end in (f".{e}" for e in ends.split())}
+# languages that few projects have: their parsers are fetched only when a project needs them
+MORE = frozenset("lua elixir haskell julia ocaml perl zig groovy objc solidity hcl powershell fsharp gdscript fortran"
+                 .split())
 _SIMPLE = frozenset("any bool byte error float32 float64 int int32 int64 rune string uint uint64".split())
 _PAGE = (".vue", ".svelte", ".astro")
-_BARE = ("java", "csharp", "kotlin", "scala", "swift", "cpp")  # a field needs no `this` in front
+_BARE = ("java", "csharp", "kotlin", "scala", "swift", "cpp", "groovy", "solidity",
+         "fsharp")  # a field needs no `this` in front
 _HOLDS = frozenset("class interface struct trait enum record object protocol module namespace mod union type".split())
+_LAST = re.compile(r"\.|:+")  # `Shop.Orders` is known by its last part in these languages
+_LONG = ("elixir", "perl", "powershell")
+_TERRAFORM = {"variable": "var", "part": "module", "local": "local"}  # how a line of Terraform names them
+_CLAUSES = ("elixir", "haskell")  # one function stands there as several definitions, one for each kind of value
 _SELF = re.compile(r"^(?:self|this|cls|\$this|@)(?:\.|->|\?\.)?")
 
 
@@ -338,10 +611,33 @@ def mark() -> str:
         return "patterns"
 
 
-def _wanted() -> str:
-    packages = pinned()
+def _wanted(names: set[str]) -> str:
     return "tree-sitter " + hashlib.sha256(json.dumps(
-        {n: p["version"] for n, p in packages.items()}, sort_keys=True).encode()).hexdigest()[:12]
+        {n: p["version"] for n, p in pinned().items() if n in names}, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def _have() -> set[str]:
+    """The packages that were fetched for a language that few projects have."""
+    try:
+        return set((home() / "more").read_text(encoding="utf-8").split())
+    except OSError:
+        return set()
+
+
+def reads(ending: str) -> bool:
+    """Whether a parser reads the files with this ending."""
+    name = ENDINGS.get(ending)
+    return bool(name) and mark() != "patterns" and (name not in MORE or _package(name) in _have())
+
+
+def _package(name: str) -> str:
+    return "tree-sitter-" + _QUERIES[name][0].replace("_", "-")
+
+
+def missing(files: list[str]) -> set[str]:
+    """The packages that these files need, and that are not here."""
+    names = {ENDINGS.get(Path(f).suffix.lower()) for f in files} & MORE
+    return {_package(n) for n in names} - _have()
 
 
 def _fits(name: str) -> bool:
@@ -372,10 +668,13 @@ def _fits(name: str) -> bool:
     return any(re.fullmatch(rf"musllinux_\d+_\d+_{machine}", s) for s in systems.split("."))
 
 
-def plan() -> tuple[list[tuple[str, str, int, str]], list[str]]:
+def plan(more: set[str] = frozenset()) -> tuple[list[tuple[str, str, int, str]], list[str]]:
     """What to fetch for this computer as (package, address, size, checksum), and the packages without a file."""
     found, missing = [], []
+    rare = {_package(n) for n in MORE} - more
     for name, package in pinned().items():
+        if name in rare:
+            continue
         pick = next((f for f in package["files"] if _fits(f[0].rsplit("/", 1)[-1])), None)
         if pick:
             found.append((name, *pick))
@@ -393,13 +692,15 @@ def _get(address: str, size: int) -> bytes:
         return answer.read(size + 1)
 
 
-def fetch() -> list[str]:
+def fetch(more: set[str] = frozenset()) -> list[str]:
     """Fetch the parsers. All of them are checked before one is put in place. Returns what to tell the user."""
     from concurrent.futures import ThreadPoolExecutor
 
-    if mark() == _wanted():
+    more = _have() | more
+    files, missing = plan(more)
+    wanted = _wanted({f[0] for f in files} | set(missing))
+    if mark() == wanted:
         return [f"The parsers are already here: {home()}"]
-    files, missing = plan()
     if "tree-sitter" in missing:
         raise OSError(f"tree-sitter has no ready-made file for {_tag()}. The graph goes on with patterns.")
     with ThreadPoolExecutor(6) as pool:
@@ -418,7 +719,8 @@ def fetch() -> list[str]:
                     if item.startswith("/") or ".." in Path(item).parts:
                         raise OSError(f"{name}: unexpected path {item}")
                 archive.extractall(fresh)
-        (fresh / "ready").write_text(_wanted() + "\n", encoding="utf-8")
+        (fresh / "more").write_text("\n".join(sorted(more)), encoding="utf-8")
+        (fresh / "ready").write_text(wanted + "\n", encoding="utf-8")
         if target.exists():
             shutil.rmtree(target)
         fresh.rename(target)
@@ -480,6 +782,8 @@ def _script(text: str) -> str:
 def read(text: str, ending: str) -> Facts | None:
     """What one file defines and names. None when there is no parser for it."""
     name = ENDINGS.get(ending)
+    if ending == ".h" and re.search(r"(?m)^@(?:interface|protocol)\b", text):
+        name = "objc"
     tools = _load(name) if name else None
     if not tools:
         return None
@@ -489,18 +793,24 @@ def read(text: str, ending: str) -> Facts | None:
     def say(node) -> str:
         return raw[node.start_byte:node.end_byte].decode("utf-8", "replace")
 
+    def last_part(text: str) -> str:
+        return _LAST.split(text)[-1] if name in _LONG else text
+
     defs: dict[tuple, list] = {}
-    refs, types, aliases, inside, packages = [], [], {}, [], {}
+    refs, types, aliases, inside, packages, named = [], [], {}, [], {}, set()
     for _, found in cursor(query).matches(parser.parse(raw).root_node):
         if "name" in found:
-            kind = next(k for k in found if k not in ("name", "parent"))
-            node, title = found[kind][0], say(found["name"][0]).strip("'\"")
-            parent = say(found["parent"][0]) if "parent" in found else ""
+            kind = next(k for k in found if k not in ("name", "parent") and k[0] != "_")
+            node, title = found[kind][0], last_part(re.sub(r"^(['\"])(.*)\1$", r"\2", say(found["name"][0])))
+            parent = say(found["parent"][0]) if "parent" in found else _TERRAFORM.get(kind, "")
+            kind = "module" if kind == "part" else kind
             spot = (node.start_byte, title)
             if spot in defs and kind == "value":
                 continue
+            first, last = node.start_point[0], node.end_point
             defs[spot] = [title, {"type_": "type"}.get(kind, kind), found["name"][0].start_point[0] + 1,
-                          node.end_point[0] + 1, parent, node.start_byte, node.end_byte]
+                          last[0] + bool(last[1] or last[0] == first), parent, node.start_byte, node.end_byte]
+            named.add(found["name"][0].start_byte)
         elif "alias" in found:
             aliases[say(found["alias"][0])] = say(found["real"][0]).rsplit(".", 1)[-1]
         elif "path" in found:  # Go: the name in front of a type or a call stands for this folder
@@ -513,27 +823,36 @@ def read(text: str, ending: str) -> Facts | None:
         elif "holder" in found:
             node = found["inside"][0]
             inside.append((node.start_byte, node.end_byte, say(found["holder"][0])))
+            for node in found.get("implements", ()):
+                refs.append((node.start_byte, "implements", last_part(say(node)), "", node.start_point[0] + 1))
         elif "from" in found:  # `handler := deps.Orders`
             types.append(("var", found["var"][0].start_byte, say(found["var"][0]), "=" + say(found["from"][0])))
         elif "type" in found or "made" in found:
             what = next(k for k in ("field", "gives", "var") if k in found)
             kind = say(found["type"][0]) if "type" in found else ""
             made = say(found["made"][0]) if "made" in found else ""
-            place, _, last = (made or kind).rpartition(".")
+            place, _, last = (made or last_part(kind)).rpartition(".")
             if made and not place:  # a function of this folder: its result says the type
                 last = f"(){last}"
             elif made:  # by custom, NewStore gives a Store
                 last = last[3:] if re.match(r"New[A-Z]", last) else ""
             kind = f"{place}#{last}" if place and last else last
-            if last[:1].isupper() or name == "go" and last and last not in _SIMPLE:
+            if last[:1].isupper() or name == "fortran" or name == "go" and last and last not in _SIMPLE:
                 for node in found[what]:
                     types.append((what, node.start_byte, say(node).lstrip("$@"), kind))
         else:
             kind = next((k for k in found if k in ("calls", "passes", "inherits", "implements", "renders")), "")
             for node in found.get(kind, ()):
-                on = say(found["on"][0]) if "on" in found else ""
-                refs.append((node.start_byte, kind, say(node), on if len(on) <= 60 else "?", node.start_point[0] + 1))
-    ordered = sorted(defs.values(), key=lambda d: (d[5], -d[6]))
+                on = say(found["on"][0]).rstrip(".") if "on" in found else ""
+                if name == "perl":
+                    on = {"$self": "self"}.get(on) or on or say(node).rpartition("::")[0]
+                if node.start_byte in named and name in MORE:  # `create(x)` in its own first line
+                    continue
+                for title in say(node).split() if name == "perl" else [say(node)]:  # `use parent qw(One Two);`
+                    refs.append((node.start_byte, kind, last_part(title).lstrip("&"), on if len(on) <= 60 else "?",
+                                 node.start_point[0] + 1))
+    refs = [r for r in refs if r[0] not in named or name not in MORE]
+    ordered = _whole(sorted(defs.values(), key=lambda d: (d[5], -d[6])), name, raw)
     holders = [d for d in ordered if d[1] != "value"]
     for item in ordered:  # a method belongs to the type around it
         if not item[4]:
@@ -573,6 +892,8 @@ def read(text: str, ending: str) -> Facts | None:
         owner = next((d[4] for d in around if d[1] == "func" and d[4]), "") or next(
             (d[0] for d in around if d[1] in _HOLDS), "")
         who = "" if around else next((n for a, b, n in inside if a < at <= b), "")
+        if name == "gdscript" and on == "self" and not owner:  # a file without `class_name`
+            on = ""
         on = _receiver(on, around, owner, scopes, fields, {**aliases, **packages})
         if name in _BARE and owner and re.fullmatch(r"\w+", on):
             on = next((f":{t}" for o, f, t in fields if o == owner and f == on), on)
@@ -580,6 +901,27 @@ def read(text: str, ending: str) -> Facts | None:
     if ending in _PAGE:
         result += tags(text)
     return Facts([tuple(d[:5]) for d in ordered], result, fields)
+
+
+def _whole(defs: list, name: str, raw: bytes) -> list:
+    """What only some languages do: a line that says the type of all that follows, and a function in several parts."""
+    rest = [d for d in defs if d[1] == "rest"]
+    for i, item in enumerate(rest):  # `package Shop;` in Perl, `class_name Player` in GDScript
+        end = rest[i + 1][5] if i + 1 < len(rest) else len(raw)
+        item[1], item[6] = "module" if name == "perl" else "class", end
+        item[3] = raw.count(b"\n", 0, end) + (raw[end - 1:end] != b"\n")
+        if name == "gdscript":  # all of the file is the class
+            item[5] = 0
+    if name not in _CLAUSES:
+        return sorted(defs, key=lambda d: (d[5], -d[6]))
+    kept: list[list] = []
+    for item in defs:
+        before = next((d for d in reversed(kept) if d[6] <= item[5]), None)
+        if before and before is kept[-1] and before[:2] == item[:2] == [item[0], "func"]:
+            before[3], before[6] = item[3], item[6]
+        else:
+            kept.append(item)
+    return kept
 
 
 def _around(holders: list, at: int, but: list | None = None) -> list:

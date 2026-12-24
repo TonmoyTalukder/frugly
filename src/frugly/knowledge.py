@@ -10,7 +10,7 @@ import os
 import re
 from collections import defaultdict
 
-from .syntax import ENDINGS, Ref, mark
+from .syntax import Ref, reads
 
 PAGE = 1 << 40           # the numbers of document sections start here; a file has the negative of its number
 TYPES = frozenset("class interface struct trait enum record object protocol type union module".split())
@@ -18,7 +18,11 @@ SAY = {"calls": ("calls", "called by"), "inherits": ("extends", "extended by"),
        "implements": ("implements", "implemented by"), "renders": ("shows", "shown by"),
        "mentions": ("is about", "described in"), "relates": ("belongs with", "belongs with"),
        "passes": ("hands on", "handed on by"), "requests": ("requests", "requested by")}
-_TOGETHER = ("go", "java", "c", "ruby", "php", "rust")  # files of one folder see each other without an import
+_TOGETHER = ("go", "java", "c", "ruby", "php", "rust", "julia", "hcl", "powershell", "fsharp", "fortran", "r")
+# ^ files of one folder see each other without an import. In the next ones, a call without a dot can mean a function
+# that stands inside of a type or a module
+_OPEN = ("java", "ruby", "c", "solidity", "fortran", "julia", "fsharp", "gdscript", "elixir", "perl")
+_MODULES = ("lua", "elixir", "haskell", "julia", "ocaml", "perl", "fortran", "fsharp", "hcl")  # `Money.round()`
 _CALL = re.compile(r"(?:([\w$][\w$.\[\]()]*?|\$this)\s*(?:\?\.|\.|->|::))?([A-Za-z_$][\w$]*)\s*\(")
 _SELF = ("self", "this", "cls", "$this")
 _WORDS = frozenset("""if for while switch catch return function else do try with when match await yield throw new super
@@ -56,7 +60,7 @@ def guess(text: str, language: str, defs: list) -> list[Ref]:
     owners = [(d[2], d[3], d[4]) for d in defs if d[1] == "func" and d[4]]
     for i, line in enumerate(lines, 1):
         bare = line.strip()
-        if len(line) > 400 or not bare or bare.startswith(("//", "#", "*", "/*", "--", '"""', "'''")):
+        if len(line) > 400 or not bare or bare.startswith(("//", "#", "*", "/*", "--", "!", ";", '"""', "'''")):
             continue
         for only, kind, pattern in _BASES:
             found = pattern.search(line) if only in ("", language) else None
@@ -93,8 +97,9 @@ class _Links:
         self.paths = dict(self.db.execute("SELECT id, path FROM files"))
         self.family = {i: LANGUAGES[os.path.splitext(p)[1].lower()] for i, p in self.paths.items()}
         self.folder = {i: os.path.dirname(p) for i, p in self.paths.items()}
-        parser = mark() != "patterns"
-        self.parsed = {i for i, p in self.paths.items() if parser and os.path.splitext(p)[1].lower() in ENDINGS}
+        ends = {i: os.path.splitext(p)[1].lower() for i, p in self.paths.items()}
+        parsed = {end for end in set(ends.values()) if reads(end)}
+        self.parsed = {i for i, end in ends.items() if end in parsed}
         self.named: dict[str, list[tuple]] = defaultdict(list)   # name: (id, file, kind, parent, line, last)
         self.spans: dict[int, list[tuple]] = defaultdict(list)   # file: (line, last, id, name, kind, parent)
         self.inside: dict[tuple, list[tuple]] = defaultdict(list)  # (type, method): the same rows as `named`
@@ -216,13 +221,27 @@ class _Links:
         if field:
             kind, home = self.field(kind, field, home)
         found = self.type_of(kind, home) if kind else None
+        if not found and kind and self.family[file] in _MODULES:  # in Lua nothing says that a table is a type
+            return self.member(kind, name, file)
         method = self.method(found[0], kind.rpartition("#")[2], name) if found else None
         return (method[0], min(found[1], method[1])) if found and method else None
+
+    def member(self, holder: str, name: str, file: int) -> tuple[tuple, int] | None:
+        """A function of a module, in a language where a module and not a type has the functions."""
+        rows = [r for r in self.inside.get((holder, name), ()) if self.family[r[1]] == self.family[file]]
+        for near in (lambda r: r[1] == file, lambda r: r[1] in self.imports[file],
+                     lambda r: self.folder[r[1]] == self.folder[file]):
+            here = [r for r in rows if near(r)]
+            if here:
+                return (here[0], 1) if len({r[1] for r in here}) == 1 else None
+        if self.family[file] == "hcl" or len({r[1] for r in rows}) != 1:  # a folder of Terraform stands for itself
+            return None
+        return rows[0], int(sum(r[2] in TYPES for r in self.named.get(holder, ())) == 1)
 
     def call(self, name: str, on: str, file: int) -> tuple[tuple, int] | None:
         rows = self.named.get(name, [])
         if not on:
-            free = [r for r in rows if not r[3] or r[2] in TYPES or self.family[file] in ("java", "ruby", "c")
+            free = [r for r in rows if not r[3] or r[2] in TYPES or self.family[file] in _OPEN
                     or r[1] == file]
             return self.pick(free, file, name)
         if on.startswith(":"):
@@ -235,9 +254,15 @@ class _Links:
                     method = self.method(found[0], kind.rpartition("#")[2], name) if found else None
                     if method:
                         return method[0], min(found[1], method[1])
-            module = [r for r in rows if not r[3] and r[1] in self.imports[file] and (
-                self.at(r, on) if "/" in on else last in (
-                    os.path.basename(self.folder[r[1]]), os.path.splitext(os.path.basename(self.paths[r[1]]))[0]))]
+            if self.family[file] in _MODULES:
+                found = self.member(last, name, file)
+                if found:
+                    return found
+            same = str.lower if self.family[file] == "ocaml" else str  # `Money` stands in money.ml
+            module = [r for r in rows if (not r[3] or self.family[file] == "lua") and r[1] in self.imports[file] and (
+                self.at(r, on) if "/" in on else same(last) in (
+                    os.path.basename(self.folder[r[1]]),
+                    same(os.path.splitext(os.path.basename(self.paths[r[1]]))[0])))]
             if module:
                 return module[0], 1
             if last[:1].isupper():

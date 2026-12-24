@@ -470,6 +470,10 @@ def about(config: Config) -> list[str]:
         if syntax.mark() == "patterns":
             lines.append("the graph reads code with patterns. For a real parser, once for all your projects: "
                          f"{config.launcher} graph --parser")
+        elif more := syntax.missing(_graph().source_files(config.root)):
+            names = ", ".join(sorted(n.removeprefix("tree-sitter-") for n in more))
+            lines.append(f"no parser yet for {names}, so the graph reads them with patterns. "
+                         f"To fetch it: {config.launcher} graph --parser")
     return lines
 
 

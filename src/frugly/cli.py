@@ -256,13 +256,15 @@ def _build_graph() -> int:
 
 
 def _parsers(state: str) -> int:
-    from . import syntax
+    from . import graph, syntax
 
     if state == "off":
         print("removed, the graph reads with patterns again" if syntax.drop() else "there is no parser")
         return 0
+    root = cfg.find_root()
+    files = graph.source_files(root) if any((root / n).exists() for n in (".git", cfg.FILENAME)) else []
     try:
-        print("\n".join(syntax.fetch()))
+        print("\n".join(syntax.fetch(syntax.missing(files))))
     except (OSError, ValueError) as error:  # no network, a full disk, or a file with another checksum
         print(f"error: {error}", file=sys.stderr)
         return 1

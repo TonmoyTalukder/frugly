@@ -55,7 +55,7 @@ def finder(paths: list[str]):
         if name in exact:
             return [name]
         bare, end = posixpath.splitext(name)
-        name = bare if end in (".js", ".ts", ".vue", ".h", ".hpp") else name
+        name = bare if end in (".js", ".ts", ".vue", ".h", ".hpp", ".gd", ".sol", ".lua") else name
         parts = [p for p in name.lower().split("/") if p not in ("@", "~", "crate", "self", "super", "")]
         for i in range(len(parts)):
             found = ends.get("/".join(parts[i:]))

@@ -14,6 +14,12 @@ VERSIONS = {
     "tree-sitter-c": "0.24.2", "tree-sitter-cpp": "0.23.4", "tree-sitter-ruby": "0.23.1",
     "tree-sitter-c-sharp": "0.25.0", "tree-sitter-php": "0.25.2", "tree-sitter-kotlin": "1.1.0",
     "tree-sitter-scala": "0.26.15", "tree-sitter-swift": "0.7.4", "tree-sitter-bash": "0.25.1",
+    # Fetched only for a project that has such files. Each one is from the project that keeps this grammar.
+    "tree-sitter-lua": "0.5.0", "tree-sitter-elixir": "0.3.5", "tree-sitter-haskell": "0.24.1",
+    "tree-sitter-julia": "0.23.1", "tree-sitter-ocaml": "0.26.0", "tree-sitter-perl": "2.1.4",
+    "tree-sitter-zig": "1.1.2", "tree-sitter-groovy": "0.1.2", "tree-sitter-objc": "3.0.2",
+    "tree-sitter-solidity": "1.2.13", "tree-sitter-hcl": "1.2.0", "tree-sitter-powershell": "0.26.4",
+    "tree-sitter-fsharp": "0.3.13", "tree-sitter-gdscript": "6.1.0", "tree-sitter-fortran": "0.6.0",
 }
 TARGET = Path(__file__).resolve().parents[1] / "src/frugly/templates/parsers.json"
 

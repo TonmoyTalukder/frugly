@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock, skipUnless
 
 from helpers import REPO, TempCase
+from many_languages import PROJECTS
 
 from frugly import answers, documents, graph, impact, knowledge, picture, syntax
 
@@ -354,6 +355,54 @@ class Languages(TempCase):
                 self.assertIn(wanted, {(r.on, r.name) for r in syntax.read(text, ending).refs})
 
 
+class ManyLanguages(TempCase):
+    """Each project stands in a folder of its own: two or three files, and a call from one to another."""
+    def links(self, name):
+        for rel, text in PROJECTS[name][0].items():
+            self.put(f"{name}/{rel}", text)
+        (self.root / name / ".git").mkdir()
+        code = graph.build(self.root / name)
+        self.addCleanup(code.close)
+        rows = [row for (title,) in code.db.execute("SELECT DISTINCT n.name FROM names n JOIN defs d ON d.name = n.id")
+                for row in code.defs(title)]
+        return {(e["name"], row["name"]) for row in rows for e in code.edges(row)}
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_the_parser_finds_every_link(self):
+        for name, (_, wanted) in PROJECTS.items():
+            with self.subTest(name), mock.patch.object(syntax, "home", return_value=HERE):
+                if syntax._package(name) not in syntax._have():
+                    self.skipTest(f"the parser for {name} is not here")
+                self.assertEqual(self.links(name), wanted)
+
+    def test_patterns_find_the_definitions(self):
+        for name, (files, wanted) in PROJECTS.items():
+            with self.subTest(name):
+                found = {d[0] for rel, text in files.items()
+                         for d in graph.parse(text, graph.LANGUAGES[Path(rel).suffix])[0]}
+                missing = {n for pair in wanted for n in pair} - found
+                self.assertFalse(missing - {"zone"}, found)  # patterns do not read the `locals` of Terraform
+
+    def test_a_parser_is_fetched_when_a_project_needs_it(self):
+        self.assertEqual(syntax.missing(["a.py", "b.go", "lib/c.lua", "d.tf"]), {"tree-sitter-lua", "tree-sitter-hcl"})
+        common = {f[0] for f in syntax.plan()[0]}
+        self.assertNotIn("tree-sitter-lua", common)
+        self.assertIn("tree-sitter-go", common)
+        self.assertEqual({f[0] for f in syntax.plan({"tree-sitter-lua"})[0]} - common, {"tree-sitter-lua"})
+        self.assertFalse(syntax.reads(".lua"))
+        self.assertEqual(set(PROJECTS), syntax.MORE)
+
+    def test_clauses_and_names_in_two_parts(self):
+        with mock.patch.object(syntax, "home", return_value=HERE or syntax.home()):
+            if not syntax.reads(".hs"):
+                self.skipTest("the parsers are not here")
+            facts = syntax.read("go 0 = 1\ngo n = go (n - 1)\n\nstop x = x\n", ".hs")
+            self.assertEqual([d[:4] for d in facts.defs], [("go", "func", 1, 2), ("stop", "func", 4, 4)])
+            facts = syntax.read("package A::B;\nsub one { 1 }\npackage C;\nsub two { A::B::one() }\n", ".pl")
+            self.assertEqual([(d[0], d[2], d[3], d[4]) for d in facts.defs],
+                             [("B", 1, 2, ""), ("one", 2, 2, "B"), ("C", 3, 4, ""), ("two", 4, 4, "C")])
+
+
 def wheel(name="tree_sitter/__init__.py", text="x = 1\n"):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:
@@ -373,7 +422,8 @@ class Fetch(TempCase):
         self.run_with(wheel())
         self.assertTrue((syntax.home() / "tree_sitter/__init__.py").is_file())
         self.assertTrue(syntax.mark().startswith("tree-sitter "))
-        with mock.patch.object(syntax, "_get", side_effect=AssertionError("fetched twice")):
+        with mock.patch.object(syntax, "_get", side_effect=AssertionError("fetched twice")), \
+                mock.patch.object(syntax, "plan", return_value=([("tree-sitter", "", 0, "")], [])):
             self.assertIn("already here", syntax.fetch()[0])
         self.assertTrue(syntax.drop())
         self.assertEqual(syntax.mark(), "patterns")

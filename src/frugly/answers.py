@@ -11,7 +11,7 @@ from collections import Counter
 
 from . import across, documents, knowledge, structure
 from .graph import LANGUAGES, Graph, _full, is_test, subwords
-from .syntax import ENDINGS
+from .syntax import reads
 
 MOST = 12
 WIDE = 200  # how many definitions `affected` follows to the next step
@@ -236,7 +236,7 @@ def _reached(graph: Graph, row: dict, first: bool = True) -> list[dict]:
             known |= {(e["path"], e["line"]) for e in graph.edges(other)}
     rest = [u for u in graph.users(row)[0] if (u["path"], u["first"]) not in known]
     # where a parser saw no call, the name means something else, or is passed on
-    return found + [u for u in rest if not certain or os.path.splitext(u["path"])[1].lower() not in ENDINGS]
+    return found + [u for u in rest if not certain or not reads(os.path.splitext(u["path"])[1].lower())]
 
 
 def affected(graph: Graph, name: str, depth: int = 2, most: int = 60) -> list[str]:

@@ -85,6 +85,8 @@ _PATTERNS: dict[str, tuple] = {
     "c": (
         (None, r"^\s*(?:typedef\s+)?(?P<kind>struct|class|enum|union|namespace)\s+(?P<name>\w+)[^;]*$"),
         ("func", r"^[A-Za-z_][\w\s*&:<>,]*?\b(?P<name>~?\w+)\s*\([^;]*$"),
+        (None, r"^@(?P<kind>interface|implementation|protocol)\s+(?P<name>\w+)"),
+        ("func", r"^[-+]\s*\([^)]*\)\s*(?P<name>\w+)"),
         ("value", r"^#\s*define\s+(?P<name>\w+)"),
     ),
     "sql": (
@@ -97,15 +99,85 @@ _PATTERNS: dict[str, tuple] = {
     ),
     "docs": (("section", r"^#{1,4}\s+(?P<name>\S.{0,90}?)\s*#*$"),),
     "shell": (("func", r"^\s*(?:function\s+)?(?P<name>[\w-]+)\s*\(\)\s*\{?"),),
+    "lua": (
+        ("func", r"^\s*(?:local\s+)?function\s+(?:[\w.]*?(?P<parent>\w+)[.:])?(?P<name>\w+)\s*\("),
+        ("func", r"^\s*(?:local\s+)?(?:(?P<parent>\w+)\.)?(?P<name>\w+)\s*=\s*function\b"),
+    ),
+    "elixir": (
+        ("module", r"^\s*def(?:module|protocol)\s+(?:\w+\.)*(?P<name>\w+)"),
+        ("func", r"^\s*def(?:p|macrop?|guardp?|delegate)?\s+(?P<name>[a-z_]\w*[?!]?)"),
+    ),
+    "haskell": (
+        ("func", r"^(?P<name>[a-z_][\w']*)\s*(?:::|[^=|:]*(?:=(?!=)|\|))"),
+        (None, r"^(?P<kind>data|newtype|type|class)\s+(?:.*=>\s*)?(?P<name>[A-Z][\w']*)"),
+    ),
+    "julia": (
+        ("func", r"^\s*(?:@\w+\s+)*function\s+(?:\w+\.)*(?P<name>\w+!?)"),
+        ("func", r"^\s*(?:\w+\.)*(?P<name>\w+!?)\([^=]*\)(?:::\w+)?\s*=(?!=)"),
+        (None, r"^\s*(?:mutable\s+|abstract\s+)?(?P<kind>struct|type|module)\s+(?P<name>\w+)"),
+        ("value", r"^const\s+(?P<name>\w+)"),
+    ),
+    "ocaml": (
+        ("func", r"^\s*(?:let|and)\s+(?:rec\s+)?(?P<name>[a-z_][\w']*)\s+[^=:\s]"),
+        ("value", r"^let\s+(?P<name>[a-z_][\w']*)"),
+        (None, r"^\s*(?P<kind>module|type|class)\s+(?:type\s+|rec\s+)?(?P<name>\w+)"),
+    ),
+    "perl": (
+        ("func", r"^\s*sub\s+(?P<name>\w+)"),
+        ("module", r"^\s*package\s+(?:\w+::)*(?P<name>\w+)"),
+    ),
+    "zig": (
+        ("func", r"^\s*(?:(?:pub|export|inline|extern)\s+(?:\"\w+\"\s+)?)*fn\s+(?P<name>\w+)"),
+        (None, r"^\s*(?:pub\s+)?const\s+(?P<name>\w+)\s*=\s*(?:packed\s+|extern\s+)?(?P<kind>struct|enum|union)\b"),
+        ("value", r"^(?:pub\s+)?const\s+(?P<name>\w+)\s*(?::[^=]+)?=\s*(?!@import)"),
+    ),
+    "solidity": (
+        (None, r"^\s*(?:abstract\s+)?(?P<kind>contract|interface|library|struct|enum|event|error|modifier)\s+"
+               r"(?P<name>\w+)"),
+        ("func", r"^\s*function\s+(?P<name>\w+)"),
+    ),
+    "hcl": (
+        ("block", r"^(?:resource|data)\s+\"(?P<parent>[\w-]+)\"\s+\"(?P<name>[\w-]+)\""),
+        (None, r"^(?P<kind>variable|output|module)\s+\"(?P<name>[\w-]+)\""),
+    ),
+    "powershell": (
+        ("func", r"(?i)^\s*(?:function|filter)\s+(?:\w+:)?(?P<name>[\w-]+)"),
+        (None, r"(?i)^\s*(?P<kind>class|enum)\s+(?P<name>\w+)"),
+    ),
+    "fsharp": (
+        ("func", r"^\s*(?:let|and)\s+(?:(?:rec|inline|private|internal)\s+)*(?P<name>\w+)\s+[^=:\s]"),
+        ("func", r"^\s*(?:(?:static|abstract)\s+)?(?:member|override|default)\s+(?:\w+\s+)?(?:\w+\.)?(?P<name>\w+)"),
+        ("value", r"^let\s+(?:private\s+)?(?P<name>\w+)"),
+        (None, r"^\s*(?P<kind>type|module)\s+(?:(?:rec|private|internal)\s+)*(?:\w+\.)*(?P<name>\w+)"),
+    ),
+    "gdscript": (
+        ("func", r"^\s*(?:static\s+)?func\s+(?P<name>\w+)"),
+        ("class", r"^\s*class(?:_name)?\s+(?P<name>\w+)"),
+        (None, r"^\s*(?P<kind>enum|signal)\s+(?P<name>\w+)"),
+        ("value", r"^(?:@\w+\s+)?(?:const|var)\s+(?P<name>\w+)"),
+    ),
+    "fortran": (
+        ("func", r"(?i)^\s*(?!end\b)(?:[\w*]+(?:\s*\([^)]*\))?\s+)*(?:subroutine|function|program)\s+(?P<name>\w+)"),
+        ("module", r"(?i)^\s*module\s+(?!procedure\b)(?P<name>\w+)\s*$"),
+        ("type", r"(?i)^\s*type(?:\s*,[^:]*)?(?:\s*::\s*|\s+)(?P<name>\w+)\s*$"),
+    ),
+    "r": (("func", r"^\s*(?P<name>[\w.]+)\s*(?:<-|=)\s*function\s*\("),),
 }
 _ENDINGS = {
     "python": "py pyi", "go": "go", "script": "js jsx ts tsx mjs cjs mts cts vue svelte astro", "rust": "rs",
     "ruby": "rb rake", "php": "php", "java": "java kt kts cs scala swift dart groovy", "sql": "sql",
     "c": "c h cc cpp cxx hpp hh m mm", "schema": "proto graphql gql prisma", "shell": "sh bash", "docs": "md mdx",
+    "lua": "lua", "elixir": "ex exs", "haskell": "hs", "julia": "jl", "ocaml": "ml", "perl": "pl pm", "zig": "zig",
+    "solidity": "sol", "hcl": "tf hcl", "powershell": "ps1 psm1", "fsharp": "fs fsx", "gdscript": "gd",
+    "fortran": "f90 f95 f03 f08", "r": "r",
 }
 LANGUAGES = {f".{end}": name for name, ends in _ENDINGS.items() for end in ends.split()}
-_KINDS = {"def": "func", "rpc": "func", "fun": "func"}
+_KINDS = {"def": "func", "rpc": "func", "fun": "func", "modifier": "func", "data": "type", "newtype": "type",
+          "contract": "class", "implementation": "class", "library": "module"}
 _COMPILED: dict[str, list] = {}
+_LONGER = {name: re.compile(pattern) for names, pattern in (
+    ("powershell shell hcl", r"[A-Za-z_]\w*(?:-\w+)+"), ("ruby elixir julia", r"[A-Za-z_]\w*[?!]"),
+    ("haskell ocaml fsharp", r"[a-z_]\w*'+")) for name in names.split()}
 
 # what a file imports: the text of the module, resolved to a file of the project later
 _IMPORTS = {
@@ -116,7 +188,21 @@ _IMPORTS = {
     "ruby": re.compile(r"^\s*require(?:_relative)?\s+['\"]([^'\"]+)['\"]", re.M),
     "php": re.compile(r"^\s*use\s+([\w\\]+)", re.M),
     "java": re.compile(r"^\s*(?:import|using)\s+(?:static\s+)?([\w.]+)", re.M),
-    "c": re.compile(r"^\s*#\s*include\s+\"([^\"]+)\"", re.M),
+    "c": re.compile(r"^\s*#\s*(?:include|import)\s+\"([^\"]+)\"", re.M),
+    "lua": re.compile(r"\b(?:require|dofile)\s*\(?\s*['\"]([\w./-]+)['\"]"),
+    "elixir": re.compile(r"\b([A-Z]\w*(?:\.[A-Z]\w*)+)"),
+    "haskell": re.compile(r"^import\s+(?:qualified\s+)?([\w.]+)", re.M),
+    "julia": re.compile(r"\binclude\(\s*\"([^\"\n]+)\""),
+    "ocaml": re.compile(r"\b([A-Z]\w*)\.|^\s*(?:open|include)\s+([A-Z]\w*)", re.M),
+    "perl": re.compile(r"^\s*(?:use|require)\s+(?:(?:parent|base)\s+(?:-norequire,\s*)?(?:qw\W\s*|['\"]))?"
+                       r"([A-Z]\w*(?:::\w+)*)", re.M),
+    "zig": re.compile(r"@import\(\"([^\"\n]+\.zig)\"\)"),
+    "solidity": re.compile(r"^\s*import\s+(?:[^;\"']*?from\s+)?[\"']([^\"'\n]+)[\"']", re.M),
+    "powershell": re.compile(r"(?im)^\s*(?:\.|import-module|using\s+module)\s+[\"']?(?:\$PSScriptRoot)?"
+                             r"([\w.\\/-]+\.psm?1)"),
+    "gdscript": re.compile(r"\"res://([^\"\n]+\.gd)\""),
+    "fortran": re.compile(r"(?im)^\s*use\s*(?:,[^:\n]*)?(?:::)?\s*(\w+)"),
+    "r": re.compile(r"\bsource\(\s*[\"']([^\"'\n]+)[\"']"),
     "docs": re.compile(r"\]\(([^)#\s:]+)[^)]*\)"),
 }
 _NEAR = re.compile(r"^\s*from\s+(\.+)\s+import\s+(\([^)]*\)|[^\n#]+)", re.M)
@@ -176,9 +262,12 @@ def parse(text: str, language: str) -> tuple[list[tuple], set[str]]:
                 continue
             groups = match.groupdict()
             name = groups["name"]
-            if name in _NOT_NAMES:
+            if name in _NOT_NAMES and language != "perl":
                 continue
             kind = kind or groups["kind"].lower()
+            if language in ("elixir", "haskell") and found and found[-1][0] == name:  # one more clause of it
+                found[-1][3] = _end(lines, i) + 1
+                break
             found.append([name, _KINDS.get(kind, kind), i + 1, _end(lines, i) + 1, groups.get("parent") or ""])
             break
     if language == "docs":  # a section goes on to the next heading of its level
@@ -199,7 +288,8 @@ def parse(text: str, language: str) -> tuple[list[tuple], set[str]]:
 def words_in(text: str, language: str) -> set[str]:
     if language == "docs":  # prose names nothing by itself, but `code` in it does
         text = " ".join(_TICKS.findall(text))
-    return {w for w in _WORD.findall(text) if len(w) > 2}
+    more = _LONGER.get(language)  # `Get-Order`, `save!` and `go'` are names there
+    return {w for w in _WORD.findall(text) + (more.findall(text) if more else []) if len(w) > 2}
 
 
 def imports_of(text: str, language: str) -> set[str]:
@@ -210,7 +300,16 @@ def imports_of(text: str, language: str) -> set[str]:
         near = _NEAR.findall(text)
         found += [dots + name for dots, names in near
                   for name in re.findall(r"(\w+)(?:\s+as\s+\w+)?\s*(?:,|$|\))", names)] + [dots for dots, _ in near]
-    return {next((p for p in m if p), "") if isinstance(m, tuple) else m for m in found} - {""}
+    if language == "elixir":  # `alias Shop.{Money, Orders}`, and Shop.StockItems stands in shop/stock_items.ex
+        found += [f"{a}.{b.strip()}" for a, names in re.findall(r"\b([A-Z][\w.]*)\.\{([^}]*)\}", text)
+                  for b in names.split(",")]
+        found = [re.sub(r"(?<=[a-z\d])(?=[A-Z])", "_", m).lower().replace(".", "/") for m in found]
+    named = {next((p for p in m if p), "") if isinstance(m, tuple) else m for m in found} - {""}
+    if language in ("lua", "haskell"):
+        return {m if "/" in m else m.replace(".", "/") for m in named}
+    if language in ("julia", "zig", "powershell", "r"):  # a path from this file on
+        return {"./" + m.replace("\\", "/").lstrip("/") for m in named}
+    return named
 
 
 def named_imports(text: str, language: str) -> set[tuple[str, str]]:
