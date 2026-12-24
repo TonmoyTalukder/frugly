@@ -83,25 +83,35 @@ def lines(graph: Graph, row: dict) -> list[str]:
     for side, method, path, _, line in mine:
         if side == "serves":
             continue
-        ends = _ends(graph, method, path, side)
-        if ends:
-            found.append(f"  requests {_say(method, path)} (line {line}): {'; '.join(ends[:4])}")
+        answer = [f"{answers._full(node['name'], node['parent'])} "
+                  f"{'' if place is graph else _name(place) + '/'}{answers.where(node)}"
+                  for place, node in ends(graph, method, path, side)]
+        if answer:
+            found.append(f"  requests {_say(method, path)} (line {line}): {'; '.join(answer[:4])}")
         elif others(graph):
             found.append(f"  requests {_say(method, path)} (line {line}): no such route here or in "
                          f"{', '.join(map(_name, others(graph)))}")
     return found
 
 
-def _ends(graph: Graph, method: str, path: str, side: str) -> list[str]:
+def ends(graph: Graph, method: str, path: str, side: str) -> list[tuple[Graph, dict]]:
     """The definitions that answer a request, here or in another repository."""
-    ends = []
-    for place in [graph] if side == "requests" else others(graph):
-        for number in dict.fromkeys(d for _, _, d in _table(place).find(method, path)[0]):
-            node = place.node(number)
-            if node:
-                name = answers._full(node["name"], node["parent"])
-                ends.append(f"{name} {'' if place is graph else _name(place) + '/'}{answers.where(node)}")
-    return ends
+    return [(place, node) for place in ([graph] if side == "requests" else others(graph))
+            for number in dict.fromkeys(d for _, _, d in _table(place).find(method, path)[0])
+            if (node := place.node(number))]
+
+
+def asked(graph: Graph, number: int) -> list[tuple]:
+    """The requests that one definition sends: (side, method, path, definition, line)."""
+    return _ways(graph, ("requests", "asks"), number)
+
+
+def answered(graph: Graph, text: str) -> list[tuple[Graph, dict]]:
+    """The definitions that answer a path such as `GET /orders/7`, here first."""
+    method, _, path = text.strip().rpartition(" ")
+    table = [(place, _table(place).find(method.upper(), routes.clean(path))) for place in (graph, *others(graph))]
+    return [(place, node) for place, (found, _) in table for number in dict.fromkeys(d for _, _, d in found)
+            if (node := place.node(number))]
 
 
 def reached(graph: Graph, rows: list[dict], depth: int) -> list[str]:

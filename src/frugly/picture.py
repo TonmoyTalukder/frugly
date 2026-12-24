@@ -45,7 +45,7 @@ def _homes(area: dict, links: Counter) -> None:
         area.update({one: min(c, key=lambda g: (-c[g], g)) for one, c in near.items()})
 
 
-def data(graph: Graph) -> dict:
+def data(graph: Graph, most: int = MOST) -> dict:
     db = graph.db
     files = dict(db.execute("SELECT id, path FROM files"))
     area = dict(db.execute("SELECT file, area FROM areas"))
@@ -72,7 +72,7 @@ def data(graph: Graph) -> dict:
     for (a, b, _), n in links.items():
         weight[a] += n
         weight[b] += n
-    drawn = [n for n, _ in weight.most_common(MOST)]
+    drawn = [n for n, _ in weight.most_common(most)]
     index = {n: i for i, n in enumerate(drawn)}
     paper = {v: k for k, v in papers.items()}
     groups: dict[int, list[str]] = {}

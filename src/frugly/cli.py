@@ -155,9 +155,14 @@ def _parser():
     p.add_argument("--affected", metavar="NAME", help="what uses a definition, and what uses that")
     p.add_argument("--diff", nargs="?", const="", metavar="BASE",
                    help="what the changes of this branch reach, and which tests cover them (default: since main)")
-    p.add_argument("--depth", type=int, default=2, help="how many steps --affected and --diff follow (default 2)")
+    p.add_argument("--depth", type=int, default=2, 
+                   help="how many steps --affected, --diff and --flow follow (default 2)")
     p.add_argument("--view", nargs="?", const="", metavar="FILE",
                    help="open the graph as a picture in the browser; with FILE, write the page there")
+    p.add_argument("--flow", metavar="NAME",
+                   help="draw what a definition calls, or what answers a path, as text for Mermaid")
+    p.add_argument("--wiki", nargs="?", const="", metavar="FOLDER",
+                   help="write Markdown pages about the areas of this project (default: .frugly/wiki)")
     p.add_argument("--parser", nargs="?", const="on", choices=("on", "off"),
                    help="fetch a real parser (tree-sitter) from PyPI, once for all your projects; off removes it")
     p.add_argument("--with", nargs="*", metavar="REPO", dest="others",
@@ -336,6 +341,17 @@ def _graph(args) -> int:
             code.close()
             print(f"error: {error}", file=sys.stderr)
             return 2
+    elif args.flow is not None:
+        from . import flow
+        lines = flow.draw(code, args.flow, max(1, min(args.depth, 5))) or [f"nothing found for {args.flow!r}"]
+    elif args.wiki is not None:
+        from . import wiki
+        try:
+            lines = wiki.write(code, args.wiki)
+        except (OSError, ValueError) as error:
+            code.close()
+            print(f"error: {error}", file=sys.stderr)
+            return 1
     elif args.path:
         lines = answers.path_between(code, *args.path)
     elif args.affected:
