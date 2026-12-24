@@ -10,8 +10,9 @@
 - `frugly graph --view` opens [an interactive picture](docs/search.md#the-picture) of the project, as one page that works without a network.
 - `frugly graph path/to/file.ts:name` asks for one definition when several have the same name. `--affected` follows one definition and
   says which others it left out. Before, it mixed them. It names every file, up to 60 for each step. Before, it stopped at 15 functions.
+  It also lists calls that stand outside of a function, and in Go it follows an interface when a type and its methods are in different files.
 - The [comparison](docs/comparison.md#how-the-agent-finds-code) has a test of both graphs, [frugly and Graphify](docs/measurements.md#next-to-graphify),
-  on the same projects and questions.
+  on the same projects and questions, in two tests.
 - Each answer of the graph [checks itself](docs/search.md#ask-the-graph-yourself) with a text search, and shows the calls that it could not link.
   [How often that is right](docs/measurements.md#does-the-self-check-work).
 - `frugly graph --diff` shows [what a branch reaches](docs/search.md#what-a-branch-reaches), and which tests cover it. `pr-reviewer` runs it first.
