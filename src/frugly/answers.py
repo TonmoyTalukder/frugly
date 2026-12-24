@@ -9,7 +9,7 @@ import re
 import time
 from collections import Counter
 
-from . import across, documents, knowledge, structure
+from . import across, documents, knowledge, routes, structure
 from .graph import LANGUAGES, Graph, _full, is_test, subwords
 from .syntax import reads
 
@@ -264,7 +264,9 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
         for row in level:
             mine = (row["path"], row["line"])
             sure = _reached(graph, row, step == 1)
-            if step == 1 and len(start) == 1:
+            if row["name"] in routes.VERBS:  # `GET` of a route file: the framework calls it, and the word is everywhere
+                pass
+            elif step == 1 and len(start) == 1:
                 lines += _beside(graph, row, sure)
             else:
                 open_calls |= {(c["path"], c["line"]): {**c, "name": row["name"]} for c in _open(graph, row)}

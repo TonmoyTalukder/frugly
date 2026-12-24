@@ -80,6 +80,7 @@ def lines(graph: Graph, row: dict) -> list[str]:
         for name, places in groups.items():
             more = f", and {len(places) - SHOWN} more" if len(places) > SHOWN else ""
             found.append(f"  requested from {name} by {len(places)}: {', '.join(places[:SHOWN])}{more}")
+        found += [f"  {text}" for text in _said(graph, {number})]
     for side, method, path, _, line in mine:
         if side == "serves":
             continue
@@ -91,6 +92,20 @@ def lines(graph: Graph, row: dict) -> list[str]:
         elif others(graph):
             found.append(f"  requests {_say(method, path)} (line {line}): no such route here or in "
                          f"{', '.join(map(_name, others(graph)))}")
+    return found
+
+
+def _said(graph: Graph, numbers: set[int]) -> list[str]:
+    """Where the path of a route stands as text, such as `<Select url="/api/shops">`: something else requests it."""
+    found = []
+    for place in (graph, *others(graph)):
+        near = [_from(place, source, line) for _, _, path, source, line in _ways(place, ("said",))
+                if (fit := _table(graph).find("", path))[1] and any(d in numbers for _, _, d in fit[0])]
+        if near:
+            more = f", and {len(near) - SHOWN} more" if len(near) > SHOWN else ""
+            lead = "" if place is graph else f"in {_name(place)}, "
+            found.append(f"{lead}the path is also named as text, perhaps to request it. "
+                         f"Look at: {', '.join(near[:SHOWN])}{more}")
     return found
 
 
@@ -116,9 +131,10 @@ def answered(graph: Graph, text: str) -> list[tuple[Graph, dict]]:
 
 def reached(graph: Graph, rows: list[dict], depth: int) -> list[str]:
     """What a change here reaches in the other repositories, through the routes that these definitions answer."""
-    if not rows or not routes.others(graph.root):
-        return []
     numbers = [n for r in rows if (n := graph.number(r))]
+    numbers = [n for n in numbers if _ways(graph, ("serves",), n)]
+    if not numbers:
+        return []
     groups: dict[str, tuple[Graph, dict]] = {}
     for number in numbers:
         for other, method, path, source, _ in _incoming(graph).get(number, ()):
@@ -133,9 +149,11 @@ def reached(graph: Graph, rows: list[dict], depth: int) -> list[str]:
         if len(places) > SHOWN:
             found.append(f"  and {len(places) - SHOWN} more")
         starts = [node for node, _ in places.values() if node["kind"] == "func" and not is_test(node["path"])]
-        steps = answers._steps(other, starts, depth, SHOWN)[0] if starts else []
+        # A route of the frontend that only hands the request on is no step of its own.
+        handed = any(_ways(other, ("serves",), n) for node in starts if (n := other.number(node)))
+        steps = answers._steps(other, starts, depth + handed, SHOWN)[0] if starts else []
         found += [f"  {text}" for text in steps]
-    return found
+    return found + _said(graph, set(numbers))
 
 
 def is_path(words: list[str]) -> bool:
@@ -150,7 +168,7 @@ def by_path(graph: Graph, words: list[str]) -> list[str]:
     for place in (graph, *others(graph)):
         lead = "" if place is graph else f"{_name(place)}/"
         table = routes.Table([(method, path, None)])
-        for side, verb, way, number, line in _ways(place, ("serves", "requests", "asks")):
+        for side, verb, way, number, line in _ways(place, ("serves", "requests", "asks", "said")):
             whole = routes.key(way) == routes.key(path) or (
                 side == "serves" and routes.Table([(verb, way, 1)]).find(method, path)[1]) or (
                 side != "serves" and table.find(verb if method else "", way)[1])
@@ -159,6 +177,8 @@ def by_path(graph: Graph, words: list[str]) -> list[str]:
                 if node and side == "serves":
                     found.append((0, f"  {_say(verb, way)} is answered by "
                                      f"{answers._full(node['name'], node['parent'])} {lead}{answers.where(node)}"))
+                elif node and side == "said":
+                    found.append((2, f"  {way} is named as text in {lead}{_from(place, number, line)}"))
                 elif node:
                     found.append((1, f"  {_say(verb, way)} is requested by {lead}{_from(place, number, line)}"))
     if not found:

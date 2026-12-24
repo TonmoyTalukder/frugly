@@ -1,5 +1,6 @@
 """Requests over HTTP: what each framework writes, and which route a request means, also in another repository."""
 import os
+import re
 import subprocess
 import sys
 from unittest import skipUnless
@@ -90,7 +91,7 @@ async function a(id, q) {
                 ("java", "OrdersController.cs", "[Route(\"api/[controller]\")]\npublic class OrdersController {\n"
                                                 "  [HttpGet(\"{id}\")]\n  public Order Show(int id) {}\n}\n",
                  [("GET", "/api/orders/{}", "Show")]),
-                ("ruby", "config/routes.rb", "  get '/orders/:id', to: 'orders#show'\n", [("GET", "/orders/{}", "show")]),
+                ("ruby", "config/routes.rb", "  get '/orders/:id', to: 'orders#show'\n", [("GET", "/orders/{}", "OrdersController.show")]),
                 ("php", "routes/api.php", "Route::prefix('v1')->group(function () {\n"
                                           "  Route::get('/orders/{id}', [OrderController::class, 'show']);\n});\n",
                  [("GET", "/v1/orders/{}", "OrderController.show")]),
@@ -169,9 +170,50 @@ class Across(TempCase):
         self.assertIn("over HTTP: 1 places\n  src/app/api/orders/[id]/route.ts:1 GET: GET /orders/{}\n  step 1: 1 in", text)
         self.assertIn("src/hooks.ts: useOrder 2-4", text)
         self.assertIn("src/Page.tsx: Page 2-5", text)
+        # The route of the frontend only hands the request on, so it does not count as a step.
+        self.assertIn("src/Page.tsx: Page 2-5", "\n".join(answers.affected(code, "load_order", 1)))
         subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "-q", "--allow-empty", "-m",
                         "x"], cwd=self.back, check=True)
         self.assertIn("over HTTP: 1 places", "\n".join(impact.report(code)))
+
+    def test_the_resources_of_rails(self):
+        text = ("Rails.application.routes.draw do\n  namespace :api do\n    resources :shops, only: [:index, :show] do\n"
+                "      member do\n        post :close\n      end\n      resources :orders, except: %i[new edit]\n    end\n"
+                "  end\n  resource :profile, only: :show\n  get 'health', to: 'status#show'\nend\n")
+        text = text.replace("except: %i[new edit]", "only: [:create]")
+        self.assertEqual([(h.method, h.path, h.name, h.on) for h in routes.read(text, "ruby", "config/routes.rb")], [
+            ("GET", "/api/shops", "index", "ShopsController"), ("GET", "/api/shops/{}", "show", "ShopsController"),
+            ("POST", "/api/shops/{}/close", "close", "ShopsController"),
+            ("POST", "/api/shops/{}/orders", "create", "OrdersController"),
+            ("GET", "/profile", "show", "ProfilesController"), ("GET", "/health", "show", "StatusController")])
+
+    def test_a_route_of_rails_finds_its_controller(self):
+        self.put("config/routes.rb", "Rails.application.routes.draw do\n  resources :shops\n  resources :orders\nend\n")
+        for name in ("shops", "orders"):
+            self.put(f"app/controllers/{name}_controller.rb", f"class {name.capitalize()}Controller < Base\n  def index\n"
+                                                              "    1\n  end\nend\n")
+        self.put("web/a.ts", "export const load = () => fetch('/orders')\n")
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        text = "\n".join(answers.answer(code, ["GET", "/orders"]))
+        self.assertIn("is answered by OrdersController.index app/controllers/orders_controller.rb:2-4", text)
+        self.assertIn("web/a.ts", text)
+
+    def test_the_short_client_of_go(self):
+        text = 'func a() {\n\thttp.Get("http://x/orders/1")\n\thttp.Post(base+"/orders", "application/json", b)\n}\n'
+        self.assertEqual([(h.side, h.method, h.path) for h in routes.read(text, "go", "a.go")],
+                         [("requests", "GET", "/orders/1"), ("requests", "POST", "/orders")])
+
+    def test_a_path_that_stands_as_text(self):
+        self.put("src/Picker.tsx", "export function Picker() {\n  return <Select url=\"/api/orders/first\" />\n}\n")
+        self.put("src/menu.ts", "const BASE = '/api/orders'\nexport const load = () => fetch(`${BASE}/1`)\n"
+                                "export const menu = [{ href: '/orders/all' }]\n")
+        code = self.both()
+        place = "named as text, perhaps to request it. Look at: src/Picker.tsx:2 (Picker)"
+        self.assertRegex("\n".join(answers.explain(code, "src/app/api/orders/[id]/route.ts:GET")), re.escape(place) + "(?!,)")
+        self.assertIn(place, "\n".join(answers.affected(code, "src/app/api/orders/[id]/route.ts:GET")))
+        self.assertIn("/api/orders/first is named as text in src/Picker.tsx:2", "\n".join(
+            answers.answer(code, ["GET", "/api/orders/first"])))
 
     def test_the_command(self):
         def run(*args):

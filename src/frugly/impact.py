@@ -159,7 +159,7 @@ def report(graph: Graph, given: str = "", depth: int = 2) -> list[str]:
     if not follow:
         return lines
     steps, tested, reached = answers._steps(graph, follow, depth, SHOWN)
-    lines += across.reached(graph, reached, 1)
+    lines += across.reached(graph, reached, 2)
     tests = set().union(*tested.values())
     lines.append("what they reach, and what to check:")
     lines += [f"  {text}" for text in steps] or ["  nothing else uses them"]

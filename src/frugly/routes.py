@@ -177,6 +177,9 @@ def _go(text: str, rel: str) -> list[Http]:
         prefix = t.prefix(m.start(), m[2])
         if prefix and m[1] not in ("func", "Use", "With") and m[1].upper() not in VERBS:
             found.append(Http(t.line(m.start()), "mounts", "", clean(prefix), m[1]))
+    for m in re.finditer(r"\bhttp\.(Get|Post|Head|PostForm)\(\s*(?:[\w.()]+\s*\+\s*)?"
+                         r"\"(https?://[^\"\n]*|/[^\"\n]*)\"\s*(?:\)|\+|,\s*(?:\"|nil|url\.))", text):
+        found.append(Http(t.line(m.start()), "requests", m[1].upper().removesuffix("FORM"), clean(m[2])))
     for m in _GO_NEW.finditer(text):
         found.append(Http(t.line(m.start()), "requests", (m[1] or m[2]).upper(), clean(m[3])))
     return [h for h in found if h.path != "/" or h.side == "serves"]
@@ -203,7 +206,7 @@ def _script(text: str, rel: str) -> list[Http]:
                               text[m.end() - 1:m.end() + 1500])
             found.append(Http(t.line(m.start()), "serves", m[1].upper(),
                               clean(f"/{nest[1] if nest else ''}/{m[2] or ''}"), after[1] if after else "", ":"))
-    literals = {}
+    literals, calls = {}, []  # `calls`: from where to where the requests stand
 
     def literal(argument: str, at: int, deep: int = 0) -> str:
         """The path in an argument: a string, a variable of this file, or a string in a call such as `url("/x")`."""
@@ -260,6 +263,7 @@ def _script(text: str, rel: str) -> list[Http]:
         path = literal(arguments[0], m.start())
         if not path or len(key(clean(path))) == 0:
             continue
+        calls.append((m.start(), end))
         said = re.search(r"\bmethod:\s*['\"`](\w+)", text[at:end])
         found.append(Http(t.line(m.start()), "requests", (verb or (said[1] if said else "GET")).upper(), clean(path),
                           name if name != verb else on.rpartition(".")[2]))
@@ -271,9 +275,15 @@ def _script(text: str, rel: str) -> list[Http]:
         inner = text[m.end():_close(text, m.end() - 1, "{}")]
         for part in re.finditer(r"\b(\w+)\s*:\s*[`'\"](/[^`'\"\n]*)[`'\"]", inner):
             found.append(Http(t.line(m.end() + part.start()), "names", "", clean(part[2]), f"{m[1]}.{part[1]}"))
+    for m in _SAID.finditer(text):  # `<Select url="/api/shops">`: something else sends the request
+        if not any(a <= m.start() < b for a, b in calls) and (m["name"] or "") not in literals:
+            found.append(Http(t.line(m.start()), "said", "", clean(m["one"] or m["two"])))
     return found
 
 
+_SAID = re.compile(r"(?:\b(?:const|let|var)\s+(?P<name>[\w$]+)\s*(?::[^=\n]+)?=\s*)?"
+                   r"(?:(?P<a>['\"`])(?P<one>/(?:api|v\d+|rest)/[^'\"`\s]+)(?P=a)|"
+                   r"\b(?:\w*[uU]rl|\w*[eE]ndpoint)\s*[=:]\s*\{?\s*(?P<b>['\"`])(?P<two>/[^'\"`\s]+)(?P=b))")
 VERBS_LOW = tuple(v.lower() for v in VERBS)
 
 
@@ -365,12 +375,56 @@ def _java(text: str, rel: str) -> list[Http]:
     return found
 
 
+_RAILS = {"index": ("GET", ""), "create": ("POST", ""), "new": ("GET", "/new"), "show": ("GET", "/{}"),
+          "edit": ("GET", "/{}/edit"), "update": ("PATCH", "/{}"), "destroy": ("DELETE", "/{}")}
+
+
+def _controller(name: str) -> str:
+    return "".join(w.capitalize() for w in name.split("_")) + "Controller"
+
+
 def _ruby(text: str, rel: str) -> list[Http]:
-    t, found = _Text(text), []
+    """The routes of Rails. How far a line stands to the right says which block it is in."""
     if not re.search(r"(?:^|/)routes(?:\.rb$|/)", rel):
         return []
-    for m in re.finditer(rf"^\s*({_V})\s+['\"]([^'\"]*)['\"]\s*(?:,\s*to:|=>)\s*['\"][\w/]*#(\w+)['\"]", text, re.M):
-        found.append(Http(t.line(m.start(1)), "serves", m[1].upper(), clean("/" + m[2].strip("/")), m[3], "?"))
+    found: list[Http] = []
+    blocks: list[tuple[int, str, str]] = []  # how far right, the prefix, the controller
+    for number, line in enumerate(text.splitlines(), 1):
+        m = re.match(r"(\s*)(\w+)[ (]+(?::(\w+)|['\"]([^'\"]*)['\"])?(.*)$", line)
+        if not m or not m[2] or m[2] == "end":
+            continue
+        far, word, name, more = len(m[1]), m[2], (m[3] or m[4] or "").strip("/"), m[5]
+        while blocks and blocks[-1][0] >= far:
+            blocks.pop()
+        prefix, owner = blocks[-1][1:] if blocks else ("", "")
+        opens = re.search(r"\bdo\s*(?:\|.*\|)?\s*$", line)
+        if word in ("resources", "resource") and name:
+            path = re.search(r"\bpath:\s*['\"]([^'\"]*)", more)
+            path = f"{prefix}/{path[1].strip('/') if path else name}"
+            plural = name if word == "resources" or name.endswith("s") else name + "s"
+            who = re.search(r"\bcontroller:\s*['\":](\w+)", more)
+            who = _controller(who[1] if who else plural)
+            said = re.search(r"\b(only|except):\s*(\[[^\]]*\]|:\w+)", more)
+            listed = set(re.findall(r"\w+", said[2])) if said else set()
+            for action, (verb, rest) in _RAILS.items():
+                if said and (action in listed) != (said[1] == "only") or word == "resource" and action == "index":
+                    continue
+                rest = rest.replace("/{}", "") if word == "resource" else rest
+                found += [Http(number, "serves", v, clean(path + rest), action, who)
+                          for v in ((verb, "PUT") if action == "update" else (verb,))]
+            if opens:
+                blocks.append((far, path + ("/{}" if word == "resources" else ""), who))
+        elif word in ("namespace", "scope", "member", "collection") and opens:
+            here = f"{prefix}/{name}" if name else prefix
+            blocks.append((far, prefix.removesuffix("/{}") if word == "collection" else here, owner))
+        elif word.upper() in VERBS and name:
+            to = re.search(r"(?:\bto:|=>)\s*['\"]([\w/]*)#(\w+)['\"]", more)
+            if not to and not (m[3] and owner):  # `post :close` in the block of `resources :shops`
+                continue
+            who = _controller(to[1].rpartition("/")[2]) if to else owner
+            if "on: :collection" in more:
+                prefix = prefix.removesuffix("/{}")
+            found.append(Http(number, "serves", word.upper(), clean(f"{prefix}/{name}"), to[2] if to else name, who))
     return found
 
 
@@ -453,7 +507,7 @@ def connect(links) -> None:
     db, rows = links.db, defaultdict(list)
     for file, line, side, method, path, name, on in db.execute(
             "SELECT file, line, side, method, path, name, receiver FROM http ORDER BY file, line").fetchall():
-        if side == "requests" or not is_test(links.paths[file]):
+        if side in ("requests", "said") or not is_test(links.paths[file]):
             rows[side].append((file, line, method, path, name, on))
     passed: dict[tuple, list] = defaultdict(list)
     for file, line, name, on in db.execute("SELECT r.file, r.line, n.name, r.receiver FROM refs r JOIN names n "
@@ -504,6 +558,9 @@ def connect(links) -> None:
         if len(targets) == 1:
             links.add(source, targets.pop(), "requests", int(whole), line)
         keep.append(("requests" if found else "asks", method, path, source, line))  # `asks`: no route here
+    for file, line, method, path, _, _ in rows["said"]:
+        inside = links.holder(file, line)
+        keep.append(("said", method, path, inside[2] if inside else -file, line))
     db.execute("DELETE FROM ways")
     db.executemany("INSERT INTO ways VALUES (?,?,?,?,?)", dict.fromkeys(keep))
 

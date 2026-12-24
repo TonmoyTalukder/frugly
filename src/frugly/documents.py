@@ -507,15 +507,30 @@ def _all(root: Path) -> list[tuple]:
     return found
 
 
+def _root(word: str) -> str:
+    """`rounded`, `rounding` and `rounds` as `round`: the question and the document can use another form."""
+    word = stem(word)
+    for ending in ("ing", "ed"):
+        if word.endswith(ending) and len(word) - len(ending) > 3:
+            word = word[:-len(ending)]
+            return word[:-1] if word[-1] == word[-2] and word[-1] not in "ls" else word
+    return word[:-1] if len(word) > 4 and word.endswith("e") else word
+
+
 def _stems(text: str) -> set[str]:
     # subwords() knows a-z only, and a document can be in any language
-    return {stem(w) for w in subwords(text)} | {
+    return {_root(w) for w in subwords(text)} | {
         w.lower() for w in _APART.split(text) if len(w) > 2 and not w.isascii()}
+
+
+_ASKING = re.compile(r"\b(?:why|what|when|where|which|who|how|are|is|was|were|does|did|do|can|the|and|for|from|with|"
+                     r"that|this|there|have|has|should|must|will|would|our|your|its)\b", re.I)
 
 
 def find(root: Path, words: list[str], most: int = 5, least: int = 1, share: float = 0.4) -> list[dict]:
     """The sections that hold most of these words. A word that is in few sections counts more."""
-    asked = {w for w in _stems(" ".join(words)) if len(w) > 2}
+    text = " ".join(words)
+    asked = {w for w in _stems(_ASKING.sub(" ", text)) or _stems(text) if len(w) > 2}
     parts = _all(root) if asked else []
     if not parts:
         return []
