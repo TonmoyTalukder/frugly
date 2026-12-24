@@ -286,7 +286,7 @@ All 40 packages pass. Next, the refund email.
   <div class="wrap">
     <div class="section-head">
       <h2 id="compare-title">What it adds to Claude Code</h2>
-      <p>Claude Code has learned to do some of this by itself. Here is what is still different, and what is not.</p>
+      <p>Claude Code has learned to do some of this by itself. Here is what is still different, and what is not. New: <a href="#graph-test">frugly 0.1.0-beta.9 and Graphify in the same test</a>.</p>
     </div>
     <table class="compare" id="compare-alone">
       <thead><tr><th scope="col">In a session</th><th scope="col">Claude Code by itself</th><th scope="col" class="ours">With frugly</th><th scope="col">Difference</th></tr></thead>
@@ -327,13 +327,23 @@ All 40 packages pass. Next, the refund email.
       <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files. A model reads documents, images and videos into it too.</p></section>
     </div>
     <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our first graph saved nothing in long searches, and the new one saves nothing for simple questions. So frugly compares in your project, and stops it where it clearly costs more. Do you want the graph first anyway? <code>frugly set search.mode first</code></p>
-    <h3 id="graph-test">The two graphs, in the same test</h3>
+    <h3 id="graph-test">frugly 0.1.0-beta.9 and Graphify, in the same test</h3>
     <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered twelve such questions with each setup. This is the mean cost of one answer.</p>
     <!-- COSTS -->
     <h4 class="score-title">Everything we counted</h4>
     <!-- SCORES -->
-    <p class="source">24 December 2026, private projects in Go and TypeScript, one run each. Graphify worked without a model. The six wrong files register a function as a handler, and do not call it. Files that our first list had left out, but that do make the call, count as neither right nor wrong. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
-    <p class="source">The table above is from the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
+    <h4 class="score-title">What we found</h4>
+    <table class="facts stack" id="graph-findings">
+      <tbody>
+        <tr><th scope="row">Cost and time</th><td><b>frugly was cheaper in all twelve questions,</b> in two of them only by a little. On average, an answer took half the time that it took without a graph.</td></tr>
+        <tr><th scope="row">Wrong files</th><td><b>None with frugly.</b> The six with Graphify stand in one answer. They register a function as a handler, and do not call it.</td></tr>
+        <tr><th scope="row">Without an agent</th><td><b>frugly found more of the callers.</b> Graphify named no wrong file, but for 152 of the 300 functions in Go it only said that the name is ambiguous.</td></tr>
+        <tr><th scope="row">What frugly still gets wrong</th><td><b>Calls through an interface in Go.</b> Without an agent, it named 16 wrong files for the 300 functions, and most are such calls.</td></tr>
+        <tr><th scope="row">How we counted</th><td><b>Our first list of right answers was too strict.</b> It left out files that do make the call, so we do not count those as wrong. By the first list, the wrong files are 6 without a graph, 4 with frugly and 12 with Graphify.</td></tr>
+      </tbody>
+    </table>
+    <p class="source">24 December 2026, private projects in Go and TypeScript, one run each. Graphify was version 0.9.133 and worked without a model. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
+    <p class="source">The two tables at the start of this section are from the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>
 
