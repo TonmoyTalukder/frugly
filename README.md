@@ -80,7 +80,7 @@ the rules out again.
 **A little, and less than we hoped.** In the sessions of one developer, compacting near 300k tokens instead of 400k is worth
 about 4% to 9% of the cost, in a calculation. The trim and the graph of that time saved nothing there. In a small test, [the map](docs/measurements.md#the-map) lowered the cost of a question by 17%.
 In another one, the new graph lowered the cost of ["what does this change reach?"](docs/measurements.md#what-does-a-change-reach) by 59%, and that of simple questions not at all.
-In [a test next to Graphify](docs/measurements.md#next-to-graphify), twelve such questions cost 35% less than without a graph, and Graphify's answers named fewer wrong files. The gate and
+In [a test next to Graphify](docs/measurements.md#next-to-graphify), twelve such questions cost 43% less than without a graph, and no answer had a wrong file. The gate and
 the skills protect the work, and do not save tokens. [What we measured](docs/measurements.md#in-real-use) also says where the cost really was.
 
 An earlier internal version came with 47% to 54% fewer tokens per model call, in three projects of one developer. The

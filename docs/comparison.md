@@ -79,24 +79,26 @@ Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-ch
 
 ### The two graphs, in the same test
 
-On 24 December 2026 Claude Haiku answered twelve new questions with frugly 0.1.0-beta.8, with Graphify 0.9.133 and without a graph, one run each:
+On 24 December 2026 Claude Haiku answered twelve new questions with frugly 0.1.0-beta.9, with Graphify 0.9.133 and without a graph, one run each:
 
 | | No graph | frugly | Graphify |
 |---|---|---|---|
-| What does a change reach? (6 questions) | $0.0136 | **$0.0091** (−33%) | $0.0120 (−12%) |
-| What does a branch reach? (2) | $0.0190 | **$0.0101** (−47%) | $0.0326 (+72%) |
-| A change in the backend: which files of the frontend? (4) | $0.0103 | **$0.0073** (−29%) | $0.0195 (+90%) |
-| **All twelve:** cost of one answer | $0.0134 | **$0.0087** (−35%) | $0.0179 (+34%) |
-| Tokens for one answer | 435,000 | **240,000** (−45%) | 629,000 (+45%) |
-| Time for one answer | 37 s | **20 s** (−47%) | 52 s (+39%) |
-| Files found, of 95 that belong in the answers | 94 | **95** | **95** |
-| Files named that do not belong | 11 | 16 | **2** |
-| Answers without any mistake, of 12 | 9 | 8 | **10** |
+| What does a change reach? (6 questions) | $0.0119 | **$0.0079** (−34%) | $0.0126 (+5%) |
+| What does a branch reach? (2) | $0.0222 | **$0.0054** (−75%) | $0.0186 (−16%) |
+| A change in the backend: which files of the frontend? (4) | $0.0105 | **$0.0080** (−24%) | $0.0173 (+65%) |
+| **All twelve:** cost of one answer | $0.0132 | **$0.0075** (−43%) | $0.0151 (+15%) |
+| Tokens for one answer | 442,000 | **195,000** (−56%) | 548,000 (+24%) |
+| Time for one answer | 42 s | **21 s** (−51%) | 58 s (+36%) |
+| Files found, of 96 that belong in the answers | 96 | 96 | 96 |
+| Wrong files named | **0** | **0** | 6 |
+| Answers without any mistake, of 12 | **12** | **12** | 11 |
+| Without an agent: exactly right in Go, of 300 functions | – | **284** | 137 |
+| Without an agent: exactly right in TypeScript, of 300 | – | **299** | 218 |
 | Calls that the graph knows, in five projects | – | **95–99%** | 83–93% |
-| Links that are right, in five projects | – | 99.1–99.7% | 99.0–99.9% |
+| Links that are right, in five projects | – | 99.1–99.8% | 99.0–99.9% |
 
-**frugly was cheaper and faster, and Graphify named fewer wrong files.** The wrong files of frugly pass a function on without calling it, such as a file
-that registers a handler for a route. We wrote one of the two tools, and twelve questions are few.
+**frugly was cheaper and faster, and named no wrong file.** Without an agent, Graphify named no wrong file either. But it often said that a name is ambiguous, and missed more files. Our first list of right
+answers was too strict: it also counted files as wrong that do make the call. We wrote one of the two tools, and twelve questions are few.
 [The whole test, and why you should read it with care](measurements.md#next-to-graphify).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

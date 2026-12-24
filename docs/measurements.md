@@ -352,7 +352,7 @@ The compilers of Go and TypeScript know which function each call means. We asked
 [the graph](search.md#what-the-graph-is) of five private projects. "Right" is the share of our links that the compiler has too. "Found" is the share
 of its calls that we have:
 
-| Project | 0.1.0-beta.7, right and found | Now, with patterns | Now, with [the parser](search.md#a-real-parser) |
+| Project | 0.1.0-beta.7, right and found | 0.1.0-beta.8, with patterns | 0.1.0-beta.8, with [the parser](search.md#a-real-parser) |
 |---|---|---|---|
 | Go, 3,461 files | 67% and 82% | 86% and 85% | 99.2% and 97.1% |
 | Go, 3,257 files | 70% and 69% | 94% and 85% | 99.8% and 98.8% |
@@ -421,56 +421,73 @@ route and 13 had none. We looked at those without a route: most were real mistak
 
 ### Next to Graphify
 
-On 24 December 2026 we compared frugly 0.1.0-beta.8 with [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.133, on the same projects and questions. Graphify read the
-code only, on our own computer, without a model. frugly had [the parser](search.md#a-real-parser). All numbers here come from the code that was released as beta.8.
+On 24 December 2026 we compared frugly 0.1.0-beta.9 with [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.133, on the same projects and questions. Graphify read the
+code only, on our own computer, without a model. frugly had [the parser](search.md#a-real-parser).
 
-**The agent.** Claude Haiku answered twelve new questions with each setup, one run each, in copies of a backend in Go and its frontend in TypeScript. A fixed random draw
-chose the functions from the lists of the compiler, and the routes from the frontend. Mean of one answer:
+**With an agent.** Claude Haiku answered twelve new questions with each setup, one run each, in copies of a backend in Go and its frontend in TypeScript. A random draw with a fixed
+start chose the functions from the lists of the compiler, and the routes from the frontend. Mean of one answer:
 
 | | No graph | frugly | Graphify |
 |---|---|---|---|
-| Six questions "what does a change reach?" | $0.0136, 418,000 tokens | **$0.0091** (−33%), 201,000 | $0.0120 (−12%), 338,000 |
-| Two questions about a branch | $0.0190, 705,000 tokens | **$0.0101** (−47%), 325,000 | $0.0326 (+72%), 807,000 |
-| Four questions across two repositories | $0.0103, 325,000 tokens | **$0.0073** (−29%), 254,000 | $0.0195 (+90%), 977,000 |
+| Six questions "what does a change reach?" | $0.0119, 358,000 tokens | **$0.0079** (−34%), 179,000 | $0.0126 (+5%), 355,000 |
+| Two questions about a branch | $0.0222, 846,000 tokens | **$0.0054** (−75%), 144,000 | $0.0186 (−16%), 610,000 |
+| Four questions across two repositories | $0.0105, 367,000 tokens | **$0.0080** (−24%), 246,000 | $0.0173 (+65%), 808,000 |
 
 All twelve together:
 
 | | No graph | frugly | Graphify |
 |---|---|---|---|
-| Cost of one answer | $0.0134 | **$0.0087** (−35%) | $0.0179 (+34%) |
-| Tokens for one answer | 435,000 | **240,000** (−45%) | 629,000 (+45%) |
-| Steps of the agent | 7.5 | **4.7** | 9.8 |
-| Time for one answer | 37 s | **20 s** (−47%) | 52 s (+39%) |
-| Files found, of 95 that belong in the answers | 94 | **95** | **95** |
-| Files named that do not belong | 11 | 16 | **2** |
-| Answers without any mistake, of 12 | 9 | 8 | **10** |
+| Cost of one answer | $0.0132 | **$0.0075** (−43%) | $0.0151 (+15%) |
+| Tokens for one answer | 442,000 | **195,000** (−56%) | 548,000 (+24%) |
+| Steps of the agent | 7.8 | **3.9** | 9.0 |
+| Time for one answer | 42 s | **21 s** (−51%) | 58 s (+36%) |
+| Files found, of 96 that belong in the answers | 96 | 96 | 96 |
+| Wrong files named | **0** | **0** | 6 |
+| Answers without any mistake, of 12 | **12** | **12** | 11 |
 
-- **frugly was cheaper in ten of the twelve questions,** and Graphify in two. For the plain question it was four and two.
-- **Graphify's answers were cleaner.** All 16 wrong files of frugly are places that pass a function on without calling it, such as a file that registers a handler for
-  a route. We asked for calls only, so they count as wrong. The agent without a graph named ten files of this kind, and with Graphify one.
-- **For a branch and across repositories, frugly has a command for the question.** Graphify got its commands `callers`, `affected` and `query`, with the graphs of
-  both repositories merged. Names such as `List` exist more than 100 times there. Graphify said "ambiguous", and the agent searched by itself. We did not try its `prs`, which names
-  the areas that an open pull request touches.
-- **One answer weighs a lot.** One question about a branch cost $0.0545 with Graphify. Without this question the means are −32% for frugly and +19% for Graphify.
+- **frugly was cheaper in all twelve questions,** in two of them only by a little. One question about a branch cost $0.0315 without a graph. Without this question, the means are −34%
+  for frugly and +21% for Graphify.
+- **The six wrong files of Graphify** stand in one answer. They register a function as the handler of a route, and do not call it. Graphify found no links for this function, and the agent searched
+  by itself.
+- **Our list of right answers was too strict, and we changed how we count.** The agents named 16 more files that were not on the list we made before the test: 6 without a graph, 4 with frugly and 6 with
+  Graphify. We looked at each one in the code. All of them do call or request what the question asks for: through an interface in Go, through a component that is loaded later, or as the shared
+  component that sends the request or hands its path on. We count them as neither right nor wrong. Counted by the first list, the wrong files are 6, 4 and 12, and the answers without a mistake 7, 8 and 7.
 
-**The links.** Here the compiler decides alone what counts: which file calls which definition, without test files and generated code. That is stricter than the
+**Without an agent.** Twelve questions are few, so we also asked both tools directly: which files call this function, within two steps? These are 300 random functions of each project,
+from a draw that we had not used while we changed frugly. The compiler decides what is right:
+
+| Exactly the right files | frugly 0.1.0-beta.8 | frugly 0.1.0-beta.9 | Graphify |
+|---|---|---|---|
+| Go, 300 functions | 130 | **284** | 137 |
+| TypeScript, 300 functions | 295 | **299** | 218 |
+| Wrong files named, Go and TypeScript | 174 and 11 | 16 and **0** | **0** and **0** |
+| Files missed, of 529 and 796 | 6 and 2 | **3** and **2** | 258 and 156 |
+
+- Graphify names no wrong file when it answers from its graph. For 152 of the 300 functions in Go it said that the name is ambiguous, also with the file or the type in front. Of the other 148 it had 137
+  exactly right.
+- Graphify also prints lines from a text search, and says that they are not links. We did not count them. With them it finds more files in TypeScript, 685 of 796, and names 1,299 wrong ones.
+- Most wrong files of frugly in Go are calls through an interface. The compiler books such a call at the interface, and frugly at the types that fit. We count them as wrong here.
+- The change from 130 to 284 has one main cause: frugly now keeps [calls apart from places that only hand a function on](search.md#ask-the-graph-yourself).
+
+**The links.** The compiler also decides here: which file calls which definition, without test files and generated code. That is stricter than the
 table [above](#are-the-links-right), so the numbers for frugly are lower here.
 
 | Project | Graphify, right and found | frugly, right and found |
 |---|---|---|
-| Go, 3,461 files | 99.0% and 93.1% | 99.1% and 96.6% |
-| Go, 3,257 files | 99.6% and 83.7% | 99.7% and 98.6% |
-| TypeScript, 2,967 files | 99.9% and 88.5% | 99.5% and 96.5% |
+| Go, 3,461 files | 99.0% and 93.1% | 99.2% and 98.3% |
+| Go, 3,257 files | 99.6% and 83.7% | 99.8% and 99.1% |
+| TypeScript, 2,967 files | 99.9% and 88.5% | 99.6% and 96.5% |
 | TypeScript, 1,790 files | 99.6% and 83.5% | 99.5% and 95.8% |
-| TypeScript, 704 files | 99.8% and 83.4% | 99.3% and 94.7% |
+| TypeScript, 704 files | 99.8% and 83.4% | 99.1% and 94.7% |
 
 In test files Graphify does not list calls inside `it(...)`: it found 9% and 14% of the calls in the two projects with such tests, and frugly 94% in both.
 
-**Two tests before the release** had 21 other questions, with versions of frugly that were not finished. There frugly cost 24%, 59% and 44% less than no graph, and Graphify 10%
-less, 7% more and 2% more. With frugly two of the 21 answers missed files, and with Graphify none. They led to changes in frugly, so they are not a test of beta.8.
+**The tests before this one** led to changes in frugly, so they do not say how good this version is. Twelve questions with 0.1.0-beta.8 cost 35% less than no graph, and Graphify 34% more. There frugly named 16 wrong files and
+Graphify 2. After the first part of the change, twelve others cost 35% less, and with Graphify 15% more. One answer with each tool had wrong files, 7 with frugly and 9 with Graphify. The question of that answer
+led to the second part. 21 more questions came before 0.1.0-beta.8.
 
 **Read this with care.** We wrote frugly, chose the kinds of question, and know our tool better. Twelve questions with one run each, in two projects, can
-differ by chance. Graphify also links documents and images with a model, and this test does not look at that.
+differ by chance. Graphify also links documents and images with a model, and this test does not look at that. We did not try its `prs`, which names the areas that an open pull request touches.
 
 ### Asking a graph first
 

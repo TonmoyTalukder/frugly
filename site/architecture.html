@@ -303,11 +303,11 @@ tests that reach them:
   <!-- RUNS -->
   <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
   <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the first graph saved nothing. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
-  <p><strong>So we built the graph again, and tested it for the questions that fit a graph.</strong> Claude Haiku answered twelve new questions without a graph, with frugly 0.1.0-beta.8 and with <a href="https://github.com/Graphify-Labs/graphify">Graphify</a>. This is the mean cost of one answer:</p>
+  <p><strong>So we built the graph again, and tested it for the questions that fit a graph.</strong> Claude Haiku answered twelve new questions without a graph, with frugly 0.1.0-beta.9 and with <a href="https://github.com/Graphify-Labs/graphify">Graphify</a>. This is the mean cost of one answer:</p>
   <!-- COSTS -->
   <p>Cost is one side, and the answers are the other. This is everything that we counted, with the best value in bold:</p>
   <!-- SCORES -->
-  <p>The wrong files of frugly pass a function on without calling it, such as a file that registers a handler for a route. Twelve questions with one run each are few, and we wrote one of the tools: <a href="docs/measurements.html#next-to-graphify">how to read this test</a>.</p>
+  <p>An earlier version named 16 wrong files in such a test. They only register a function as the handler of a route, and do not call it. So the graph now keeps calls apart from places that hand a function on. Twelve questions with one run each are few, and we wrote one of the tools: <a href="docs/measurements.html#next-to-graphify">how to read this test</a>.</p>
   <p>The gate also had its moment in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
   </section>
 

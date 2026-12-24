@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `--affected` and `--diff` now keep [calls apart from places that only hand a function on](docs/search.md#ask-the-graph-yourself), such as a file that registers a
+  handler for a route. Before, both stood in one list, and an agent took all of them for callers.
+- In Go, a type from what a method gives back is known, also through an interface: `job, err := h.jobs.Find(id)`, and then `job.Show()`.
+- `--affected` names up to 40 calls that it could not link. Before, it stopped at 8, and an agent searched again by itself.
+- [The same test as before, next to Graphify](docs/measurements.md#next-to-graphify), with new questions: no wrong file in twelve answers. Before, there were 16. Without an agent, the files for 284 of 300 functions
+  in Go are exactly right. Before, there were 130.
+- In Go, more links are right: a bare type name means the same folder and never an imported one, the result of a function from another folder is known,
+  and a folder with a dot in its path is read. In TypeScript, a component with the same name as its props is found.
+- The graph of each project is built again once, because its file has a new form.
+
 ## 0.1.0-beta.8 - 2026-12-24
 
 - The graph is now a [knowledge graph](docs/search.md#what-the-graph-is). It holds named links between definitions, files and documents: calls, imports,

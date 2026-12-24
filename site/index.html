@@ -330,9 +330,9 @@ All 40 packages pass. Next, the refund email.
     <h3 id="graph-test">The two graphs, in the same test</h3>
     <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered twelve such questions with each setup. This is the mean cost of one answer.</p>
     <!-- COSTS -->
-    <h4 class="score-title">All twelve questions, in numbers</h4>
+    <h4 class="score-title">Everything we counted</h4>
     <!-- SCORES -->
-    <p class="source">24 December 2026, private projects in Go and TypeScript, one run each. Graphify worked without a model. The wrong files of frugly pass a function on without calling it. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
+    <p class="source">24 December 2026, private projects in Go and TypeScript, one run each. Graphify worked without a model. The six wrong files register a function as a handler, and do not call it. Files that our first list had left out, but that do make the call, count as neither right nor wrong. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
     <p class="source">The table above is from the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>
@@ -351,7 +351,7 @@ All 40 packages pass. Next, the refund email.
       <tbody>
         <tr><th scope="row">Compacting earlier, at 300k tokens</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
         <tr><th scope="row">Hiding routine output</th><td><b>Nothing there.</b> Of 26,699 test, build and lint runs, it would have shortened 32. That agent piped its output through <code>tail</code> already.</td></tr>
-        <tr><th scope="row">The graph</th><td><b>Not measured in long sessions.</b> For questions about what a change reaches, it lowered the cost by 35% in <a href="#graph-test">a small test</a>.</td></tr>
+        <tr><th scope="row">The graph</th><td><b>Not measured in long sessions.</b> For questions about what a change reaches, it lowered the cost by 43% in <a href="#graph-test">a small test</a>.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
     </table>

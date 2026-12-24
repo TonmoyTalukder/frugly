@@ -186,21 +186,22 @@ def runs() -> str:
     return f'<figure class="tally"><p>{total:,} runs of tests, builds and linters. The trim would have changed {RUNS[-1][0]}.</p><ul>{rows}</ul></figure>'
 
 
-# frugly 0.1.0-beta.8 and Graphify 0.9.133: the mean cost of one answer in dollars, no graph, frugly and Graphify, and the change in percent
+# frugly 0.1.0-beta.9 and Graphify 0.9.133: the mean cost of one answer in dollars, no graph, frugly and Graphify, and the change in percent
 # (docs/measurements.md, "Next to Graphify", the test of beta.8)
-COSTS = [("What does a change reach?", "6 questions", (0.0136, 0.0091, 0.0120), (0, -33, -12)),
-         ("What does my branch reach?", "2 questions", (0.0190, 0.0101, 0.0326), (0, -47, 72)),
-         ("A change in the backend: which files of the frontend?", "4 questions, two repositories", (0.0103, 0.0073, 0.0195), (0, -29, 90))]
+COSTS = [("What does a change reach?", "6 questions", (0.0119, 0.0079, 0.0126), (0, -34, 5)),
+         ("What does my branch reach?", "2 questions", (0.0222, 0.0054, 0.0186), (0, -75, -16)),
+         ("A change in the backend: which files of the frontend?", "4 questions, two repositories", (0.0105, 0.0080, 0.0173), (0, -24, 65))]
 # the same test in numbers: (what, more about it, the three values, which of them is best)
-SCORES = [("Cost of one answer", "mean", ("1.34\u00a2", "0.87\u00a2 <small>\u221235%</small>", "1.79\u00a2 <small>+34%</small>"), (1,)),
-          ("Tokens for one answer", "mean", ("435,000", "240,000 <small>\u221245%</small>", "629,000 <small>+45%</small>"), (1,)),
-          ("Time for one answer", "mean", ("37 s", "20 s <small>\u221247%</small>", "52 s <small>+39%</small>"), (1,)),
-          ("Files found", "of 95 that belong in the answers", ("94", "95", "95"), (1, 2)),
-          ("Files named that do not belong", "in all 12 answers", ("11", "16", "2"), (2,)),
-          ("Answers without any mistake", "of 12", ("9", "8", "10"), (2,)),
+SCORES = [("Cost of one answer", "mean", ("1.32\u00a2", "0.75\u00a2 <small>\u221243%</small>", "1.51\u00a2 <small>+15%</small>"), (1,)),
+          ("Tokens for one answer", "mean", ("442,000", "195,000 <small>\u221256%</small>", "548,000 <small>+24%</small>"), (1,)),
+          ("Time for one answer", "mean", ("42 s", "21 s <small>\u221251%</small>", "58 s <small>+36%</small>"), (1,)),
+          ("Files found", "of 96 that belong in the answers", ("96", "96", "96"), ()),
+          ("Wrong files named", "in all 12 answers", ("0", "0", "6"), (0, 1)),
+          ("Answers without any mistake", "of 12", ("12", "12", "11"), (0, 1)),
+          ("Without an agent, in Go", "exactly right, of 300 functions", ("\u2013", "284", "137"), (1,)),
+          ("Without an agent, in TypeScript", "exactly right, of 300 functions", ("\u2013", "299", "218"), (1,)),
           ("Calls that the graph knows", "in five projects", ("\u2013", "95–99%", "83–93%"), (1,)),
-          ("Links that are right", "in five projects", ("\u2013", "99.1–99.7%", "99.0–99.9%"), ())]
-
+          ("Links that are right", "in five projects", ("\u2013", "99.1–99.8%", "99.0–99.9%"), ())]
 
 def costs() -> str:
     """The same questions with each setup, as bars that carry their own names and numbers."""
@@ -223,7 +224,7 @@ def scores() -> str:
         cells = "".join(f'<td{" class=ours" if i == 1 else ""}>{f"<b>{value}</b>" if i in best else value}</td>'
                         for i, value in enumerate(values))
         rows.append(f'<tr><th scope="row">{title}<small>{about}</small></th>{cells}</tr>')
-    return ('<table class="score"><thead><tr><td></td><th scope="col">No graph</th><th scope="col" class="ours">frugly<small>0.1.0-beta.8</small></th>'
+    return ('<table class="score"><thead><tr><td></td><th scope="col">No graph</th><th scope="col" class="ours">frugly<small>0.1.0-beta.9</small></th>'
             f'<th scope="col">Graphify<small>0.9.133</small></th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
