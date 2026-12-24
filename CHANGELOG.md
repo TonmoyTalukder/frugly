@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.8 - 2026-12-24
 
 - The graph is now a [knowledge graph](docs/search.md#what-the-graph-is). It holds named links between definitions, files and documents: calls, imports,
   extends, implements, shows and describes. An answer says what is certain (`called by`) and what is only likely. It also shows comments such as `WHY:` and
