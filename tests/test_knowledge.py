@@ -345,6 +345,90 @@ class GoLinks(TempCase):
         self.assertNotIn("shop/handler.go", text)  # only the other Service has all the methods of that interface
 
     @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_who_registers_a_handler_does_not_call_it(self):
+        self.put("app/service.go", "package app\n\ntype Service struct{}\n\nfunc (s *Service) SaveOrder() {}\n")
+        self.put("http/handler.go", "package http\n\nimport \"example.com/shop/app\"\n\ntype Handler struct {\n\tservice *app.Service\n}\n\n"
+                 "func (h *Handler) Post() {\n\th.service.SaveOrder()\n}\n\nfunc (h *Handler) PostTwice() {\n\th.Post()\n}\n")
+        self.put("route/orders.go", "package route\n\nimport \"example.com/shop/http\"\n\n"
+                 "func Register(r Router, h *http.Handler) {\n\tr.Post(\"/orders\", h.Post)\n}\n\n"
+                 "func Start(r Router, h *http.Handler) {\n\tRegister(r, h)\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            lines = answers.affected(code, "SaveOrder", 3)
+        self.assertEqual(lines[lines.index("step 2: 1 in the code, 0 in tests"):], [
+            "step 2: 1 in the code, 0 in tests", "  http/handler.go: Handler.PostTwice 13-15",
+            f"step 2{answers.OTHER}: 1 in the code, 0 in tests", "  route/orders.go: Register 5-7",
+            "step 3: 0 in the code, 0 in tests",
+            f"step 3{answers.OTHER}: 1 in the code, 0 in tests", "  route/orders.go: Start 9-11"])
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_call_counts_more_than_a_hand_on(self):
+        self.put("shop.go", "package shop\n\nfunc saveOrder() {}\n\nfunc give() {\n\trun(saveOrder)\n}\n\n"
+                 "func both() {\n\trun(saveOrder)\n\tsaveOrder()\n}\n\nfunc late() {\n\trun(saveOrder)\n\tboth()\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            text = "\n".join(answers.affected(code, "saveOrder"))
+        self.assertIn("step 1: 1 in the code, 0 in tests\n  shop.go: both 9-12\nstep 1, not by calls alone", text)
+        self.assertIn("step 2: 1 in the code, 0 in tests\n  shop.go: late 14-17", text)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_what_a_function_of_another_folder_gives(self):
+        self.put("app/server/server.go", "package server\n\ntype Server struct{}\n\nfunc New() (*Server, error) {\n\treturn &Server{}, nil\n}\n\n"
+                 "func (s *Server) Start() {}\n")
+        self.put("app/client/client.go", "package client\n\ntype Client struct{}\n\nfunc New() *Client {\n\treturn &Client{}\n}\n\n"
+                 "func (c *Client) Start() {}\n")
+        self.put("cmd/main.go", "package main\n\nimport \"example.com/shop/app/server\"\n\n"
+                 "func main() {\n\ts, _ := server.New()\n\ts.Start()\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            mine, other = (code.defs(f"{name}.Start")[0] for name in ("Server", "Client"))
+            self.assertEqual([e["name"] for e in code.edges(mine)], ["main"])
+            self.assertEqual(code.edges(other), [])
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_bare_name_means_this_folder_and_not_an_import(self):
+        self.put("app/stock/service.go", "package stock\n\ntype Service struct{}\n\nfunc Count() int {\n\treturn 1\n}\n")
+        self.put("app/orders/service.go", "package orders\n\ntype Service struct{}\n\nfunc (s *Service) resolve() {}\n")
+        self.put("app/orders/get.go", "package orders\n\nimport \"example.com/shop/app/stock\"\n\n"
+                 "func (s *Service) Get() {\n\tstock.Count()\n\ts.resolve()\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            self.assertEqual([e["name"] for e in code.edges(code.defs("resolve")[0])], ["Get"])
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_what_a_method_gives(self):
+        self.put("app/jobs/service.go", "package jobs\n\ntype Job struct{ owner *Owner }\n\nfunc (j *Job) Show() {}\n\ntype Owner struct{}\n\n"
+                 "func (o *Owner) Tell() {}\n\ntype Service struct{}\n\nfunc (s *Service) Find(id int) (*Job, error) {\n\treturn nil, nil\n}\n")
+        self.put("app/other/job.go", "package other\n\ntype Job struct{}\n\nfunc (j *Job) Show() {}\n")
+        self.put("http/handler.go", "package http\n\nimport (\n\t\"example.com/shop/app/jobs\"\n\t\"example.com/shop/app/other\"\n)\n\n"
+                 "type finder interface {\n\tFind(id int) (*jobs.Job, error)\n}\n\n"
+                 "type Handler struct {\n\tservice *jobs.Service\n\tfinder finder\n}\n\n"
+                 "func (h *Handler) One() {\n\tjob, err := h.service.Find(1)\n\tjob.Show()\n}\n\n"
+                 "func (h *Handler) Two() {\n\tif job, err := h.finder.Find(1); err == nil {\n\t\tjob.Show()\n\t}\n}\n\n"
+                 "func (h *Handler) Three() {\n\tjob, _ := h.service.Find(1)\n\tjob.owner.Tell()\n}\n\nvar _ other.Job\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            called = {f"{r['path']}:{r['name']}": sorted(e["name"] for e in code.edges(r) if e["link"] == "calls")
+                      for name in ("Show", "Tell") for r in code.defs(name)}
+        self.assertEqual(called, {"app/jobs/service.go:Show": ["One", "Two"], "app/other/job.go:Show": [],
+                                  "app/jobs/service.go:Tell": ["Three"]})
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_component_with_the_name_of_its_props(self):
+        self.put("Cohorts.tsx", "interface Cohorts {\n  id: number\n}\n\nexport function Cohorts({ id }: Cohorts) {\n  return <p>{id}</p>\n}\n")
+        self.put("Page.tsx", "import { Cohorts } from './Cohorts'\n\nexport function Page() {\n  return <Cohorts id={1} />\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            found = {r["kind"]: [e["name"] for e in code.edges(r)] for r in code.defs("Cohorts")}
+        self.assertEqual(found, {"func": ["Page"], "interface": []})
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
     def test_a_package_with_another_name_than_its_folder_and_a_new_object(self):
         self.put("app/stock_items/service.go", "package stockitems\n\ntype Service struct{}\n\nfunc NewService() *Service {\n"
                  "\treturn &Service{}\n}\n\nfunc (s *Service) Load() {}\n\nfunc Sort() {}\n")

@@ -149,6 +149,18 @@ what it finds beside the links: `finds no other place`, or the calls and places 
 `frugly graph shop/orders.py:create`. `--affected` follows only that one. A call that stands in no function, such as `const save = handler(orders)`, is
 listed with its line. Places where the name is no call are listed, and not followed.
 
+**A call, or only handed on?** `r.Post("/orders", h.Create)` gives `Create` to a router, but does not call it. Each step names the calls first. Such places, and
+requests over HTTP in the same repository, come after them under their own heading, with what calls them:
+
+```text
+step 2: 1 in the code, 0 in tests
+  http/orders.go: Handler.CreateTwice 13-15
+step 2, not by calls alone (handed on, or requested over HTTP): 1 in the code, 0 in tests
+  route/orders.go: Register 5-7
+```
+
+A place in the second list can still break when you change the parameters of the function. A call through an interface counts as a call.
+
 You can also ask your agent for it: *"Use `frugly graph` to find what a change of `Orders.create` reaches."*
 
 ## What a branch reaches
@@ -299,8 +311,8 @@ on, in December 2026, and checked each answer against a list of facts:
 questions. The gain was in Go code where many functions share a name. Two of the answers missed files at first, and we fixed the causes. For simple questions
 there was no gain. [The numbers, and what they do not show](measurements.md#what-does-a-change-reach).
 
-**Next to Graphify,** twelve new questions cost 35% less with frugly 0.1.0-beta.8 than without a graph. Four were about a frontend and its backend, and two about a branch. The
-answers had every file, and also 16 files that only pass a function on. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
+**Next to Graphify,** twelve new questions cost 43% less with frugly 0.1.0-beta.9 than without a graph. Four were about a frontend and its backend, and two about a branch. The
+answers had every file, and no wrong one. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
 
 In a long working session each step costs more than in these short tests, so it could save more there. We have not measured
 that, nor the switch between the two. This is why frugly compares in your own project, and goes back to the map when the

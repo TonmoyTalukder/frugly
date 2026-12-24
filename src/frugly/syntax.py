@@ -168,6 +168,15 @@ _QUERIES: dict[str, tuple[str, str, str]] = {
 (function_declaration name: (identifier) @gives result: (parameter_list . (parameter_declaration type: [
   (type_identifier) @type
   (pointer_type (type_identifier) @type) (qualified_type) @type (pointer_type (qualified_type) @type)])))
+(method_declaration receiver: (parameter_list (parameter_declaration type: [(type_identifier) @of
+  (pointer_type (type_identifier) @of)])) name: (field_identifier) @gives result: [(type_identifier) @type
+  (pointer_type (type_identifier) @type) (qualified_type) @type (pointer_type (qualified_type) @type)
+  (parameter_list . (parameter_declaration type: [(type_identifier) @type (pointer_type (type_identifier) @type)
+    (qualified_type) @type (pointer_type (qualified_type) @type)]))])
+(method_elem name: (field_identifier) @gives result: [(type_identifier) @type
+  (pointer_type (type_identifier) @type) (qualified_type) @type (pointer_type (qualified_type) @type)
+  (parameter_list . (parameter_declaration type: [(type_identifier) @type (pointer_type (type_identifier) @type)
+    (qualified_type) @type (pointer_type (qualified_type) @type)]))])
 """),
     "rust": ("rust", "language", """
 (function_item name: (identifier) @name) @func
@@ -834,11 +843,15 @@ def read(text: str, ending: str) -> Facts | None:
             place, _, last = (made or last_part(kind)).rpartition(".")
             if made and not place:  # a function of this folder: its result says the type
                 last = f"(){last}"
+            elif made and name == "go":  # of another folder: its result says the type there
+                place = f"(){place}"
             elif made:  # by custom, NewStore gives a Store
                 last = last[3:] if re.match(r"New[A-Z]", last) else ""
             kind = f"{place}#{last}" if place and last else last
             if last[:1].isupper() or name == "fortran" or (name == "go" and last and last not in _SIMPLE):
-                for node in found[what]:
+                if what == "gives" and "of" in found:  # a method: the type that has it says whose result this is
+                    what = "()" + say(found["of"][0])
+                for node in found[what if what in found else "gives"]:
                     types.append((what, node.start_byte, say(node).lstrip("$@"), kind))
         else:
             kind = next((k for k in found if k in ("calls", "passes", "inherits", "implements", "renders")), "")
@@ -860,30 +873,35 @@ def read(text: str, ending: str) -> Facts | None:
                 (d[0] for d in _around(holders, item[5], item) if d[1] in _HOLDS or d[1] == "func"), "")
     def full(kind: str) -> str:
         place, mark, last = kind.rpartition("#")
-        return f"{packages.get(place, place)}#{last}" if mark else aliases.get(kind, kind)
+        made, place = "()" * place.startswith("()"), place.removeprefix("()")
+        return f"{made}{packages.get(place, place)}#{last}" if mark else aliases.get(kind, kind)
 
     scopes: dict[tuple, str] = {}
     fields, taken = [], []
     for what, at, title, kind in types:
         around = _around(holders, at)
-        if what == "gives":
-            fields.append(("()", title, full(kind)))
+        if what == "gives":  # in an interface it is a method, else a function
+            fields.append(("()" + next((d[0] for d in around if d[1] in _HOLDS), ""), title, full(kind)))
+        elif what.startswith("()"):
+            fields.append((what, title, full(kind)))
         elif what == "field":
             owner = next((d[0] for d in around if d[1] in _HOLDS), "") or next(
                 (n for a, b, n in inside if a < at <= b), "")
             if owner:
                 fields.append((owner, title, full(kind)))
         elif kind.startswith("="):
-            taken.append((at, title, kind[1:], around))
+            taken.append((at, title, kind[1:], "", around))
+        elif kind.startswith("()") and "#" in kind and kind[2:].rpartition("#")[0] not in packages:
+            taken.append((at, title, *kind[2:].rpartition("#")[::2], around))  # `job := h.jobs.Find(id)`
         else:
             scopes[around[0][5] if around else -1, title] = full(kind)
             if not around:  # one object for the whole project, such as `export const store: Store = ...`
                 fields.append(("", title, full(kind)))
-    for _, title, value, around in taken:
+    for _, title, value, made, around in sorted(taken, key=lambda t: t[0]):
         on = _receiver(value, around, next((d[4] for d in around if d[1] == "func" and d[4]), ""), scopes, fields,
                        {**aliases, **packages})
         if on.startswith(":") and around:
-            scopes.setdefault((around[0][5], title), on[1:])
+            scopes.setdefault((around[0][5], title), f"()={on[1:]}>{made}" if made else on[1:])
     result = []
     for at, kind, title, on, line in refs:
         if kind == "renders" and not title[:1].isupper():

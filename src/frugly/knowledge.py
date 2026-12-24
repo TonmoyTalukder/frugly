@@ -158,6 +158,9 @@ class _Links:
         near = [r for r in rows if r[1] == file]
         if near:
             return near[0], 1
+        if self.family[file] == "go":  # a bare name is never one of an imported folder
+            rows = [r for r in rows if self.folder[r[1]] == self.folder[file]] or [
+                r for r in rows if r[1] not in self.imports[file]]
         near = [r for r in rows if r[1] in self.imports[file]]
         if len({r[1] for r in near}) > 1 and (file, name) in self.source:  # the import says which one
             homes = {self.number[p] for p in self.find(self.paths[file], self.source[file, name])}
@@ -212,14 +215,30 @@ class _Links:
                 return rows[0]
         return found[0] if len({kind for kind, _ in found}) == 1 else ("", file)
 
+    def said(self, text: str, file: int) -> tuple[str, int]:
+        """The type that `Type.field`, `()function` or `()=Type>method` stands for, and the file that says so."""
+        if text.startswith("()="):  # what a method gives
+            before, _, last = text[3:].rpartition(">")
+            made, _, field = last.partition(".")
+            kind, home = self.said(before, file)
+            found = self.type_of(kind, home) if kind else None
+            method = self.method(found[0], kind.rpartition("#")[2], made) if found else None
+            row = method[0] if method else (0, 0, "", "")
+            kind, home = next((r for r in self.fields.get((f"(){row[3]}", made), ()) if r[1] == row[1]), ("", file))
+            return self.field(kind, field, home) if kind and field else (kind, home)
+        place, mark, last = text.rpartition("#")  # the place can have a dot: example.com/shop#Store.items
+        kind, _, field = last.partition(".")
+        kind, home = place + mark + kind, file
+        if kind.startswith("()"):  # what a function of this folder gives, or of the folder that Go names
+            place, _, made = kind[2:].rpartition("#")
+            here = [row for row in self.fields.get(("()", made), ()) if (
+                self.at((0, row[1]), place) if place else self.folder[row[1]] == self.folder[file])]
+            custom = made[3:] if re.match(r"New[A-Z]", made) else ""  # by custom, NewStore gives a Store
+            kind, home = here[0] if here else (f"{place}#{custom}" if place and custom else custom, file)
+        return self.field(kind, field, home) if field else (kind, home)
+
     def on_type(self, on: str, name: str, file: int) -> tuple[tuple, int] | None:
-        kind, _, field = on[1:].partition(".")
-        home = file
-        if kind.startswith("()"):  # what a function of this folder gives. By custom, NewStore gives a Store
-            here = [row for row in self.fields.get(("()", kind[2:]), ()) if self.folder[row[1]] == self.folder[file]]
-            kind, home = here[0] if here else (kind[5:] if re.match(r"\(\)New[A-Z]", kind) else "", file)
-        if field:
-            kind, home = self.field(kind, field, home)
+        kind, home = self.said(on[1:], file)
         found = self.type_of(kind, home) if kind else None
         if not found and kind and self.family[file] in _MODULES:  # in Lua nothing says that a table is a type
             return self.member(kind, name, file)
@@ -313,8 +332,9 @@ class _Links:
                 else:
                     self.open.add((number, file, -line))
                 continue
+            shown = [r for r in self.named[name] if not r[3]]  # a component can have the same name as its props
             found = self.call(name, on, file) if kind == "calls" else self.pick(
-                [r for r in self.named[name] if not r[3]], file, name)
+                [r for r in shown if r[2] in ("func", "class")] or shown, file, name)
             if found:
                 self.add(source, found[0][0], kind, found[1], line)
             else:

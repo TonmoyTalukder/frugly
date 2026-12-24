@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .config import cache_dir
 
-VERSION = "5"
+VERSION = "8"
 KEEP_DAYS = 30
 MAX_FILE = 600_000     # a larger file is data or generated
 MAX_FILES = 40_000

@@ -43,10 +43,9 @@ and the graph by itself. The graph of 0.1.0-beta.7
 
 - [ ] Functions inside an object, such as the actions of a Zustand store (`{ clear: () => ... }`), are not definitions yet. The graph takes their calls
       for calls of the whole store, so `--affected` names too many files there.
-- [ ] `--affected` and `--diff` follow a function that is only passed on, such as `r.Get("/", h.List)`, like a call. Say which places call it, and which only pass it on. In the
-      [test next to Graphify](measurements.md#next-to-graphify), all wrong files came from this.
-- [ ] In Go, the graph knows what a function gives back only for functions of the same folder. When a variable gets its type from a function in
-      another folder, its calls are missing, unless the function follows the custom `NewStore` gives a `Store`.
+- [ ] In Go, a type counts for an interface when it has methods with the same names. The parameters are not compared, so a call of a small interface, such as
+      one with only `Start`, can lead to a type that does not fit.
+- [ ] In Go, the graph does not know the type of a variable that runs over a list or a map, such as `for _, order := range orders`. Its calls are shown without a link.
 - [ ] Does [`first`](search.md#map-or-graph) save more than `auto` in real sessions? If it does, it could become the default.
 - [ ] Repeat the [test next to Graphify](measurements.md#next-to-graphify) with more runs, in projects that are not ours.
 - [ ] Test the [routes](search.md#frontend-and-backend) with real projects in more than Go and Next.js, and link calls over GraphQL and gRPC.
