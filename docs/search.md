@@ -299,8 +299,8 @@ on, in December 2026, and checked each answer against a list of facts:
 questions. The gain was in Go code where many functions share a name. Two of the answers missed files at first, and we fixed the causes. For simple questions
 there was no gain. [The numbers, and what they do not show](measurements.md#what-does-a-change-reach).
 
-**In a second test, next to Graphify,** nine new questions cost 44% less than without a graph. Three were about a frontend and its backend, and two about a branch. One of the
-answers missed three files, because frugly did not list calls that stand outside of a function. It does now. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
+**Next to Graphify,** twelve new questions cost 35% less with frugly 0.1.0-beta.8 than without a graph. Four were about a frontend and its backend, and two about a branch. The
+answers had every file, and also 16 files that only pass a function on. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
 
 In a long working session each step costs more than in these short tests, so it could save more there. We have not measured
 that, nor the switch between the two. This is why frugly compares in your own project, and goes back to the map when the

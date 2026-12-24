@@ -421,64 +421,56 @@ route and 13 had none. We looked at those without a route: most were real mistak
 
 ### Next to Graphify
 
-On 24 December 2026 we gave [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.133 the same five projects and the same questions. It read the code only, on
-our own computer, without a model. We asked its command `callers`, which fits these questions best.
+On 24 December 2026 we compared frugly 0.1.0-beta.8 with [Graphify](https://github.com/Graphify-Labs/graphify) 0.9.133, on the same projects and questions. Graphify read the
+code only, on our own computer, without a model. frugly had [the parser](search.md#a-real-parser). All numbers here come from the code that was released as beta.8.
+
+**The agent.** Claude Haiku answered twelve new questions with each setup, one run each, in copies of a backend in Go and its frontend in TypeScript. A fixed random draw
+chose the functions from the lists of the compiler, and the routes from the frontend. Mean of one answer:
+
+| | No graph | frugly | Graphify |
+|---|---|---|---|
+| Six questions "what does a change reach?" | $0.0136, 418,000 tokens | **$0.0091** (−33%), 201,000 | $0.0120 (−12%), 338,000 |
+| Two questions about a branch | $0.0190, 705,000 tokens | **$0.0101** (−47%), 325,000 | $0.0326 (+72%), 807,000 |
+| Four questions across two repositories | $0.0103, 325,000 tokens | **$0.0073** (−29%), 254,000 | $0.0195 (+90%), 977,000 |
+
+All twelve together:
+
+| | No graph | frugly | Graphify |
+|---|---|---|---|
+| Cost of one answer | $0.0134 | **$0.0087** (−35%) | $0.0179 (+34%) |
+| Tokens for one answer | 435,000 | **240,000** (−45%) | 629,000 (+45%) |
+| Steps of the agent | 7.5 | **4.7** | 9.8 |
+| Time for one answer | 37 s | **20 s** (−47%) | 52 s (+39%) |
+| Files found, of 95 that belong in the answers | 94 | **95** | **95** |
+| Files named that do not belong | 11 | 16 | **2** |
+| Answers without any mistake, of 12 | 9 | 8 | **10** |
+
+- **frugly was cheaper in ten of the twelve questions,** and Graphify in two. For the plain question it was four and two.
+- **Graphify's answers were cleaner.** All 16 wrong files of frugly are places that pass a function on without calling it, such as a file that registers a handler for
+  a route. We asked for calls only, so they count as wrong. The agent without a graph named ten files of this kind, and with Graphify one.
+- **For a branch and across repositories, frugly has a command for the question.** Graphify got its commands `callers`, `affected` and `query`, with the graphs of
+  both repositories merged. Names such as `List` exist more than 100 times there. Graphify said "ambiguous", and the agent searched by itself. We did not try its `prs`, which names
+  the areas that an open pull request touches.
+- **One answer weighs a lot.** One question about a branch cost $0.0545 with Graphify. Without this question the means are −32% for frugly and +19% for Graphify.
 
 **The links.** Here the compiler decides alone what counts: which file calls which definition, without test files and generated code. That is stricter than the
 table [above](#are-the-links-right), so the numbers for frugly are lower here.
 
-| Project | Graphify, right and found | frugly with the parser, right and found |
+| Project | Graphify, right and found | frugly, right and found |
 |---|---|---|
-| Go, 3,461 files | 99.0% and 93.0% | 99.1% and 96.7% |
-| Go, 3,257 files | 98.8% and 79.3% | 99.7% and 95.0% |
-| TypeScript, 2,967 files | 99.9% and 88.4% | 99.5% and 96.4% |
+| Go, 3,461 files | 99.0% and 93.1% | 99.1% and 96.6% |
+| Go, 3,257 files | 99.6% and 83.7% | 99.7% and 98.6% |
+| TypeScript, 2,967 files | 99.9% and 88.5% | 99.5% and 96.5% |
 | TypeScript, 1,790 files | 99.6% and 83.5% | 99.5% and 95.8% |
 | TypeScript, 704 files | 99.8% and 83.4% | 99.3% and 94.7% |
 
-In test files Graphify does not list calls inside `it(...)`: it found 9% and 13% of the calls in the two projects with such tests, and frugly 94% in both.
+In test files Graphify does not list calls inside `it(...)`: it found 9% and 14% of the calls in the two projects with such tests, and frugly 94% in both.
 
-**The agent, first test.** Claude Haiku answered twelve questions "what does a change reach?" with each setup, one run each. Six are the ones from above. For the other six, a
-fixed random draw chose the functions. Mean of one answer:
+**Two tests before the release** had 21 other questions, with versions of frugly that were not finished. There frugly cost 24%, 59% and 44% less than no graph, and Graphify 10%
+less, 7% more and 2% more. With frugly two of the 21 answers missed files, and with Graphify none. They led to changes in frugly, so they are not a test of beta.8.
 
-| | No graph | frugly | Graphify |
-|---|---|---|---|
-| Six new questions, each name exists once: cost | $0.0115 | $0.0088 (−24%) | $0.0103 (−10%) |
-| The same: tokens | 365,000 | 282,000 | 332,000 |
-| Six older questions, four with a name that exists many times: cost | $0.0182 | $0.0074 (−59%) | $0.0195 (+7%) |
-| The same: tokens | 519,000 | 223,000 | 643,000 |
-
-- **The six new questions are the fair ones,** because we had repaired frugly with the older ones. There the difference between the two tools can be chance:
-  Graphify was cheaper in two, frugly in three, and one was equal.
-- **All answers with Graphify had every file with code.** With frugly one of twelve missed a file, which we fixed. Two answers with Graphify also named files that do not belong.
-- **When a name exists many times,** Graphify said "ambiguous" in three of four questions, also with the file in front of the name, and the agent searched by itself.
-- **Graphify checks its own answer** with a text search and shows what the graph missed. That made agents complete the list. frugly does this only in part.
-- **The test showed a fault of ours:** with the parser, frugly did not see TypeScript calls such as `await api.get<Row>()`. One question had to work around that. It is
-  fixed, and the numbers for links are from after the fix.
-
-**The agent, second test.** After the new commands we tested again on the same day, with nine other questions and one run each. A fixed random draw chose the functions
-from the lists of the compiler, and the routes from the frontend, not from our graph. frugly stayed as it was until all answers were in. Mean of one answer:
-
-| | No graph | frugly | Graphify |
-|---|---|---|---|
-| Four questions "what does a change reach?" | $0.0122, 300,000 tokens | $0.0062 (−49%), 185,000 | $0.0069 (−43%), 227,000 |
-| Two questions about a branch | $0.0195, 656,000 tokens | $0.0132 (−32%), 545,000 | $0.0255 (+30%), 956,000 |
-| Three questions across two repositories | $0.0153, 615,000 tokens | $0.0080 (−48%), 256,000 | $0.0191 (+25%), 889,000 |
-| All nine | $0.0149, 484,000 tokens | $0.0083 (−44%), 289,000 | $0.0151 (+2%), 610,000 |
-| Files with code that were missed, in all answers | 0 | **3** | 0 |
-| Files that do not belong, in all answers | 1 | **3** | 1 |
-
-- **For the plain question both graphs help about equally.** Graphify was cheaper in two of the four, frugly in the other two.
-- **The answers with Graphify were more complete.** frugly missed three files in one question about a branch, and in the other it listed three files that only register a
-  route. Graphify's text search found the three files that its own graph did not have.
-- **Across repositories and for a branch, frugly has a command for the question,** and we gave Graphify only `callers`, with the graphs of both repositories merged. We did not try its `prs`, which names the areas that an open pull request touches. In four
-  of these five questions the name exists more than 30 times. Graphify said "ambiguous", and the agent searched by itself.
-- **The test showed two faults of ours, which are fixed.** frugly did not list calls that stand outside of a function, such as `const update = makeHandler(orders)`. And in Go
-  it did not follow an interface when a type and its methods are in different files. We repeated the two questions with the fix: the three files were there, and the second answer
-  named the caller behind the interface at once. The table is from before the fix.
-- Callers behind an interface count neither as right nor as wrong, because our list from the compiler does not have them.
-
-**Read both tests with care.** We wrote frugly, chose the kinds of question, and know our tool better. Few questions with one run each can differ by chance. Graphify also
-links documents and images with a model, and these tests do not look at that.
+**Read this with care.** We wrote frugly, chose the kinds of question, and know our tool better. Twelve questions with one run each, in two projects, can
+differ by chance. Graphify also links documents and images with a model, and this test does not look at that.
 
 ### Asking a graph first
 

@@ -79,19 +79,24 @@ Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-ch
 
 ### The two graphs, in the same test
 
-On 24 December 2026 Claude Haiku answered nine new questions with each setup, one run each. Mean cost of one answer:
+On 24 December 2026 Claude Haiku answered twelve new questions with frugly 0.1.0-beta.8, with Graphify 0.9.133 and without a graph, one run each:
 
 | | No graph | frugly | Graphify |
 |---|---|---|---|
-| What does a change reach? (4 questions) | $0.0122 | **$0.0062** (−49%) | $0.0069 (−43%) |
-| What does a branch reach? (2) | $0.0195 | **$0.0132** (−32%) | $0.0255 (+30%) |
-| A change in the backend: which files of the frontend? (3) | $0.0153 | **$0.0080** (−48%) | $0.0191 (+25%) |
-| Files that were missed, in all nine | **0** | 3 | **0** |
-| Files that do not belong, in all nine | **1** | 3 | **1** |
+| What does a change reach? (6 questions) | $0.0136 | **$0.0091** (−33%) | $0.0120 (−12%) |
+| What does a branch reach? (2) | $0.0190 | **$0.0101** (−47%) | $0.0326 (+72%) |
+| A change in the backend: which files of the frontend? (4) | $0.0103 | **$0.0073** (−29%) | $0.0195 (+90%) |
+| **All twelve:** cost of one answer | $0.0134 | **$0.0087** (−35%) | $0.0179 (+34%) |
+| Tokens for one answer | 435,000 | **240,000** (−45%) | 629,000 (+45%) |
+| Time for one answer | 37 s | **20 s** (−47%) | 52 s (+39%) |
+| Files found, of 95 that belong in the answers | 94 | **95** | **95** |
+| Files named that do not belong | 11 | 16 | **2** |
+| Answers without any mistake, of 12 | 9 | 8 | **10** |
+| Calls that the graph knows, in five projects | – | **95–99%** | 83–93% |
+| Links that are right, in five projects | – | 99.1–99.7% | 99.0–99.9% |
 
-**The links:** both had about 99% of their links right in five projects. frugly found 95% to 97% of the calls, and Graphify 79% to 93%. For
-the question "what does a change reach?", the cost with both was close when a name exists once. When it exists many times, or for a branch or two repositories, frugly
-needed far less. But the answers with Graphify were more complete in our last test: frugly missed three files in one of nine answers, which we then fixed.
-[Both tests, and why you should read them with care](measurements.md#next-to-graphify).
+**frugly was cheaper and faster, and Graphify named fewer wrong files.** The wrong files of frugly pass a function on without calling it, such as a file
+that registers a handler for a route. We wrote one of the two tools, and twelve questions are few.
+[The whole test, and why you should read it with care](measurements.md#next-to-graphify).
 
 Is something wrong or out of date here? [Report it](https://github.com/TonmoyTalukder/frugly/issues).

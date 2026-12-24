@@ -509,12 +509,13 @@ kbd {
 .day .curve { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; }
 .day .at circle { fill: #fff; } .day .at .ring { fill: var(--saffron); opacity: 0.32; transition: opacity 0.2s, r 0.3s var(--ease); }
 .day:has(a[href="#trim"]:is(:hover, :focus-visible)) .at-trim .ring, .day:has(a[href="#gate"]:is(:hover, :focus-visible)) .at-gate .ring,
-.day:has(a[href="#recap"]:is(:hover, :focus-visible)) .at-recap .ring, .day:has(a[href="#idle"]:is(:hover, :focus-visible)) .at-idle .ring { opacity: 0.9; r: 19px; }
+.day:has(a[href="#recap"]:is(:hover, :focus-visible)) .at-recap .ring, .day:has(a[href="#idle"]:is(:hover, :focus-visible)) .at-idle .ring,
+.day:has(a[href="#search"]:is(:hover, :focus-visible)) .at-search .ring, .day:has(a[href="#graph"]:is(:hover, :focus-visible)) .at-graph .ring { opacity: 0.9; r: 19px; }
 @media (prefers-reduced-motion: no-preference) { .day .curve { animation: day 2.2s var(--ease) both; } @keyframes day { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } }
-.day ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #263055; }
-.day li + li { border-left: 1px solid #263055; }
+.day ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #263055; }
+.day li + li { border-left: 1px solid #263055; } .day li:nth-child(3n + 1) { border-left: 0; } .day li:nth-child(n + 4) { border-top: 1px solid #263055; }
 .day li a { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; height: 100%; align-content: start; padding: 16px 18px; color: #c3c9dd; transition: background 0.2s; }
-.day li:first-child a { padding-left: 4px; }
+.day li:nth-child(3n + 1) a { padding-left: 4px; }
 .day li a:hover { background: #151d38; text-decoration: none; } .day li a:focus-visible { outline-color: #fff; outline-offset: -3px; }
 .day li time { color: #ffb35c; font-size: 0.92rem; } .day li b { color: #fff; font-size: 1.1rem; font-weight: 600; } .day li span { grid-column: 1 / -1; font-size: 0.95rem; line-height: 1.45; }
 .day figcaption { margin-top: 10px; font-size: 0.86rem; color: #8b95b8; }
@@ -546,8 +547,15 @@ kbd {
 .tally i { grid-column: 1 / -1; height: 14px; border-radius: 7px; background: linear-gradient(var(--fill, #a9adc0), var(--fill, #a9adc0)) 0 0 / max(4px, var(--w)) 100% no-repeat var(--bg-soft); }
 .tally .hot { --fill: var(--saffron); }
 
-.graph-facts { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px clamp(24px, 3.4vw, 48px); color: var(--ink-2); font-size: 0.98rem; line-height: 1.55; } .graph-facts b { color: var(--ink); font-weight: 600; }
-@media (max-width: 860px) { .graph-facts { grid-template-columns: minmax(0, 1fr); } }
+.score-title { margin: 44px 0 14px; color: var(--ink); font-size: 1.05rem; font-weight: 600; }
+.score, .doc .score { display: table; width: 100%; margin: 0 0 26px; border-collapse: collapse; font-size: 0.97rem; font-variant-numeric: tabular-nums; }
+.score :is(th, td), .doc .score :is(th, td) { width: 19%; padding: 12px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-2); font-weight: 400; text-align: right; vertical-align: baseline; }
+.score tr > :first-child, .doc .score tr > :first-child { width: auto; padding-left: 0; text-align: left; }
+.score tbody th, .doc .score tbody th { color: var(--ink); font-weight: 500; } .score tbody th small { display: block; color: var(--ink-3); font-size: 0.88rem; font-weight: 400; }
+.score thead :is(th, td), .doc .score thead :is(th, td) { border-top: 0; color: var(--ink); font-weight: 600; vertical-align: bottom; } .score thead small { display: block; color: var(--ink-3); font-size: 0.82rem; font-weight: 400; }
+.score .ours, .doc .score .ours { background: color-mix(in srgb, var(--saffron) 9%, transparent); }
+.score td b { color: var(--ink); font-weight: 650; } .score td small { display: inline-block; min-width: 3.1em; color: var(--ink-3); font-size: 0.88rem; font-weight: 400; }
+@media (max-width: 640px) { .score, .doc .score { font-size: 0.86rem; } .score :is(th, td), .doc .score :is(th, td) { padding: 10px 6px; } .score td small { display: block; min-width: 0; } }
 
 /* the same question with several tools: each bar has its name and its number */
 .versus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 3.4vw, 48px); margin: 26px 0 0; }
@@ -605,7 +613,7 @@ kbd {
   .article section > h2, #data-flow, #high-level, #algorithms, .low > details { scroll-margin-top: 44px; }
 }
 @media (max-width: 760px) {
-  .day ol { grid-template-columns: minmax(0, 1fr); } .day li + li { border-left: 0; border-top: 1px solid #263055; } .day li a, .day li:first-child a { padding: 13px 2px; }
+  .day ol { grid-template-columns: minmax(0, 1fr); } .day li + li { border-left: 0; border-top: 1px solid #263055; } .day li a, .day li:nth-child(3n + 1) a { padding: 13px 2px; }
   .doc .trio, .doc .rules, .trade { grid-template-columns: minmax(0, 1fr); } .doc .trio li, .doc .rules li { padding: 11px 0 13px; } .trade > div { padding-bottom: 12px; }
   .beside, .never > div { grid-template-columns: minmax(0, 1fr); }
   .swap, .swap.even { grid-template-columns: minmax(0, 1fr); } .swap-arrow { margin: 0 auto; transform: rotate(90deg); }

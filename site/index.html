@@ -328,14 +328,11 @@ All 40 packages pass. Next, the refund email.
     </div>
     <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our first graph saved nothing in long searches, and the new one saves nothing for simple questions. So frugly compares in your project, and stops it where it clearly costs more. Do you want the graph first anyway? <code>frugly set search.mode first</code></p>
     <h3 id="graph-test">The two graphs, in the same test</h3>
-    <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered nine such questions with each setup. This is the mean cost of one answer.</p>
+    <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered twelve such questions with each setup. This is the mean cost of one answer.</p>
     <!-- COSTS -->
-    <ul class="graph-facts">
-      <li><b>frugly was cheaper.</b> For the first kind of question the two are close. For branches and two repositories frugly has commands of its own. In four of those five questions, Graphify could not tell functions with the same name apart.</li>
-      <li><b>Graphify was more complete.</b> It missed no file in nine answers. frugly missed three files in one of them. We have fixed the fault.</li>
-      <li><b>Both are right about 99% of the time</b> when they say that one function calls another. frugly found 95% to 97% of all calls, and Graphify 79% to 93%.</li>
-    </ul>
-    <p class="source">24 December 2026, private projects in Go and TypeScript, Graphify 0.9.133 without a model, one run each. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
+    <h4 class="score-title">All twelve questions, in numbers</h4>
+    <!-- SCORES -->
+    <p class="source">24 December 2026, private projects in Go and TypeScript, one run each. Graphify worked without a model. The wrong files of frugly pass a function on without calling it. We wrote frugly and chose the kinds of question. <a href="docs/measurements.html#next-to-graphify">How we tested, and what it does not show</a></p>
     <p class="source">The table above is from the documentation of each tool, on 23 December 2026. <a href="docs/comparison.html">The full comparison, with sources</a></p>
   </div>
 </section>
@@ -354,7 +351,7 @@ All 40 packages pass. Next, the refund email.
       <tbody>
         <tr><th scope="row">Compacting earlier, at 300k tokens</th><td><b>Most of it.</b> It is one setting, which <code>frugly init</code> writes. The wait during a failing check makes it safe while you debug.</td></tr>
         <tr><th scope="row">Hiding routine output</th><td><b>Nothing there.</b> Of 26,699 test, build and lint runs, it would have shortened 32. That agent piped its output through <code>tail</code> already.</td></tr>
-        <tr><th scope="row">The graph</th><td><b>Not measured in long sessions.</b> For questions about what a change reaches, it lowered the cost by 44% in <a href="#graph-test">a small test</a>.</td></tr>
+        <tr><th scope="row">The graph</th><td><b>Not measured in long sessions.</b> For questions about what a change reaches, it lowered the cost by 35% in <a href="#graph-test">a small test</a>.</td></tr>
         <tr><th scope="row">Cutting long command output</th><td><b>At most 2%.</b> The option exists, and it is off.</td></tr>
       </tbody>
     </table>

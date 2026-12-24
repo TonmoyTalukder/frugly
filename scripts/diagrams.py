@@ -110,11 +110,13 @@ def still() -> str:
 
 
 # One example day: (hour, thousands of tokens). Between two points the context grows in small steps.
-DAY = [(9, 14), (10.17, 118), (11.5, 300), (11.83, 316), (11.87, 42), (13, 240), (14.5, 240), (14.55, 38), (16, 150)]
-MOMENTS = [(10.17, 118, "trim", "10:10", "Trim", "40 lines of passing tests become one"),
+DAY = [(9, 14), (9.67, 66), (10.17, 118), (11.5, 300), (11.83, 316), (11.87, 42), (13, 240), (14.5, 240), (14.55, 38), (15.83, 138), (16, 150)]
+MOMENTS = [(9.67, 66, "search", "9:40", "Search", "The map names the right file, so there is no long search"),
+           (10.17, 118, "trim", "10:10", "Trim", "40 lines of passing tests become one"),
            (11.5, 300, "gate", "11:30", "Gate", "The context is full, but a test is failing: wait"),
            (11.87, 42, "recap", "11:50", "Recap", "Compacted. Git tells the agent where it was"),
-           (14.5, 240, "idle", "14:30", "Idle rule", "Back from a break: compact before you go on?")]
+           (14.5, 240, "idle", "14:30", "Idle rule", "Back from a break: compact before you go on?"),
+           (15.83, 138, "graph", "15:50", "Graph", "What can your branch break? One command lists it")]
 
 
 def _day(width: int, height: int, small: bool) -> str:
@@ -152,8 +154,8 @@ def _day(width: int, height: int, small: bool) -> str:
         anchor = "start" if hour == 9 else "end" if hour == 16 else "middle"
         out.append(f'<text x="{x(hour)}" y="{height - 10}" text-anchor="{anchor}">{hour}:00</text>')
     for hour, tokens, key, _, title, _ in MOMENTS:
-        side, dy = {"trim": ("end", -14), "gate": ("end", -16), "recap": ("start", 5), "idle": ("start", -22)}[key]
-        dx = {"trim": -6, "gate": -8, "recap": 17, "idle": -4}[key]
+        side, dy = {"trim": ("end", -14), "gate": ("end", -16), "recap": ("start", 5), "idle": ("start", -22), "search": ("end", -14), "graph": ("end", -16)}[key]
+        dx = {"trim": -6, "gate": -8, "recap": 17, "idle": -4, "search": -6, "graph": -4}[key]
         out.append(f'<g class="at at-{key}"><circle class="ring" cx="{x(hour)}" cy="{y(tokens)}" r="{size}"/>'
                    f'<circle cx="{x(hour)}" cy="{y(tokens)}" r="{size / 2 - 0.5:g}"/>'
                    f'<text class="name" x="{x(hour) + dx:g}" y="{y(tokens) + dy:g}" text-anchor="{side}">{title}</text></g>')
@@ -164,7 +166,7 @@ def _day(width: int, height: int, small: bool) -> str:
 def day() -> str:
     links = "".join(f'<li><a href="#{key}"><time>{time}</time><b>{title}</b><span>{text}</span></a></li>'
                     for _, _, key, time, title, text in MOMENTS)
-    return ('<figure class="day"><p>How large the conversation is during one working day, and four moments when frugly acts</p>'
+    return ('<figure class="day"><p>How large the conversation is during one working day, and six moments when frugly acts</p>'
             f'{_day(1120, 330, False)}{_day(350, 250, True)}<ol>{links}</ol>'
             "<figcaption>An example day. The curve is a sketch, not a measurement.</figcaption></figure>")
 
@@ -184,10 +186,20 @@ def runs() -> str:
     return f'<figure class="tally"><p>{total:,} runs of tests, builds and linters. The trim would have changed {RUNS[-1][0]}.</p><ul>{rows}</ul></figure>'
 
 
-# the mean cost of one answer in dollars, no graph, frugly and Graphify, and the change in percent (docs/measurements.md, "Next to Graphify", second test)
-COSTS = [("What does a change reach?", "4 questions", (0.0122, 0.0062, 0.0069), (0, -49, -43)),
-         ("What does my branch reach?", "2 questions", (0.0195, 0.0132, 0.0255), (0, -32, 30)),
-         ("A change in the backend: which files of the frontend?", "3 questions, two repositories", (0.0153, 0.0080, 0.0191), (0, -48, 25))]
+# frugly 0.1.0-beta.8 and Graphify 0.9.133: the mean cost of one answer in dollars, no graph, frugly and Graphify, and the change in percent
+# (docs/measurements.md, "Next to Graphify", the test of beta.8)
+COSTS = [("What does a change reach?", "6 questions", (0.0136, 0.0091, 0.0120), (0, -33, -12)),
+         ("What does my branch reach?", "2 questions", (0.0190, 0.0101, 0.0326), (0, -47, 72)),
+         ("A change in the backend: which files of the frontend?", "4 questions, two repositories", (0.0103, 0.0073, 0.0195), (0, -29, 90))]
+# the same test in numbers: (what, more about it, the three values, which of them is best)
+SCORES = [("Cost of one answer", "mean", ("1.34\u00a2", "0.87\u00a2 <small>\u221235%</small>", "1.79\u00a2 <small>+34%</small>"), (1,)),
+          ("Tokens for one answer", "mean", ("435,000", "240,000 <small>\u221245%</small>", "629,000 <small>+45%</small>"), (1,)),
+          ("Time for one answer", "mean", ("37 s", "20 s <small>\u221247%</small>", "52 s <small>+39%</small>"), (1,)),
+          ("Files found", "of 95 that belong in the answers", ("94", "95", "95"), (1, 2)),
+          ("Files named that do not belong", "in all 12 answers", ("11", "16", "2"), (2,)),
+          ("Answers without any mistake", "of 12", ("9", "8", "10"), (2,)),
+          ("Calls that the graph knows", "in five projects", ("\u2013", "95–99%", "83–93%"), (1,)),
+          ("Links that are right", "in five projects", ("\u2013", "99.1–99.7%", "99.0–99.9%"), ())]
 
 
 def costs() -> str:
@@ -202,6 +214,17 @@ def costs() -> str:
                         f"<span>{value * 100:.2f}\u00a2 {change}</span></dd></div>")
         out.append(f'<section><h4>{title}<small>{about}</small></h4><dl>{"".join(rows)}</dl></section>')
     return f'<div class="versus">{"".join(out)}</div>'
+
+
+def scores() -> str:
+    """The same test as a table: one row for each thing that was counted, the best value in bold."""
+    rows = []
+    for title, about, values, best in SCORES:
+        cells = "".join(f'<td{" class=ours" if i == 1 else ""}>{f"<b>{value}</b>" if i in best else value}</td>'
+                        for i, value in enumerate(values))
+        rows.append(f'<tr><th scope="row">{title}<small>{about}</small></th>{cells}</tr>')
+    return ('<table class="score"><thead><tr><td></td><th scope="col">No graph</th><th scope="col" class="ours">frugly<small>0.1.0-beta.8</small></th>'
+            f'<th scope="col">Graphify<small>0.9.133</small></th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
 
 
 # (from, to, text), or (at, None, text) for something that happens in one place

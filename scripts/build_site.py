@@ -314,7 +314,7 @@ def article(page: str) -> tuple[str, list[dict]]:
                    + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
                    + "</td></tr>" for line in COMMANDS)
     for mark, text in {
-            "DAY": diagrams.day(), "RUNS": diagrams.runs(), "COSTS": diagrams.costs(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
+            "DAY": diagrams.day(), "RUNS": diagrams.runs(), "COSTS": diagrams.costs(), "SCORES": diagrams.scores(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
             "SEQUENCE gate": diagrams.sequence("gate"), "TESTS": str(len(known)), "VERSION": __version__,
             "DEFAULTS": f"<pre><code>{html.escape(json.dumps(defaults, indent=2))}</code></pre>",
             "COMMANDS": "<table><thead><tr><th>The agent writes</th><th>frugly sees</th></tr></thead>"
@@ -458,7 +458,7 @@ def main() -> None:
     (out / "docs/index.html").write_text(
         doc_page(sprite, "index", "Documentation", about, f"<p>{about}</p>{doc_list('')}"), encoding="utf-8")
     for mark, text in {"THEME": THEME, "HEADER": header(""), "FOOTER": footer(""), "VERSION": __version__,
-                       "FILM-STILL": diagrams.still(), "COSTS": diagrams.costs(), "TEAM-BOARD": team_board(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
+                       "FILM-STILL": diagrams.still(), "COSTS": diagrams.costs(), "SCORES": diagrams.scores(), "TEAM-BOARD": team_board(), "DOCS-LIST": doc_list("docs/", FIRST)}.items():
         if f"<!-- {mark} -->" not in home:
             sys.exit(f"site/index.html: no place for {mark}")
         home = home.replace(f"<!-- {mark} -->", text)
