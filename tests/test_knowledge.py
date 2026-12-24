@@ -274,6 +274,21 @@ class Inner(TempCase):
         self.assertIn("Page.tsx: Page 3-5", text)
 
     @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_call_that_stands_in_no_function(self):
+        self.put("proxy.ts", "export function makeHandler(name: string) {\n  return name\n}\n")
+        self.put("orders/route.ts", "import {\n  makeHandler,\n} from '../proxy'\n\nconst update = makeHandler('orders')\n\n"
+                                    "export function PATCH() {\n  return update\n}\n")
+        self.put("tests/proxy.test.ts", "import { makeHandler } from '../proxy'\n\nconst made = makeHandler('x')\n")
+        self.put("notes.md", "# Notes\n\n`makeHandler('orders')` makes a handler.\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            text = "\n".join(answers.affected(code, "makeHandler"))
+        self.assertIn("step 1: 1 in the code, 1 in tests\n  orders/route.ts: line 5, in no function\n"
+                      "  tests: tests/proxy.test.ts", text)
+        self.assertNotIn("notes.md", text)
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
     def test_a_variable_with_the_same_name_is_named_and_not_followed(self):
         self.put("money.ts", "export function shopHeaders() {\n  return 1\n}\n")
         self.put("use.ts", "import { shopHeaders } from './money'\n\nexport function send() {\n  return shopHeaders()\n}\n")
@@ -312,6 +327,22 @@ class GoLinks(TempCase):
             reached = "\n".join(answers.affected(code, "Pg.SaveOrder"))
             self.assertIn("Service.Create", reached)  # it calls the interface that Pg implements
 
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_a_type_and_its_method_in_two_files_of_a_folder(self):
+        self.put("app/pages/service.go", "package pages\n\ntype Service struct{}\n")
+        self.put("app/pages/save_page.go", "package pages\n\nfunc (s *Service) SavePage(id int) error {\n\treturn nil\n}\n")
+        self.put("app/other/service.go", "package other\n\ntype Service struct{}\n\nfunc (s *Service) SavePage(id int) error {\n"
+                 "\treturn nil\n}\n\nfunc (s *Service) CloseBook() {}\n")
+        self.put("http/handler.go", "package http\n\ntype saver interface {\n\tSavePage(id int) error\n}\n\n"
+                 "type Handler struct {\n\tservice saver\n}\n\nfunc (h *Handler) Put() {\n\th.service.SavePage(1)\n}\n")
+        self.put("shop/handler.go", "package shop\n\ntype closer interface {\n\tSavePage(id int) error\n\tCloseBook()\n}\n\n"
+                 "type Desk struct {\n\tbook closer\n}\n\nfunc (d *Desk) Close() {\n\td.book.SavePage(1)\n}\n")
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            code = graph.build(self.root)
+            self.addCleanup(code.close)
+            text = "\n".join(answers.affected(code, "app/pages/save_page.go:SavePage"))
+        self.assertIn("http/handler.go: Handler.Put", text)
+        self.assertNotIn("shop/handler.go", text)  # only the other Service has all the methods of that interface
 
     @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
     def test_a_package_with_another_name_than_its_folder_and_a_new_object(self):

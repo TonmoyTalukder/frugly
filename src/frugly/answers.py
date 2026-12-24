@@ -106,9 +106,13 @@ def _above(graph: Graph, row: dict) -> list[dict]:
     """The same method in what the type implements or inherits: calls often go there."""
     found = []
     if row["parent"] and graph.meta("linked") == "1":
+        # In Go, a type and its methods can stand in different files of one folder.
+        near = os.path.dirname if row["path"].endswith(".go") else str
         for holder in graph.defs(row["parent"]):
+            if near(holder["path"]) != near(row["path"]):
+                continue
             for up in graph.edges(holder, out=True):
-                if up["link"] in ("implements", "inherits") and holder["path"] == row["path"]:
+                if up["link"] in ("implements", "inherits"):
                     found += [same for same in graph.defs(f"{up['name']}.{row['name']}")
                               if same["path"] == up["path"] and same["parent"] == up["name"]]
     return found
@@ -226,7 +230,7 @@ def _reached(graph: Graph, row: dict, first: bool = True) -> list[dict]:
     links = [e for e in graph.edges(row) if e["link"] != "mentions"]
     for same in _above(graph, row):
         links += [e for e in graph.edges(same) if e["link"] == "calls"]
-    found = [{"path": e["path"], "line": e["at"], "inside": e["name"]} for e in links]
+    found = [{"path": e["path"], "line": e["at"], "inside": e["name"], "link": e["link"]} for e in links]
     certain = row["kind"] == "func" and _parsed(graph)
     if found and (knowledge.plain(row["name"]) or (certain and not first)):
         return found
@@ -261,6 +265,7 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
     checked: dict[tuple, set[str]] = {}    # a definition, and the tests that call it
     for step in range(1, depth + 1):
         found, after, open_calls = {}, [], {}
+        bare: dict[str, set[int]] = {}  # calls that stand in no function, such as `const save = handler(orders)`
         for row in level:
             mine = (row["path"], row["line"])
             sure = _reached(graph, row, step == 1)
@@ -271,6 +276,14 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
             else:
                 open_calls |= {(c["path"], c["line"]): {**c, "name": row["name"]} for c in _open(graph, row)}
             for user in sure:
+                if not any(s[0] <= user["line"] <= s[1] and s[4] == "func" for s in graph.spans(user["path"])):
+                    if user.get("link") in (None, "inherits", "implements"):
+                        continue  # only the text says it (it can be an import), or it is a type and no call
+                    if is_test(user["path"]):
+                        checked.setdefault(mine, set()).add(user["path"])
+                    if (user["path"], 0) not in seen:
+                        bare.setdefault(user["path"], set()).add(user["line"])
+                    continue
                 # an inner function, and the one around it: who calls that one is reached too
                 for line, last, inner, parent, kind in reversed(graph.spans(user["path"])):
                     key = (user["path"], line)
@@ -291,19 +304,26 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
                          "not followed: " + ", ".join(f"{c['name']} {c['path']}:{c['line']}"
                                                   for c in list(open_calls.values())[:MOST])
                          + (f", and {len(open_calls) - MOST} more" if len(open_calls) > MOST else ""))
-        if not found:
+        if not found and not bare:
             break
         rows = list(found.values())
         everything += rows
+        seen |= {(path, 0) for path in bare}
         code = [f for f in rows if not is_test(f["path"])]
-        lines.append(f"step {step}: {len(code)} in the code, {len(rows) - len(code)} in tests")
+        outside = [path for path in bare if not is_test(path)]
+        tests = {f["path"] for f in rows if is_test(f["path"])} | {path for path in bare if is_test(path)}
+        lines.append(f"step {step}: {len(code) + len(outside)} in the code, "
+                     f"{len(rows) - len(code) + len(bare) - len(outside)} in tests")
         files: dict[str, list[str]] = {}
         for f in code:
             files.setdefault(f["path"], []).append(f"{_full(f['name'], f['parent'])} {f['line']}-{f['last']}")
+        for path in outside:
+            at = ", ".join(str(n) for n in sorted(bare[path])[:4])
+            files.setdefault(path, []).append(f"line {at}, in no function")
         lines += [f"  {path}: {', '.join(names)}" for path, names in list(files.items())[:most]]
         if len(files) > most:
             lines.append(f"  and {len(files) - most} more files")
-        checks = sorted({f["path"] for f in rows if is_test(f["path"])})
+        checks = sorted(tests)
         if checks:
             more = f", and {len(checks) - 20} more" if len(checks) > 20 else ""
             lines.append(f"  tests: {', '.join(checks[:20])}{more}")
