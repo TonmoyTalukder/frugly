@@ -328,7 +328,7 @@ class _Links:
             hits = [by_path[p] for p in (near, clean) if p in by_path]
             if not hits and "/" in clean:
                 hits = [by_path[p] for p in ends.get(os.path.basename(clean), ()) if p.endswith("/" + clean)]
-            if len(set(hits)) == 1 or hits and near in by_path:
+            if len(set(hits)) == 1 or (hits and near in by_path):
                 self.add(source, -hits[0], "mentions", 1, line)
             return
         rows = [r for r in self.named[name] if not on or r[3] == on]

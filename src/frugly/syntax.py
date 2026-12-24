@@ -769,7 +769,7 @@ def _script(text: str) -> str:
     lines = text.split("\n")
     if lines[0].strip() == "---":  # astro
         end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0)
-        return "\n".join([""] + lines[1:end])
+        return "\n".join(["", *lines[1:end]])
     for line in lines:
         if inside and re.search(r"</script\s*>", line):
             inside = False
@@ -837,7 +837,7 @@ def read(text: str, ending: str) -> Facts | None:
             elif made:  # by custom, NewStore gives a Store
                 last = last[3:] if re.match(r"New[A-Z]", last) else ""
             kind = f"{place}#{last}" if place and last else last
-            if last[:1].isupper() or name == "fortran" or name == "go" and last and last not in _SIMPLE:
+            if last[:1].isupper() or name == "fortran" or (name == "go" and last and last not in _SIMPLE):
                 for node in found[what]:
                     types.append((what, node.start_byte, say(node).lstrip("$@"), kind))
         else:
@@ -879,7 +879,7 @@ def read(text: str, ending: str) -> Facts | None:
             scopes[around[0][5] if around else -1, title] = full(kind)
             if not around:  # one object for the whole project, such as `export const store: Store = ...`
                 fields.append(("", title, full(kind)))
-    for at, title, value, around in taken:
+    for _, title, value, around in taken:
         on = _receiver(value, around, next((d[4] for d in around if d[1] == "func" and d[4]), ""), scopes, fields,
                        {**aliases, **packages})
         if on.startswith(":") and around:

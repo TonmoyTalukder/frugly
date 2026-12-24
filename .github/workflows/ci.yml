@@ -22,7 +22,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install pyyaml .
       - name: Fetch the parsers, so that their tests run too
-        run: frugly graph --parser
+        run: |
+          frugly graph --parser
+          python -c "from frugly import syntax as s; print(*s.fetch({s._package(n) for n in s.MORE}), sep='\n')"
       - run: python -m unittest discover -s tests
       - name: The installed command starts
         run: frugly --version

@@ -48,10 +48,10 @@ class Links(TempCase):
             return graph._full(node["name"], node["parent"]) or node["path"]
         return {(name(a), kind, name(b)) for a, b, kind in code.db.execute("SELECT a, b, kind FROM edges")}
 
-    WANTED = {
+    WANTED = frozenset({
         ("Orders", "inherits", "Base"), ("Orders.create", "calls", "Orders.check"), ("Orders.create", "calls", "round_cents"),
         ("Orders.check", "calls", "Base.guard"), ("Orders", "mentions", "round_cents"),
-        ("Orders", "mentions", "shop/money.py"), ("Page", "renders", "Cart")}
+        ("Orders", "mentions", "shop/money.py"), ("Page", "renders", "Cart")})
 
     def test_with_patterns(self):
         self.assertEqual(self.links(self.build()), self.WANTED)
@@ -368,6 +368,8 @@ class Languages(TempCase):
         with mock.patch.object(syntax, "home", return_value=HERE):
             for name in syntax._QUERIES:
                 with self.subTest(name):
+                    if name in syntax.MORE and syntax._package(name) not in syntax._have():
+                        self.skipTest(f"the parser for {name} is not here")
                     self.assertIsNotNone(syntax._load(name))
 
     def test_what_each_language_calls(self):

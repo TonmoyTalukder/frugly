@@ -407,7 +407,7 @@ def _ruby(text: str, rel: str) -> list[Http]:
             said = re.search(r"\b(only|except):\s*(\[[^\]]*\]|:\w+)", more)
             listed = set(re.findall(r"\w+", said[2])) if said else set()
             for action, (verb, rest) in _RAILS.items():
-                if said and (action in listed) != (said[1] == "only") or word == "resource" and action == "index":
+                if (said and (action in listed) != (said[1] == "only")) or (word == "resource" and action == "index"):
                     continue
                 rest = rest.replace("/{}", "") if word == "resource" else rest
                 found += [Http(number, "serves", v, clean(path + rest), action, who)
@@ -443,7 +443,7 @@ def _php(text: str, rel: str) -> list[Http]:
 
 def _rust(text: str, rel: str) -> list[Http]:
     t, found = _Text(text), []
-    for m in re.finditer(rf"\.route\(\s*\"([^\"]*)\"\s*,", text):  # axum
+    for m in re.finditer(r"\.route\(\s*\"([^\"]*)\"\s*,", text):  # axum
         for verb in re.finditer(rf"\b({_V})\(\s*([\w:]+)", text[m.end():_close(text, text.index("(", m.start()))]):
             found.append(Http(t.line(m.start()), "serves", verb[1].upper(), clean(m[1]), verb[2].rpartition("::")[2],
                               verb[2].rpartition("::")[0]))

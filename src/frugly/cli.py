@@ -311,7 +311,7 @@ def _graph(args) -> int:
     if args.others is not None or args.without:
         from . import across
         lines, status = across.command(config.root, args.others or [], args.without or [])
-        if status or args.without and args.others is None:
+        if status or (args.without and args.others is None):
             print("\n".join(lines))
             return status
     if not graph.existing(config.root):
