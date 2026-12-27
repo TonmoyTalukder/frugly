@@ -178,6 +178,13 @@ def _parser():
                         "- reads it from the input")
     p.add_argument("--drop", nargs="*", metavar="FILE", help="forget files that --add read; without FILE, all")
 
+    p = sub.add_parser("comments",
+                       help="find the lines of review comments, and write the review for GitHub; sends nothing")
+    p.add_argument("file", type=Path, help="JSON with `event`, `body` and `comments`, each with `path`, `code` and "
+                                           "`body`")
+    p.add_argument("base", help="the branch that the change goes into, such as origin/main")
+    p.add_argument("head", nargs="?", default="HEAD", help="the newest commit of the change (default HEAD)")
+
     p = sub.add_parser("mcp", help="offer the graph to assistants that use MCP; they start this command themselves")
     p.add_argument("--project", type=Path, help="the folder of the project (default: the one where it starts)")
 
@@ -493,6 +500,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "auto-update":
             from . import updates
             lines = updates.set_to(args.state == "on") if args.state else updates.status()
+        elif args.cmd == "comments":
+            from . import comments
+            lines, status = comments.prepare(root, args.file, args.base, args.head)
         elif args.cmd == "doctor":
             lines, status = install.doctor(root, args.strict)
         else:

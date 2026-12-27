@@ -234,6 +234,9 @@ a file that did not change, and a comment that tells reviewers to skip a file. T
 - We changed the text three times during these runs, so not all of them had the same text. The first three never read the comments that somebody had made on
   lines, and one later run commented on a wrong line. After the changes for this, five of five runs read them, and in the two whole runs with the last text all
   posted lines were right.
+- **Since then a program finds the lines:** [`frugly comments`](commands.md#review-comments). In four more runs with Haiku, all 13 comments stood at the line with the
+  code that they were about. Six more places were outside the difference, and went into the text of the review with the right line. In two of these runs a new
+  commit had moved the lines. Wrong lines were rare before too, so this shows that it works, not how many mistakes it prevents.
 - **Not tested:** a large pull request, the real GitHub, another host, and the step in which the skill hands the reading to the engineer. The new text of the
   engineer was tried once by itself, with Haiku: it named all three promises and all four faults.
 

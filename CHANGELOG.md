@@ -5,6 +5,8 @@
 - **A PR reviewer.** The new skill [`pr-review`](docs/skills.md#comes-with-the-plugin) reviews a pull request or a branch: what the change promises, the faults with their
   lines, and comments that are posted only after your yes. It is in the plugin, so an update brings it by itself, without `frugly init`. Without the plugin:
   `frugly init --skills pr-review`. The way of working is influenced by [ReviewPilot](https://github.com/UitsHabib/review-pilot).
+- **The right line for each review comment.** [`frugly comments`](docs/commands.md#review-comments) finds the line from the code that the agent copied, and writes the review
+  for GitHub. It sends nothing. The skill `pr-review` uses it before it posts.
 - The engineer `pr-reviewer` reads the riskiest code first, gives each finding a level and exact lines, and says "partly" for a promise that is half kept.
   `frugly init` brings the new text into your project when you did not change the file.
 

@@ -349,7 +349,7 @@ tests that reach them:
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>knowledge.py</code><code>routes.py</code><code>documents.py</code></p></div>
-    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>impact.py</code><code>across.py</code><code>flow.py</code><code>wiki.py</code><code>mcp.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
+    <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>impact.py</code><code>comments.py</code><code>across.py</code><code>flow.py</code><code>wiki.py</code><code>mcp.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
   <table>
@@ -363,6 +363,7 @@ tests that reach them:
       <tr><td><code>routes.py</code></td><td>Finds which paths the code answers and requests, and joins the two</td></tr>
       <tr><td><code>across.py</code></td><td>Follows a request into another repository</td></tr>
       <tr><td><code>impact.py</code></td><td>Finds the functions that a branch changed, and what they reach</td></tr>
+      <tr><td><code>comments.py</code></td><td>Finds the lines of review comments, and writes the review for GitHub</td></tr>
       <tr><td><code>flow.py</code>, <code>wiki.py</code></td><td>Write call diagrams and pages for people</td></tr>
       <tr><td><code>mcp.py</code></td><td>Offers the graph to other assistants</td></tr>
       <tr><td><code>picture.py</code></td><td>Writes the graph as a page to look at</td></tr>
@@ -738,7 +739,7 @@ reach(definitions):                           # two steps, or --depth
   <details id="code">
     <summary><b>Read the code</b><span>The files on GitHub</span></summary>
     <div class="inside">
-<p>The whole tool is about 11,500 lines of Python. These files hold the parts described here:</p>
+<p>The whole tool is about 11,800 lines of Python. These files hold the parts described here:</p>
   <table>
     <thead><tr><th>File</th><th>What is in it</th></tr></thead>
     <tbody>

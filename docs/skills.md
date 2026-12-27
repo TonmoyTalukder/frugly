@@ -12,7 +12,8 @@ Skills are optional. The [engineers](engineers.md#they-use-our-skills) can use t
 4. It asks which comments to post, and whether to comment, ask for changes or approve. **Before your yes it posts nothing,** and it never merges.
 
 It works on a temporary copy, so your open files stay as they are. It does not run code from a fork before you agree. When new commits
-arrive before it posts, it looks at them first. For GitHub it uses the `gh` command, which you have to install and sign in to.
+arrive before it posts, it looks at them first. The agent writes no line numbers: it copies the code, and [`frugly comments`](commands.md#review-comments)
+finds the line. For GitHub it uses the `gh` command, which you have to install and sign in to.
 
 **You get it with the plugin, and new versions of it with each update.** Nothing goes into your project, and no `frugly init` is needed. Without the plugin, add it
 with `frugly init --skills pr-review`. The way of working is influenced by [ReviewPilot](https://github.com/UitsHabib/review-pilot) (MIT): first what the

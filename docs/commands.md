@@ -97,6 +97,24 @@ Mostly the agent runs these. The rules in `CLAUDE.md` tell it when.
 
 [How the agent finds code](search.md) explains the map and the graph, and how frugly chooses between them by itself.
 
+## Review comments
+
+| Command | What it does |
+|---|---|
+| `frugly comments review.json origin/main` | Finds the line of each review comment, and writes the review for GitHub to `review.ready.json`. It sends nothing. A third name is the newest commit of the change, else it is `HEAD` |
+
+The skill [`pr-review`](skills.md#comes-with-the-plugin) uses it. The agent copies the code that a comment is about, and frugly finds the line number:
+
+```json
+{"event": "COMMENT", "body": "Two things.", "comments": [
+  {"path": "shop/prices.py", "code": "return 0 if total(order) > 50 else 4.90", "body": "An order of exactly 50 pays."}]}
+```
+
+- `event` is `COMMENT`, `REQUEST_CHANGES` or `APPROVE`. `code` can be several lines.
+- The code stands there more than once? Then quote the line before it too, or add about where it is, such as `"line": 40`.
+- A place outside the difference goes into the text of the review, because GitHub would refuse all of the review.
+- With one comment that it cannot place, it writes nothing, and says which one and why.
+
 ## Rules, skills and numbers
 
 | Command | What it does |

@@ -34,7 +34,6 @@ short enough to check. They come from the description, the issue, and every comm
 - Up to five small files that you did not write: read them yourself.
 - The order: first what the rest builds on, such as stored data, types and interfaces. Then the logic that can do
   the most damage: money, access, deleting, two things at once, errors. Then the tests. Renames and layout last.
-- One line in the sign-in deserves more time than a folder that moved.
 - `frugly graph --diff BASE`, when the command is there, shows who uses the changed code.
 
 ## 4. What counts as a finding
@@ -62,9 +61,10 @@ that prints the numbers, such as `git grep -n`. Do not count lines in the differ
 Show the exact text of each comment, and ask which ones to post. The user also chooses: only a comment, ask for
 changes, or approve. Never approve or merge by yourself.
 
-- First read the newest commit again. If it moved, look at what is new, and leave out what it repaired. Print every
-  line that you comment on from that commit, to see that it holds the code you mean.
-- Post one review with all the comments, for GitHub `gh api repos/OWNER/REPO/pulls/NUMBER/reviews --input FILE`:
-  `{"commit_id": "...", "event": "COMMENT", "body": "...", "comments": [{"path": "...", "line": 12, "side": "RIGHT",
-  "body": "..."}]}`. For more than one line, add `start_line` and `"start_side": "RIGHT"`.
-- GitHub refuses all of it when one line is outside the difference. Put such a finding into the body.
+- First read the newest commit again. If it moved, fetch it, look at what is new, and leave out what it repaired.
+- Write one review with all the comments into a temporary file. Copy the code that a comment is about, and give no
+  line number: `{"event": "COMMENT", "body": "...", "comments": [{"path": "...", "code": "...", "body": "..."}]}`.
+- `frugly comments FILE.json BASE COMMIT` finds the lines and writes `FILE.ready.json`. What is outside the
+  difference goes into the body, because GitHub refuses such a line. Correct what it calls wrong. Without that
+  command, write `commit_id`, `line` and `"side": "RIGHT"` yourself, and print each line first.
+- For GitHub: `gh api repos/OWNER/REPO/pulls/NUMBER/reviews --input FILE.ready.json`.
