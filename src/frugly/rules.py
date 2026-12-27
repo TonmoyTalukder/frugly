@@ -20,12 +20,12 @@ Every model call sends the whole conversation again, so what stays in it is paid
   the same task, a new session for a new one.
 - **Search wide in a subagent.** Use one when an answer needs many files and only the
   conclusion matters.
-- **Read narrow.** Search for the place, then read that range, not the whole file.
-- **Trimmed output.** A line that starts with `[frugly trim:` names the file that holds the
-  full output. Search that file before you run the command again.
+- **Read narrow.** Before you read a file, find the place with a search, then read only the lines that you
+  need, at most about 120 at a time. Never print a whole file, and limit each search and diff to what you
+  need. What you read is paid for again in every later step.
 - **Almost done.** When one or two steps are left, run `frugly hold "<step>"` so automatic
   compaction waits. Run `frugly release` when the task ends.
-- **frugly was in the way?** When it hid a line you needed, or postponed a compaction for no reason,
+- **frugly was in the way?** When it held a command or postponed a compaction for no reason,
   run `frugly note "<what happened>"`. No names, code or secrets: people share these notes.
 - **Before a long step,** write the plan step, the last failure and the next action to the plan.
 
@@ -72,7 +72,7 @@ NOTE_RULE = """\
 """
 
 # These need the hooks, which only Claude Code runs for every command.
-_NEED_HOOKS = (f"- {STAGE_RULE}", "- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
+_NEED_HOOKS = (f"- {STAGE_RULE}", "- **Almost done.**", "- **frugly was in the way?**")
 
 
 def _without(rules: str, starts: str | tuple[str, ...]) -> str:
@@ -89,7 +89,7 @@ def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = Tr
                  findings: bool = True, team: bool = False, graph: bool = False) -> str:
     """The rules, with the command as it starts in this repository. `entry` adds the rule that starts an edit
     with the entry skill, `team` the one for our engineers, and `graph` the one that names the commands of the graph.
-    `hooks` is false for an assistant without the trim and the gate."""
+    `hooks` is false for an assistant without the gate."""
     rules = BUDGET_RULES if hooks else _without(BUDGET_RULES, _NEED_HOOKS)
     if not hooks:
         last = "- **Before a long step,**"

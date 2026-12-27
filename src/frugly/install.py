@@ -27,31 +27,32 @@ PLATFORMS = {"claude": "CLAUDE.md", "agents": "AGENTS.md", "gemini": "GEMINI.md"
 
 # (event, matcher, subcommand, timeout, status message)
 HOOKS = (
-    ("PostToolUse", "Bash", "trim", 15, "Trimming routine output"),
+    ("PostToolUse", "Bash", "output", 15, None),
     ("PreCompact", "auto", "gate", 15, "Checking whether compaction should wait"),
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
     ("PostToolBatch", None, "search", 15, None),
     ("PreToolUse", "SendMessage", "reuse", 15, None),
+    ("PreToolUse", "Bash", "wait", 15, None),
 )
 # Codex: no gate, because Codex ends the whole turn when a hook stops a compaction; the recap names the
-# failing check instead. No trim, because a hook there can only reject an output, not shorten it. It has no hook for
+# failing check instead. No limit, because a hook there can only reject an output, not shorten it. It has no hook for
 # a whole step, so the search hook runs after each command, and after an edit, which ends a search.
 CODEX_HOOKS = (
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
     ("PostToolUse", "Bash|apply_patch", "search", 15, None),
 )
-OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap|search|reuse)\b")
+OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:output|trim|gate|idle|recap|search|reuse|wait)\b")
 
 # In a committed settings file: a teammate without frugly gets no error.
-SETTINGS_COMMAND = "command -v frugly >/dev/null 2>&1 || exit 0; frugly hook {name}"
+SETTINGS_COMMAND = "command -v frugly >/dev/null 2>&1 || exit 0; {event}frugly hook {name}"
 # With a copy in the repository. Nothing to install, and an old branch without it gets no error.
 LAUNCHER_COMMAND = ('r="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}}"; '
-                    '[ -f "$r/LAUNCHER" ] || exit 0; python3 "$r/LAUNCHER" hook {name}')
+                    '[ -f "$r/LAUNCHER" ] || exit 0; {event}python3 "$r/LAUNCHER" hook {name}')
 # `python3 <a missing file>` has status 2, which would block every prompt when the plugin was moved.
 PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
-                  'python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
+                  '{event}python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
 CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
 FOR_SH = "sh -c '{command}'"  # Codex uses the user's own shell, which can be fish
 # This one runs after every step. So it looks at the settings before it starts Python: a project that was not set
@@ -61,6 +62,10 @@ FOR_SH = "sh -c '{command}'"  # Codex uses the user's own shell, which can be fi
 SEARCH_GUARD = ("""d="${CLAUDE_PROJECT_DIR:-$PWD}"; while [ ! -f "$d/.frugly.json" ] && [ ! -e "$d/.git" ] && """
                 """[ "$d" != "${d%/*}" ]; do d="${d%/*}"; done; f="$d/.frugly.json"; [ -f "$f" ] || exit 0; """
                 """! grep -Eq '"mode": *"off"' "$f" || exit 0; """)
+# This one runs before every shell command. The shell looks for a wait of a subagent first, and starts Python only then.
+WAIT_GUARD = """e=$(cat); case "$e" in *'"agent_id"'*sleep*|*sleep*'"agent_id"'*) ;; *) exit 0;; esac; """
+EVENT = "printf '%s' \"$e\" | "  # the guard has read the event, so it hands it on
+GUARDS = {"search": SEARCH_GUARD, "wait": WAIT_GUARD}
 
 
 def hook_groups(command: str, hooks: tuple = HOOKS, codex: bool = False) -> dict[str, list[dict]]:
@@ -68,7 +73,7 @@ def hook_groups(command: str, hooks: tuple = HOOKS, codex: bool = False) -> dict
     groups: dict[str, list[dict]] = {}
     for event, matcher, name, timeout, message in hooks:
         group: dict = {"matcher": matcher} if matcher else {}
-        start = (SEARCH_GUARD if name == "search" else "") + command.format(name=name)
+        start = GUARDS.get(name, "") + command.format(name=name, event=EVENT if name == "wait" else "")
         if codex:
             start = FOR_SH.format(command=start.replace("'", "'\\''"))
         group["hooks"] = [{"type": "command", "command": start, "timeout": timeout,
@@ -498,6 +503,10 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
     except cfg.ConfigError as exc:
         report("error", f"{cfg.FILENAME}: {exc}. The hooks use the defaults until you fix it.")
         config = cfg.build(root, {})
+    old = [key for key in cfg.REMOVED if key in settings_of(cfg.FILENAME, "warning")]
+    if old:
+        report("note", f"{', '.join(old)} in {cfg.FILENAME} does nothing any more, because that part was taken out. "
+                       "You can delete it")
     missing = [name for name in detect_presets(root) if name not in config["presets"]]
     if missing:
         report("note", f"the repository also has {', '.join(missing)}. Add it to presets in {cfg.FILENAME}, "

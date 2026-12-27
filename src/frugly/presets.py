@@ -1,4 +1,4 @@
-"""What each toolchain's commands look like, and which of their output lines are noise.
+"""What each toolchain's commands look like, and how their faults look.
 
 A preset has these parts:
 
@@ -8,12 +8,8 @@ A preset has these parts:
             their output is not known, so more general patterns read it.
   failures  regexes for output lines that only a failing run prints. `go test | tail` reports
             the exit status of tail, so the status alone misses most failures.
-  profiles  how to trim the output of a command.
 
-`checks` and `command` are matched against the lines of `shell.commands`, `failures` against output.
-
-A profile drops lines it KNOWS are noise and keeps every other line. The one exception is
-kind "logs", which keeps fault lines and the tail.
+`checks` are matched against the lines of `shell.commands`, `failures` against output.
 """
 from __future__ import annotations
 
@@ -73,21 +69,6 @@ PRESETS: dict[str, dict] = {
                      r"^(?:vet: )?\S+\.go:\d+:\d+: ",
                      r"^go: (?!downloading |finding |extracting |added |upgraded |downgraded |removed )",
                      r"^(?:pattern|stat|package) \S+: ", r"^error obtaining VCS status: "],
-        "profiles": [
-            {
-                "name": "go test",
-                "command": START + rf"go\s+{_options('-C')}test\b",
-                "drop": [
-                    # Not routine: a filter that matched no test, and a coverage number.
-                    r"^ok\s(?!.*(?:\[no tests to run\]|\bcoverage:))",
-                    r"^\?\s+\S+\s+\[no test files\]",
-                    r"^=== (?:RUN|PAUSE|CONT|NAME)\s",
-                    r"^\s*--- (?:PASS|SKIP): ",
-                    r"^PASS$",
-                ],
-            },
-            {"name": "golangci-lint", "command": START + rf"golangci-lint{_END}", "kind": "caret"},
-        ],
     },
     "node": {
         "scripts": [
@@ -110,28 +91,6 @@ PRESETS: dict[str, dict] = {
             r"^[ \t]*[×✖] Some errors were ",
             r"^Found [1-9]\d* errors?\b(?!.*\b0 remaining)",
         ],
-        "profiles": [
-            {
-                "name": "js tests",
-                "command": START + r"(?:" + _RUNNER + rf"test\b|(?:vitest|jest){_END})",
-                "drop": [
-                    r"^\s*[✓√✔]\s",
-                    r"^\s*PASS\s",
-                    r"^\s*❯ .*\bnode_modules/",
-                    r"^\s+at .*\bnode_modules/",
-                ],
-            },
-            {
-                "name": "next build",
-                "command": START + r"(?:" + _RUNNER + r"build\b|next\s+build\b)",
-                "drop": [r"^\s*[┌├└]\s", r"^[○ƒ●◐]\s+\(", r"^Route \((?:app|pages)\)"],
-            },
-            {
-                "name": "biome",
-                "command": START + r"biome\s+(?:check|lint|format|ci)\b",
-                "drop": [r"^\s*>?\s*(?:\d+\s+){0,2}│", r"^\s*$"],
-            },
-        ],
     },
     "python": {
         "checks": [
@@ -144,24 +103,10 @@ PRESETS: dict[str, dict] = {
             r"^(?:\d+ \w+, ){0,8}[1-9]\d* (?:failed|errors?)\b.* in [\d.]+", r"^[1-9]\d* failed\b",
             r"^Found [1-9]\d* errors?\b(?!.*\b0 remaining)",
         ],
-        "profiles": [
-            {
-                "name": "pytest",
-                "command": START + rf"(?:pytest{_END}|python[\d.]*\s+(?:-\S+\s+){{0,6}}?-m\s+pytest\b)",
-                "drop": [r"\bPASSED(?:\s+\[\s*\d+%\])?\s*$", r"^\S+\.py \.+\s*(?:\[\s*\d+%\])?\s*$"],
-            },
-        ],
     },
     "rust": {
         "checks": [START + r"cargo\s+(?:\+\S+\s+)?(?:-\S+\s+){0,8}(?:test|build|check|clippy|nextest)\b"],
         "failures": [r"^test .* \.\.\. FAILED", r"^test result: FAILED", r"^error(?:\[E\d+\])?: "],
-        "profiles": [
-            {
-                "name": "cargo test",
-                "command": START + r"cargo\s+(?:\+\S+\s+)?(?:-\S+\s+){0,8}test\b",
-                "drop": [r"^test .* \.\.\. ok$"],
-            },
-        ],
     },
     "make": {
         "checks": [],
@@ -191,15 +136,6 @@ PRESETS: dict[str, dict] = {
     },
     "docker": {
         "checks": [],
-        "profiles": [
-            {
-                "name": "container logs",
-                "command": START + r"docker(?:-compose|\s+compose)?\s+"
-                + _options(r"-[fpHc]|--(?:file|project-name|profile|env-file|context|host|project-directory)")
-                + r"(?:container\s+|service\s+)?logs\b",
-                "kind": "logs",
-            },
-        ],
     },
 }
 

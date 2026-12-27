@@ -13,11 +13,12 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
 | After each step of the agent, in a project with a `.frugly.json` | What it searched for and read | Names, paths and line numbers from that, and some words of your last message, to know what the search is about. No code. For 7 days |
 | After an update, once for each project | The names of the files, and the lists of packages, such as `package.json` | Which version it told you about |
 | Before a message to a subagent | The receiver, and the end of the transcript of that subagent | Which subagent it warned about, and the time of its latest call |
+| Before a subagent waits in the shell | The command, and the end of the transcript of that subagent | Nothing |
 | After a compaction | The branch, the last commits and the changed files, from `git` | Nothing |
 
 - Saved output can hold what your command printed, secrets included. Only your user can read the files.
   They are in the scratch folder of the session, or in `~/.cache/frugly`. There, old files are removed after 7 days,
-  the next time that frugly saves one. `trim.save_full_output` turns saving off.
+  the next time that frugly saves one. Nothing is saved unless you turn on `limit.max_chars`.
 - The [knowledge graph](search.md) is in `~/.cache/frugly/graphs`, one file for each project. It holds the names, paths and line
   numbers of your code, and no source text. It is deleted when nobody used it for 30 days. It is built when you
   run `frugly graph`, or in the background when [the graph is chosen](search.md#map-or-graph). `frugly graph --remove` deletes it at once,

@@ -16,8 +16,6 @@ these pages.
 
 | Part | A row is added when | It says |
 |---|---|---|
-| `trim` | An output was shortened | The tool, how many lines were hidden, the size before and after |
-| `trim` | Someone asked for the full output, or opened a saved one in the shell | Only that. The trim may have hidden a line that was needed |
 | `gate` | A compaction was postponed | The context size, and whether a check failed or a hold was set. For a check: how the failure was seen, and whether frugly knows the tool |
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran. For a subagent, only that it ran |
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
@@ -25,6 +23,8 @@ these pages.
 | `search` | Someone asked the graph: `frugly graph` with or without a name | What kind of question it was, never the name |
 | `search` | In Codex, a message named frugly | Only that. Without a row "the graph was asked" after it, Codex did not use it |
 | `reuse` | A message to a subagent was held, because its cache was gone, or was sent again | The context size of the subagent and the length of the pause |
+| `wait` | A wait of a subagent was held, because its cache would be lost | How long it could take, the context size, and how much of the time was gone |
+| `limit` | A long read was cut. Only with `limit.max_chars` | How many lines were hidden, of how many characters |
 | `stage` | The advice at the end of a stage was given | The context size, and whether it came after a commit or a check |
 | `recap` | A session was compacted | How many files were not committed |
 | `error` | A hook failed | The kind of the error, and the file and line in frugly |
@@ -35,7 +35,7 @@ It looks like this:
 ```text
 | 2026-12-22 11:30 | 0.1.0-beta.12 | gate | compaction postponed at 310k tokens: a check failed, seen in its output, known tool |
 | 2026-12-22 11:45 | 0.1.0-beta.12 | gate | compaction ran at 338k tokens after it waited 15 min: no check is failing |
-| 2026-12-22 14:02 | 0.1.0-beta.12 | note | The trim hid a deprecation warning that I needed |
+| 2026-12-22 14:02 | 0.1.0-beta.12 | note | A wait was held, but the tests were done already |
 ```
 
 Above the log are the frugly version, the operating system, the Python version, the toolchains, and four
@@ -95,14 +95,13 @@ For the maintainer. These rows point to something to look at:
 | Rows | Possible cause | Where to fix it |
 |---|---|---|
 | `error` | A fault in frugly | The file and line in the row |
-| Many "full output was asked for" or "was opened" | A trim pattern hides too much | `drop` in `src/frugly/presets.py` |
+| Many `wait` rows with a short time gone | The wait is estimated too long | `seconds` in `src/frugly/waits.py` |
 | "postponed", then a long wait or "it reached the limit" | A failure that was none, or an old one | The failure patterns, `compact.debug_calls` |
 | "seen in its output, other tool" | A tool that no preset describes | A new preset, or an example in [integration](integration.md#any-other-toolchain) |
 | "after a compaction by hand, while the gate waited" | The gate was in the way | The questions of the gate |
 | "sent again without /compact" often | The idle rule asks too early | `idle.min_context`, `idle.seconds` |
 | "places not shown, to compare; 0 of them opened" often | The graph names the wrong places | The order in `places`, in `src/frugly/search.py` |
 | Codex was used, but there are no rows from it | Its hooks are not trusted, or are off | `frugly doctor` in that project says which |
-| No `trim` rows in a project with many tests | Unknown commands, or output that is piped already | The presets |
 | The same question in several files | The documentation is not clear | The page that they name |
 
 One file is one project. Change a default only when several files show the same.

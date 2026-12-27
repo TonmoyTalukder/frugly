@@ -44,7 +44,6 @@ DEFAULTS: dict = {
         "limit": 5,            # look-ups in a row before frugly names the places to open next
         "adapt": True,         # move the limit to what saves most in this project
     },
-    "trim": {"enabled": True, "save_full_output": True, "profiles": []},
     "limit": {"max_chars": 0},  # cut a longer file read or search; 0 is off
     "checks": [],
     "failures": [],
@@ -63,6 +62,7 @@ DEFAULTS: dict = {
 }
 
 
+REMOVED = ("trim",)  # settings of an older version: they do nothing, and are no mistake
 SEARCH_MODES = ("auto", "map", "graph", "first", "off")
 TEXTS = ("presets", "checks", "failures", "recap.plan_paths")
 LAUNCHER = re.compile(r"^[\w-][\w.-]*(?:/[\w-][\w.-]*)*$")  # a relative path, safe in a shell
@@ -73,22 +73,12 @@ class ConfigError(Exception):
 
 
 # Plain classes: importing dataclasses costs 50 ms, and a hook starts on every command.
-class Profile:
-    def __init__(self, name: str, command: re.Pattern, kind: str, drop: list[re.Pattern], own: bool):
-        self.name, self.command, self.kind, self.drop = name, command, kind, drop
-        self.own = own  # from the repository: its pattern is matched anywhere in the command
-
-    def fits(self, lines: str, whole: str) -> bool:
-        """`lines` is from `shell.commands`, `whole` from `shell.runnable`."""
-        return bool(self.command.search(lines) or (self.own and self.command.search(whole)))
-
-
 class Config:
     def __init__(self, root: Path, data: dict, checks: list[re.Pattern], scripts: list[re.Pattern],
-                 own_checks: list[re.Pattern], failures: list[re.Pattern], profiles: list[Profile]):
+                 own_checks: list[re.Pattern], failures: list[re.Pattern]):
         self.root, self.data = root, data
         self.checks, self.scripts, self.own_checks = checks, scripts, own_checks
-        self.failures, self.profiles = failures, profiles
+        self.failures = failures
         self.passes = [re.compile(p, re.M) for p in PASSES]
         self.likely_failures = [re.compile(p, re.M) for p in LIKELY_FAILURES]
         self.likely_passes = [re.compile(p, re.M) for p in LIKELY_PASSES]
@@ -185,7 +175,7 @@ def _error(name: str, value, want) -> str:
 
 def _merge(base: dict, extra: dict, where: str = "", skipped: list[str] | None = None) -> dict:
     for key, value in extra.items():
-        if key == "$schema":
+        if key == "$schema" or (not where and key in REMOVED):
             continue
         name = f"{where}{key}"
         if key not in base:
@@ -213,23 +203,6 @@ def _regex(pattern, where: str, flags: int = 0) -> re.Pattern:
         return re.compile(pattern, flags)
     except (re.error, OverflowError, RecursionError) as exc:
         raise ConfigError(f"{where}: bad pattern {pattern!r}: {exc}") from exc
-
-
-def _profile(raw, where: str, own: bool = False) -> Profile:
-    if not isinstance(raw, dict) or not (isinstance(raw.get("name"), str) and raw["name"]) \
-            or not raw.get("command"):
-        raise ConfigError(f"{where}: a profile needs 'name' and 'command'")
-    unknown = set(raw) - {"name", "command", "kind", "drop"}
-    if unknown:
-        raise ConfigError(f"{where}: unknown key(s) {sorted(unknown)}")
-    kind = raw.get("kind", "drop")
-    if kind not in ("drop", "caret", "logs"):
-        raise ConfigError(f"{where}: kind must be drop, caret or logs")
-    drop = raw.get("drop", [])
-    if not isinstance(drop, list) or (kind == "drop" and not drop):
-        raise ConfigError(f"{where}: kind 'drop' needs a non-empty 'drop' list")
-    return Profile(raw["name"], _regex(raw["command"], where, re.M), kind,
-                   [_regex(p, where) for p in drop], own)
 
 
 def build(root: Path, user: dict, skipped: list[str] | None = None) -> Config:
@@ -260,14 +233,11 @@ def build(root: Path, user: dict, skipped: list[str] | None = None) -> Config:
     own_checks = each(lambda _, p: _regex(p, "checks", re.M), data["checks"])
     checks, scripts = [], []
     failures = each(lambda _, p: _regex(p, "failures", re.M), [*data["failures"], *FAILURES])
-    # A repository's own profiles come first, so they win over a preset.
-    profiles = each(lambda i, p: _profile(p, f"trim.profiles[{i}]", own=True), data["trim"]["profiles"])
     for name in data["presets"]:
         checks += [_regex(p, name, re.M) for p in PRESETS[name]["checks"]]
         scripts += [_regex(p, name, re.M) for p in PRESETS[name].get("scripts", ())]
         failures += [_regex(p, name, re.M) for p in PRESETS[name].get("failures", ())]
-        profiles += [_profile(p, name) for p in PRESETS[name].get("profiles", ())]
-    return Config(root, data, checks, scripts, own_checks, failures, profiles)
+    return Config(root, data, checks, scripts, own_checks, failures)
 
 
 def load(start: str | os.PathLike | None = None, skipped: list[str] | None = None) -> Config:

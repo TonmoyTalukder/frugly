@@ -123,7 +123,7 @@ The skill [`pr-review`](skills.md#comes-with-the-plugin) uses it. The agent copi
 | `frugly skill NAME` | Prints a [skill](skills.md), also one that the project did not add. The engineers use it |
 | `frugly show CLAUDE.md` | Prints the rules that `init` writes into that file. `frugly show debugger` prints an [engineer](engineers.md), and `frugly show ask-first` a [skill](skills.md). For a project with [its own generator](integration.md#your-project-generates-these-files) |
 | `frugly suggest` | Lists the optional skills and the engineers, and skills by others, with when each one fits |
-| `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. Cost at API prices, calls and context, with rows of their own for the main thread and the subagents |
+| `frugly measure` | Token use of this project, from the transcripts on your machine. `--split YYYY-MM-DD` compares before and after a date. Cost at API prices, calls and context, with rows of their own for the main thread and the subagents, and a table that [compares each model with itself](measurements.md#compare-before-and-after) |
 | `frugly agents` | What the [subagents](subagents.md) of this project cost, what they start with, and what you can change |
 | `frugly agents --slim NAME` | Lets this subagent load only the tools that it used, so it starts smaller. `--tools 'Read, Bash'` names them yourself, `--dry-run` only shows it |
 

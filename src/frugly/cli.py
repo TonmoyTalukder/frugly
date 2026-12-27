@@ -6,11 +6,12 @@ import os
 import sys
 from pathlib import Path
 
-from . import __version__, findings, gate, trim
+from . import __version__, findings, gate, output
 from . import config as cfg
 
 # A hook starts on every command, so `_hook` runs before the imports the other commands need.
-HOOK_NAMES = ("trim", "gate", "idle", "recap", "search", "reuse")
+# "trim" is what "output" was called until 0.1.0-beta.12. Settings that an older `init` wrote still have it.
+HOOK_NAMES = ("output", "gate", "idle", "recap", "search", "reuse", "wait", "trim")
 
 
 ASKED = {"ideas": "ideas", "others": "another repository", "view": "the picture", "diff": "what the branch reaches",
@@ -49,9 +50,9 @@ def _hook(name: str) -> int:
             return 0
         config = cfg.load_for_hook(event.get("cwd"))
         result = None
-        if name == "trim":
+        if name in ("output", "trim"):
             gate.remember_window(event)
-            result = trim.hook(event, config)
+            result = output.hook(event, config)
         elif name == "gate":
             reason = gate.gate(event, config)
             if reason:
@@ -71,6 +72,9 @@ def _hook(name: str) -> int:
         elif name == "reuse":
             from . import agents
             result = agents.reuse(event, config)
+        elif name == "wait":
+            from . import waits
+            result = waits.hook(event, config)
         elif name == "recap":
             from . import search
             from .recap import recap
@@ -232,9 +236,11 @@ def _measure(args) -> int:
         print("no transcripts found for this project", file=sys.stderr)
         return 1
     result = measure.report(records, split)
-    print(json.dumps(result, indent=2) if args.json else measure.table(result))
+    print(json.dumps(result, indent=2) if args.json else f"{measure.table(result)}\n\n{measure.models_table(result)}")
     if split is not None:
-        print("Different work before and after changes these numbers too.", file=sys.stderr)
+        sys.stdout.flush()  # the notes come after the tables, also in a file that takes both
+        notes = [measure.moved(result), "Different work before and after changes these numbers too."]
+        print("\n".join(["", *filter(None, notes)]), file=sys.stderr)
     return 0
 
 

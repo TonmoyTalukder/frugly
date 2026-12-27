@@ -208,7 +208,6 @@ class Install(TempCase):
         for words in ("frugly graph NAME", "frugly graph --affected", "frugly note", ".frugly/findings.md"):
             self.assertIn(words, self.read("AGENTS.md"))
         self.assertNotIn("frugly hold", self.read("AGENTS.md"))
-        self.assertNotIn("Trimmed output", self.read("AGENTS.md"))
         self.assertIn("Read narrow", self.read("AGENTS.md"))
         self.put("AGENTS.md", self.read("AGENTS.md").replace("Read narrow", "Old rule"))
         self.assertEqual(self.cli("doctor", "--strict").returncode, 1)
@@ -267,7 +266,7 @@ class Install(TempCase):
     def test_a_plugin_that_moved_blocks_nothing(self):
         for template in (install.PLUGIN_COMMAND, install.CODEX_PLUGIN_COMMAND):
             env = {**os.environ, "CLAUDE_PLUGIN_ROOT": "/gone", "PLUGIN_ROOT": "/gone"}
-            run = subprocess.run(["sh", "-c", template.format(name="idle")], input="{}", text=True,
+            run = subprocess.run(["sh", "-c", template.format(name="idle", event="")], input="{}", text=True,
                                  capture_output=True, env=env, timeout=20)
             self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "", ""))
         for args in (("hook", "other"), ("hook",), ("hook", "trim", "--new")):
@@ -315,7 +314,7 @@ class Install(TempCase):
 
     def test_a_hook_never_blocks_on_bad_input(self):
         self.put(".frugly.json", "{broken")
-        for name in ("trim", "gate", "idle", "recap"):
+        for name in ("output", "trim", "gate", "idle", "recap", "wait"):
             for stdin in ("", "[]", "{}", '{"tool_input": 5, "tool_name": "Bash"}'):
                 with self.subTest(name=name, stdin=stdin):
                     self.assertNotEqual(self.cli("hook", name, stdin=stdin).returncode, 2)
@@ -333,19 +332,18 @@ class Install(TempCase):
         for part in ("bin", "src"):
             shutil.copytree(REPO / part, self.root / "tools/frugly" / part,
                             ignore=shutil.ignore_patterns("__pycache__"))
-        self.put(".frugly.json", json.dumps({"presets": ["go"], "launcher": rel}))
+        self.put(".frugly.json", json.dumps({"presets": ["go"], "launcher": rel, "limit": {"max_chars": 2000}}))
         self.init()
         self.assertEqual(install.doctor(self.root, strict=True), (install.doctor(self.root)[0], 0))
         self.assertIn(f"run `{rel} hold", self.read("CLAUDE.md"))
         command = self.settings()["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
-        ok = "".join(f"ok  \tp{i}\t0.1s\n" for i in range(20))
         event = json.dumps({"tool_name": "Bash", "hook_event_name": "PostToolUse", "cwd": str(self.root),
-                            "tool_input": {"command": "go test ./..."}, "tool_response": {"stdout": ok}})
+                            "tool_input": {"command": "cat x"}, "tool_response": {"stdout": "a line\n" * 900}})
 
         def hook():
             return subprocess.run(["sh", "-c", command], input=event, text=True, capture_output=True,
                                   env={**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)}, timeout=20)
-        self.assertIn("20 routine line(s)", hook().stdout)
+        self.assertIn("[frugly limit:", hook().stdout)
         self.assertEqual(list((self.root / "tools").rglob("__pycache__")), [])
         shutil.rmtree(self.root / "tools")
         self.assertEqual((hook().returncode, hook().stdout), (0, ""))
@@ -379,7 +377,7 @@ class Install(TempCase):
         self.assertTrue(warns("rules block in CLAUDE.md is changed"))
         self.put(".claude/settings.json",
                  self.read(".claude/settings.json").replace('"matcher": "Bash"', '"matcher": "Nope"'))
-        self.assertTrue(warns("trim"))
+        self.assertTrue(warns("output"))
         self.init()
         self.assertEqual(install.doctor(self.root, strict=True)[1], 0)
         self.put(".claude/settings.local.json", '{"autoCompactWindow": 900000, "disableAllHooks": true}')
@@ -404,23 +402,21 @@ class Config(TempCase):
                      {"presets": ["cobol"]}, {"launcher": "/abs/frugly"},
                      {"launcher": "../x/frugly"}, {"launcher": "a;b/frugly"}, {"checks": ["("]},
                      {"compact": 5}, [], {"limit": {"max_chars": 5}}, {"failures": ["("]},
-                     {"trim": {"profiles": [{"name": "x", "command": "y"}]}},
                      {"presets": [["go"]]}, {"recap": {"plan_paths": [1]}}, {"idle": {"seconds": -1}},
-                     {"compact": {"window": 0}}, {"checks": ["a{99999999999}"]},
-                     {"trim": {"profiles": [{"name": 5, "command": "y", "drop": ["z"]}]}}):
+                     {"compact": {"window": 0}}, {"checks": ["a{99999999999}"]}):
             with self.subTest(user=user), self.assertRaises(config.ConfigError):
                 config.build(self.root, user)
 
     def test_a_hook_ignores_only_what_it_cannot_use(self):
-        good = {"trim": {"enabled": False}, "checks": ["mycheck"], "presets": ["go"]}
+        good = {"idle": {"enabled": False}, "checks": ["mycheck"], "presets": ["go"]}
         for bad in ({"later": {"x": 1}}, {"search": {"later": 1, "mode": "on"}}, {"compact": 5},
-                    {"idle": {"seconds": "9"}}, {"limit": {"max_chars": 5}}, {"launcher": "/abs/frugly"},
-                    {"failures": ["("]}, {"checks": ["(", "mycheck"]}, {"presets": ["cobol", "go"]},
-                    {"trim": {"enabled": False, "later": 1, "profiles": [{"name": "x", "command": "y"}]}}):
+                    {"idle": {"enabled": False, "seconds": "9"}}, {"limit": {"max_chars": 5}},
+                    {"launcher": "/abs/frugly"},
+                    {"failures": ["("]}, {"checks": ["(", "mycheck"]}, {"presets": ["cobol", "go"]}):
             with self.subTest(bad=bad):
                 self.put(".frugly.json", json.dumps({**good, **bad}))
                 cfg = config.load_for_hook(self.root)
-                self.assertFalse(cfg["trim"]["enabled"])
+                self.assertFalse(cfg["idle"]["enabled"])
                 self.assertTrue(cfg.is_check("mycheck"))
                 self.assertTrue(cfg.is_check("go test ./..."))
                 self.assertEqual(cfg["search"]["mode"], "auto")
@@ -437,10 +433,11 @@ class Config(TempCase):
         for part in ("unknown key 'later'", "'compact.window' must be more than 0", "ignore it"):
             self.assertIn(part, text)
 
-    def test_a_repository_profile_wins(self):
-        cfg = config.build(self.root, {"trim": {"profiles": [
-            {"name": "mine", "command": r"go\s+test", "drop": ["^x"]}]}})
-        self.assertEqual(cfg.profiles[0].name, "mine")
+    def test_the_settings_of_the_old_trim_are_no_mistake(self):
+        self.put(".frugly.json", '{"presets": ["go"], "trim": {"enabled": true, "profiles": [{"name": "x"}]}}')
+        self.assertNotIn("trim", config.load(self.root).data)
+        lines, status = install.doctor(self.root)
+        self.assertEqual((status, sum("trim in .frugly.json does nothing" in line for line in lines)), (0, 1))
 
     def test_defaults_do_not_change(self):
         config.build(self.root, {"compact": {"window": 1}})
@@ -504,7 +501,7 @@ class Measure(TempCase):
     def test_the_main_thread_and_the_subagents_are_apart(self):
         def record(size, side, written):
             return {"when": 1, "side": side, "session": "s", "input_tokens": 0, "output_tokens": 0,
-                    "model": "claude-opus-5-6", "hour": 0,
+                    "model": "claude-opus-5-6", "hour": 0, "uses": {"a", "b"},
                     "cache_read_input_tokens": size - written, "cache_creation_input_tokens": written}
         result = measure.summarise([record(200_000, False, 1000), record(100_000, True, 5000),
                                     record(60_000, True, 0)])
@@ -513,9 +510,46 @@ class Measure(TempCase):
         self.assertEqual(result["writes_per_call"], 2000)
         # 4 dollars for a million, a read costs 5% and a write 125%
         self.assertEqual((result["main_cost"], result["subagent_cost"], result["cost"]), (0.04, 0.06, 0.1))
-        self.assertEqual(result["cost_per_call"], 0.0336)
+        self.assertEqual((result["cost_per_call"], result["cost_per_tool_use"]), (0.0336, 0.0168))
         self.assertEqual(measure.summarise([])["subagent_context_mean"], 0)
         self.assertIn("80,000", measure.table({"all": result}))
+
+    def calls(self, model, count, side=False, uses=1):
+        return [{"when": 1, "side": side, "session": "s", "input_tokens": 0, "output_tokens": 0, "model": model,
+                 "hour": 0, "uses": set(range(uses)), "cache_read_input_tokens": 0,
+                 "cache_creation_input_tokens": 100_000} for _ in range(count)]
+
+    def compare(self, before, after):
+        return {"before": measure.summarise(before), "after": measure.summarise(after)}
+
+    def test_it_says_that_the_models_changed(self):
+        old, new = self.calls("claude-opus-5-5", 4), self.calls("claude-opus-5-6", 4, uses=2)
+        text = measure.moved(self.compare(old, new))
+        self.assertIn("100% of the cost moved to other models. Before: opus-5-5 100%. After: opus-5-6 100%.", text)
+        self.assertEqual(measure.moved(self.compare(old, old)), "")
+        self.assertEqual(measure.moved(self.compare(old * 9, old * 9 + new)), "")  # one tenth is no change
+        self.assertIn("75% of", measure.moved(self.compare(old + new * 0, old + new * 3)))
+        self.assertEqual(measure.moved(self.compare([], new)), "")
+        self.assertEqual(measure.moved({"all": measure.summarise(new)}), "")
+
+    def test_a_model_is_compared_with_itself(self):
+        old, new = "claude-sonnet-5-5", "claude-sonnet-5-6"
+        result = self.compare(self.calls(old, 2) + self.calls(old, 2, side=True), self.calls(old, 1, side=True, uses=2)
+                              + self.calls(new, 3, uses=0))
+        rows = {" ".join(line.split()[:2]): line.split()[2:] for line in measure.models_table(result).splitlines()}
+        self.assertEqual(rows["sonnet-5-5, subagents"], ["2", "1", "0.2500", "0.2500", "0.2500", "0.1250"])
+        self.assertEqual(rows["sonnet-5-5, main"], ["2", "-", "0.2500", "-", "0.2500", "-"])
+        self.assertEqual(rows["sonnet-5-6, main"], ["-", "3", "-", "0.2500", "-", "-"])  # it used no tool
+        self.assertIn("sonnet-5-5, main", measure.models_table({"all": result["before"]}))
+        json.dumps(result)
+
+    def test_a_tool_use_counts_once(self):
+        t = Transcript(self.dir).bash("ls", "a").bash("ls", "b")
+        for line in t.lines:
+            line["timestamp"] = "2026-12-23T10:00:00Z"
+        t.lines += t.lines  # a resumed session copies the lines
+        records = list(measure.calls([Path(t.write()).parent]).values())
+        self.assertEqual(measure.summarise(records)["tool_uses"], 2)
 
 
 if __name__ == "__main__":

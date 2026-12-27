@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from frugly import config, measure, transcript, trim
+from frugly import config, measure, transcript
 from frugly.shell import commands, is_piped
 
 COMPACTS_BELOW = 33_000  # Claude Code compacts this far below the window
@@ -81,21 +81,19 @@ def read(path: Path) -> dict:
                     found["tools"][name][1] = when
                 if name in shell:
                     text = transcript.text_of(part.get("content"))
-                    found["output"].append((name, when, model, *looked_at(shell[name], text, part.get("is_error"))))
+                    found["output"].append((name, when, model, *looked_at(shell[name], text)))
     for call in calls.values():
         call["context"], call["usd"] = transcript.context_size(call), measure.cost(call)
     found["order"] = order
     return found
 
 
-def looked_at(command: str, text: str, failed) -> tuple:
-    """(characters, kind of command, is it a check, is it in a pipe, would the trim change it)."""
+def looked_at(command: str, text: str) -> tuple:
+    """(characters, kind of command, is it a check, is it in a pipe)."""
     line, check = commands(command), SETTINGS.is_check(command)
     kind = ("check" if check else "git diff, show, log" if GIT.search(line) else "reads a file" if READS.search(line)
             else "other")
-    profile = None if failed else trim.profile_for(command, SETTINGS)
-    kept = trim.filter_text(profile, text)[0] if profile else text
-    return len(text), kind, check, is_piped(command), len(text) - len(kept) > 120
+    return len(text), kind, check, is_piped(command)
 
 
 def sessions(project: str) -> list[dict]:
@@ -220,15 +218,15 @@ def subagents(threads: list[dict]) -> None:
 
 
 def output(threads: list[dict]) -> None:
-    seen, groups, trims = set(), {}, Counter()
+    seen, groups, checks = set(), {}, Counter()
     calls = Counter((t["side"], c["model"]) for t in threads for c in t["order"] if c)
     for thread in threads:
-        for name, _, model, size, kind, check, piped, trimmed in thread["output"]:
+        for name, _, model, size, kind, check, piped in thread["output"]:
             if name in seen:
                 continue
             seen.add(name)
             groups.setdefault((thread["side"], model), []).append((size, kind))
-            trims.update({"checks": check, "in a pipe": check and piped, "the trim would change": trimmed})
+            checks.update({"all": check, "in a pipe": check and piped})
     print("Characters that shell commands printed, by model:")
     for (side, model), rows in sorted(groups.items(), key=lambda item: -sum(r[0] for r in item[1])):
         size = sum(r[0] for r in rows)
@@ -240,7 +238,7 @@ def output(threads: list[dict]) -> None:
         print(f"  {'subagents' if side else 'main':10}{model:28}{size / calls[side, model]:>8,.0f} for each call; "
               + ", ".join(f"{kind} {chars / size:.0%}" for kind, chars in kinds.most_common(3))
               + f"; a limit of 12,000 for each command would cut {sum(max(0, r[0] - 12_000) for r in rows) / size:.0%}")
-    print("Tests, builds and lint:", dict(trims))
+    print("Tests, builds and lint:", dict(checks))
 
 
 def share(threads: list[dict]) -> None:

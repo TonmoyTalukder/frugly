@@ -1,8 +1,8 @@
 # Subagents
 
 A subagent has a context of its own, and it sends that again with each step, like the main thread. In a project that works
-mostly with subagents they were [65% of the cost](measurements.md#in-real-use). frugly helps with three things: how large
-they start, when an old one is used again, and which model they run on. This is for Claude Code only.
+mostly with subagents they were [65% of the cost](measurements.md#in-real-use). frugly helps with four things: how large
+they start, when an old one is used again, when one waits, and which model they run on. This is for Claude Code only.
 
 ## See what they cost
 
@@ -62,6 +62,19 @@ frugly set subagents.min_context 200k   # only for larger ones
 frugly set subagents.warn off           # never
 ```
 
+## When one waits
+
+A subagent often waits for a long test run with `sleep`, and it knows that its cache lives for five minutes. So it keeps each wait
+short, but sends several of them in one step. Claude Code runs loops one after the other, so three waits of 170 seconds take
+more than eight minutes. The next call then writes the whole context to the cache again.
+
+frugly holds the wait that would go over the limit, and tells the subagent to look at what is there already, and to wait again in
+a new step. The work that it waits for goes on. It does this only:
+
+- above 150,000 tokens, with the same settings as [the message before an old one](#before-an-old-one-is-used-again),
+- for a command that waits: `sleep`, alone or in a loop. A long test run in the foreground always runs,
+- for a call that had to wait for another one of its step. So a subagent cannot get stuck.
+
 ## The model
 
 `frugly agents` shows which share of the cost is on Opus, and what the same tokens cost at the price of Sonnet. frugly does not
@@ -78,6 +91,8 @@ change the model by itself, because the answers can get worse, and we have not t
 |---|---|
 | A smaller start | Measured: about 40,000 tokens less for each subagent. In one project that is up to 6% of its cost, by calculation |
 | The choice before an old one is used again | A calculation: 0.4% of the cost in a project that works mostly with subagents, 0.1% in all projects, if the new subagent needs ten look-ups. If the main agent always sends again, it costs about 0.2% |
+| The hint before a long wait | A calculation with real sessions from 22 to 27 December 2026: it would have stopped 43 of 47 losses. [About $45 saved for $4 of extra steps](measurements.md#waiting-in-one-step). It worked in one live test. What it saves in use was not measured yet |
+| The rule "read narrow" | Measured with Claude Opus 5.6 on four real faults: [14% less for a task](measurements.md#large-reads) than with the older, shorter rule |
 | Sonnet for Opus | The price is half. Whether the work stays as good was not tested |
 
-`frugly measure --split YYYY-MM-DD` shows the average context of the subagents before and after a change.
+`frugly measure --split YYYY-MM-DD` shows the average context of the subagents before and after a change, and [compares each model with itself](measurements.md#compare-before-and-after).

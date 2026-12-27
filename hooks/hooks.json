@@ -6,9 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook trim",
-            "timeout": 15,
-            "statusMessage": "Trimming routine output"
+            "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook output",
+            "timeout": 15
           }
         ]
       }
@@ -69,6 +68,16 @@
           {
             "type": "command",
             "command": "[ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook reuse",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "e=$(cat); case \"$e\" in *'\"agent_id\"'*sleep*|*sleep*'\"agent_id\"'*) ;; *) exit 0;; esac; [ -f \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" ] || exit 0; printf '%s' \"$e\" | python3 \"${CLAUDE_PLUGIN_ROOT}/bin/frugly\" hook wait",
             "timeout": 15
           }
         ]

@@ -20,13 +20,12 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.5 or
 
 | To do this | Run |
 |---|---|
-| Stop hiding routine output | `frugly set trim.enabled off` |
-| Shorten long command output too | `frugly set limit.max_chars 20000` |
+| Shorten long command output | `frugly set limit.max_chars 20000` |
 | Stop the message after a long pause | `frugly set idle.enabled off` |
 | Show that message for a smaller context too | `frugly set idle.min_context 100k` |
 | Never let compaction wait above 500k tokens | `frugly set compact.ceiling 500k` |
 | Choose [how the agent finds code](search.md#map-or-graph): `auto`, `map`, `graph`, `first` or `off` | `frugly set search.mode map` |
-| Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again | `frugly set subagents.warn off` |
+| Stop the message before an [old subagent](subagents.md#before-an-old-one-is-used-again) is used again, and before a [long wait](subagents.md#when-one-waits) of one | `frugly set subagents.warn off` |
 | Leave out an [engineer](engineers.md), or add one | `frugly set engineers auto,-product-analyst,ai-engineer` |
 | Stop the [findings file](beta.md) | `frugly set findings off` |
 | Choose the toolchains | `frugly set presets go,node` |
@@ -38,7 +37,8 @@ Run these in the project, after `frugly init`. They need version 0.1.0-beta.5 or
 - The hooks use the new value at once. When a setting is also in the hooks or in the rules block, the command updates
   those files too.
 - `.frugly.json` is committed, so a change counts for everyone in the project.
-- `trim.profiles` and `generate.skill_line_caps` are structures: edit them in the file.
+- `generate.skill_line_caps` is a structure: edit it in the file.
+- `trim` was taken out after 0.1.0-beta.12. An old `trim` in the file does nothing, and you can delete it.
 
 ## The compaction window
 
@@ -109,17 +109,14 @@ its answer with this advice. It comes again only when the session has grown by 5
 | `idle.min_context` | `150000` | No message below this context size |
 | `idle.resend_seconds` | `900` | The same session can send again within this time |
 | `engineers` | `auto` | Which [engineers](engineers.md#which-ones-your-project-gets) `init` adds: `auto` by the project, `all`, `off`, or names with commas. `auto,NAME,-NAME` adds one and leaves one out |
-| `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone |
+| `subagents.warn` | `true` | Hold a message to a [subagent](subagents.md#before-an-old-one-is-used-again) once when its prompt cache is gone, and a [wait](subagents.md#when-one-waits) of a subagent that would lose it |
 | `subagents.min_context` | `150000` | Not for a subagent with a smaller context |
 | `search.mode` | `"auto"` | How the agent finds code: `map`, `graph`, `first` (the graph before any search), `off`, or `auto`, which [chooses](search.md#map-or-graph) by the size of the code and what searches cost |
 | `search.map` | `"change-workflow"` | The skill with the map: a table with the column `Task`, which names files |
 | `search.files` | `500` | From this many files with code on, `auto` starts with the graph |
 | `search.limit` | `5` | Look-ups in a row before frugly helps, from 3 to 20 |
 | `search.adapt` | `true` | Move the limit to what saves most in this project. For that, one answer in four is not shown |
-| `trim.enabled` | `true` | The output trim |
-| `trim.save_full_output` | `true` | Keep the full output in the session scratchpad, or for 7 days in `~/.cache/frugly/outputs`. Without it, logs are not trimmed |
-| `limit.max_chars` | `0` | Cut the middle out of a longer `cat`, search, listing or `git diff`, and save the full output. `0` is off, else 2000 or more. An explicit `sed -n`, `head` or `tail` range is never cut |
-| `trim.profiles` | `[]` | Your own profiles; they come before the presets |
+| `limit.max_chars` | `0` | Cut the middle out of a longer `cat`, search, listing or `git diff`, and save the full output in the session scratchpad, or for 7 days in `~/.cache/frugly/outputs`. `0` is off, else 2000 or more. An explicit `sed -n`, `head` or `tail` range is never cut |
 | `recap.plan_paths` | `["docs/plan/", "docs/spec/"]` | Changed files here are listed as active plans |
 | `findings` | `true` | Log what the hooks did in `.frugly/findings.md`, for people who want to share it. See [beta feedback](beta.md) |
 | `generate.source` | `"agent-system"` | Source folder of the generator |
@@ -144,26 +141,6 @@ The result comes from the exit status. When a pipe or a later command hides that
 4. With no sign either way, the result before this one still counts.
 
 A command that never ran, such as one you refused, is no result.
-
-## A profile
-
-```json
-{
-  "presets": ["go"],
-  "checks": ["\\bmake verify\\b"],
-  "trim": {
-    "profiles": [
-      { "name": "make verify", "command": "\\bmake verify\\b", "drop": ["^\\[ok\\]"] }
-    ]
-  }
-}
-```
-
-`drop` lists patterns for lines that are always noise. Every other line stays. The other kinds are
-`"kind": "caret"`, which drops a source line and the `^` under it, and `"kind": "logs"`, which keeps
-fault lines, their stack traces and the last 20 lines.
-
-A command is not trimmed when it has `NO_TRIM=1`, a pipe, a verbose or JSON flag, or a follow flag.
 
 ## Starter skills
 

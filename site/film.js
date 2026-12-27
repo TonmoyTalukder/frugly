@@ -12,28 +12,24 @@
     [-0.707, -0.022, 0.155, "#ff5b5e"], [-0.492, -0.263, 0.144, "#ff694b"], [-0.199, -0.321, 0.133, "#ff7837"], [0.043, -0.190, 0.122, "#ff8624"],
     [0.129, 0.046, 0.111, "#ff8f1f"], [0.031, 0.252, 0.100, "#ff971f"], [-0.168, 0.302, 0.090, "#ff9e1f"], [-0.298, 0.175, 0.079, "#ffa51f"],
   ];
-  const PARTS = ["Search", "Trim", "Idle rule", "Gate", "Recap"];
-  const [SEARCH, TRIM, IDLE, GATE, RECAP] = [0, 1, 2, 3, 4];
+  const PARTS = ["Search", "Wait", "Idle rule", "Gate", "Recap"];
+  const [SEARCH, WAIT, IDLE, GATE, RECAP] = [0, 1, 2, 3, 4];
   const FILES = [["Session transcript", "messages, tokens, results"], ["Map and graph", "exact files and lines"], [".frugly.json", "your settings"],
-    ["Git", "branch, commits, files"], ["Session file", "small notes"], ["Saved outputs", "the full text"]];
-  const [SCRIPT, GRAPH, SETTINGS, GIT, MEMORY, SAVED] = [0, 1, 2, 3, 4, 5];
-  const USES = [[GRAPH, SETTINGS, MEMORY], [SETTINGS, MEMORY, SAVED], [SCRIPT, SETTINGS, MEMORY], [SCRIPT, SETTINGS, MEMORY], [SETTINGS, GIT]];
+    ["Git", "branch, commits, files"], ["Session file", "small notes"], ["Findings file", "what each hook did"]];
+  const [SCRIPT, GRAPH, SETTINGS, GIT, MEMORY, LOG] = [0, 1, 2, 3, 4, 5];
+  const USES = [[GRAPH, SETTINGS, MEMORY, LOG], [SCRIPT, SETTINGS, LOG], [SCRIPT, SETTINGS, MEMORY, LOG], [SCRIPT, SETTINGS, MEMORY, LOG], [SETTINGS, GIT, LOG]];
 
   /* ------------------------------------------------------------ the five scenes */
   // lines: [time, text, colour, { type: seconds to type it, until: when it folds away }]
   // runs:  one visit to frugly. Its steps are an event, reads, writes and an answer.
-  const packages = ["account", "address", "audit", "basket", "billing", "cache", "catalog", "checkout", "config", "coupon",
-    "currency", "customer", "delivery", "discount", "email", "export", "feed", "gateway", "health", "image", "import",
-    "invoice", "ledger", "login", "mailer", "media", "notify", "order", "payment", "price", "product", "queue", "refund",
-    "report", "review", "search", "session", "stock", "tax", "webhook"];
   const SCENES = [
     { seconds: 11.6, tokens: [[0, 150], [2.9, 151], [3.3, 240], [5.3, 241], [5.8, 300], [7.9, 300], [8.3, 41], [11.6, 44]], flash: 7.9,
-      lines: [[0.1, "Bash(go test ./...)", INK, { until: 2.9 }], [2.4, "[40 routine lines hidden]", SAFFRON, { until: 7.9 }],
+      lines: [[0.1, "> why is a refund two cents off?", SAFFRON, { until: 2.9 }], [2.4, "map: refunds → internal/refund/a.go", SAFFRON, { until: 7.9 }],
         [3, "1 h 30 min later", VIOLET, { until: 7.9 }], [3.1, "> now add the refund email", SAFFRON, { until: 7.9 }], [5.1, "Held once: compact first?", SAFFRON, { until: 7.9 }],
         [5.5, "--- FAIL: TestPartialRefund", RED, { until: 7.9 }], [7.4, "Compaction waits for the fix", SAFFRON, { until: 7.9 }],
         [8.1, "Conversation compacted", VIOLET], [10.4, "- Branch: refund-email", GREEN], [10.55, "- Uncommitted files: 2", GREEN]],
       runs: [
-        { at: 0.3, k: 0.6, part: TRIM, event: "output", reads: [[SETTINGS, "your settings"]], writes: [[SAVED, "full output"]], answer: "1 line" },
+        { at: 0.3, k: 0.6, part: SEARCH, event: "message", reads: [[GRAPH, "the right row"]], writes: [[LOG, "one row"]], answer: "the file" },
         { at: 3.2, k: 0.55, part: IDLE, event: "message", reads: [[SCRIPT, "last call"]], writes: [[MEMORY, "held once"]], answer: "hold" },
         { at: 5.65, k: 0.52, part: GATE, event: "compact?", reads: [[SCRIPT, "check failed", RED]], writes: [[MEMORY, "postponed"]], answer: "wait" },
         { at: 8.2, k: 0.58, part: RECAP, event: "compacted", reads: [[GIT, "branch, files", GREEN]], writes: [], answer: "your place", tint: GREEN }],
@@ -49,14 +45,15 @@
       says: [[0, "The map names the file for this task, so the agent opens it at once."], [3, "The cause is somewhere else. After five look-ups in a row, frugly asks the graph."],
         [5.4, "The graph was built in the background. It knows what is defined where, and what uses it."], [7, "The agent gets the exact lines, next to the result that it was waiting for."]] },
 
-    { seconds: 10.6, tokens: [[0, 150], [10.6, 151]],
-      lines: [[0.2, "> run the tests", SAFFRON, { type: 0.6 }], [1, "Bash(go test ./...)", INK],
-        ...packages.map((name, i) => [1.3 + i * 0.03, `ok   shop/internal/${name}`, DIM, { until: 6.5 }]),
-        [6.6, "[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: …]", SAFFRON], [8.1, "All 40 packages pass. Next, the refund email.", INK, { type: 1 }]],
-      runs: [{ at: 2.6, k: 1, part: TRIM, event: "40 lines", swarm: true, reads: [[SETTINGS, "your settings"]],
-        writes: [[SAVED, "all 40 lines", SAFFRON, true], [MEMORY, "model window"]], answer: "1 line" }],
-      says: [[0, "The agent runs your tests. Forty packages pass, in forty lines."], [2.6, "frugly gets the output before the agent does."],
-        [4.6, "The full text goes to a file. Nothing is lost."], [6.4, "The agent gets one line, and pays for one line."]] },
+    { seconds: 12.6, tokens: [[0, 215], [9.2, 215], [12.6, 217]],
+      lines: [[0, "A subagent waits for the test run", SOFT], [0.3, "Bash(for i in {1..34}; do … sleep 5; done)", INK], [1.5, "2 min 55 s later: not done yet", DIM],
+        [1.9, "Bash(for i in {1..34}; do … sleep 5; done)", INK],
+        [6.6, "frugly: not run. Your prompt cache lives for 5 minutes. This step has taken 175 s already, and this wait can take 170 s more.", SAFFRON],
+        [8.6, "Bash(tail -3 run.log)", INK], [9.2, "ok   shop/internal/refund", GREEN], [10.2, "Two packages are left. I wait again in a new step.", INK, { type: 1 }]],
+      runs: [{ at: 2.6, k: 1, part: WAIT, event: "second wait", reads: [[SCRIPT, "175 s gone, 215k"], [SETTINGS, "your settings"]],
+        writes: [[LOG, "one row"]], answer: "look first" }],
+      says: [[0, "The tests take long. A subagent waits for them, twice in one step."], [2.6, "The waits run one after the other, and its prompt cache lives for five minutes."],
+        [4.8, "Together they would take longer, and the whole context would be written again."], [6.4, "So the subagent looks at what is there, and its cache stays alive."]] },
 
     { seconds: 12.6, tokens: [[0, 240], [10.8, 240], [11.5, 38]], clock: [0.3, 2.5], flash: 10.9,
       lines: [[0, "Read(internal/refund/a.go)", INK, { until: 10.9 }], [0, "The refund code is ready.", SOFT, { until: 10.9 }],
@@ -113,20 +110,11 @@
     c.strokeStyle = colour; c.lineWidth = width; c.stroke();
   });
 
-  // something on its way: a label with a trail of light, or a swarm of output lines
-  const travel = (line, t, from, to, label, colour, swarm) => {
+  // something on its way: a label with a trail of light
+  const travel = (line, t, from, to, label, colour) => {
     const u = part(t, from, to);
     if (t < from || t > to + 0.35) return;
     wire(line, colour, 0.9 * (1 - part(t, to, to + 0.35)), 2.2);
-    if (swarm) {
-      for (let i = 0; i < 40; i++) {
-        const v = part(t, from + i * 0.011, to - 0.44 + i * 0.011);
-        if (v <= 0 || v >= 1) continue;
-        const [x, y] = at(line, ease(v)), spread = Math.sin(v * Math.PI) * 17 * Math.sin(i * 2.4);
-        const w = stage === wide ? 26 + (i % 5) * 5 : 16 + (i % 5) * 3, side = stage === wide;
-        alpha(0.9, () => { c.fillStyle = i % 4 ? "#c8d0ea" : colour; round(x - w / 2 + (side ? 0 : spread * 1.6), y - 1.2 + (side ? spread : 0), w, 2.6, 1.3); c.fill(); });
-      }
-    }
     if (u >= 1) return;
     const v = ease(u);
     for (let i = 14; i > 0; i--) { const [x, y] = at(line, v - i * 0.022); if (v - i * 0.022 > 0) light(x, y, 15 - i * 0.7, colour, 0.5 * (1 - i / 15)); }
@@ -302,11 +290,11 @@
 
     // the files
     stage.files.forEach(([fx, fy, fw, fh], i) => {
-      let on = 0, label = "", colour = BLUE, count = 0;
+      let on = 0, label = "", colour = BLUE;
       for (const r of scene.runs) {
         const s = (t - r.at) / r.k;
         for (const [file, value, tint] of r.reads) if (file === i && s >= 0.95) { on = Math.max(on, part(s, 0.95, 1.15) * (1 - part(s, 4.2, 5))); if (s < 5) { label = value; colour = tint || BLUE; } }
-        for (const [file, value, tint, swarm] of r.writes) if (file === i && s >= 2.6) { on = Math.max(on, part(s, 2.6, 2.9) * (1 - part(s, 4.6, 5.4))); if (s < 5.4) { label = value; colour = tint || SAFFRON; } if (swarm) count = part(s, 2.5, 2.95); }
+        for (const [file, value, tint] of r.writes) if (file === i && s >= 2.6) { on = Math.max(on, part(s, 2.6, 2.9) * (1 - part(s, 4.6, 5.4))); if (s < 5.4) { label = value; colour = tint || SAFFRON; } }
       }
       if (on) light(fx + fw / 2, fy + fh / 2, fw * 0.62, colour, on * 0.42);
       c.fillStyle = "#10172c"; round(fx, fy, fw, fh, 12); c.fill();
@@ -316,16 +304,15 @@
       text(FILES[i][0], px, mid - (big ? 6 : 4), `600 ${big ? 17 : 13}px ${SANS}`, INK);
       alpha(1 - on * 2, () => text(FILES[i][1], px, mid + (big ? 18 : 13), `400 ${big ? 14 : 11}px ${SANS}`, DIM));
       alpha(on * 2 - 1, () => text(label, px, mid + (big ? 18 : 13), `600 ${big ? 14 : 11}px ${SANS}`, colour));
-      if (count) for (let n = 0; n < 10; n++) alpha(part(count, n / 10, n / 10 + 0.1), () => { c.fillStyle = n % 4 ? "#8c97bd" : SAFFRON; round(fx + fw - (big ? 78 : 60), fy + fh - (big ? 14 : 9) - n * (big ? 6 : 3.6), (big ? 34 : 26) + (n * 7) % 22, big ? 3 : 2, 1); c.fill(); });
     });
 
     // the data on its way
     for (const r of scene.runs) {
       const s = (t - r.at) / r.k;
       if (s < 0 || s > 4.4) continue;
-      travel(stage.ask[r.part], s, 0, 0.9, r.event, "#dfe5fa", r.swarm);
+      travel(stage.ask[r.part], s, 0, 0.9, r.event, "#dfe5fa");
       r.reads.forEach(([file, value, tint], n) => travel([...stage.wires[r.part][file]].reverse(), s, 1.05 + n * 0.12, 1.9 + n * 0.12, value, tint || BLUE));
-      r.writes.forEach(([file, value, tint, swarm], n) => travel(stage.wires[r.part][file], s, 2.05 + n * 0.3, 2.85 + n * 0.3, value, tint || SAFFRON, swarm));
+      r.writes.forEach(([file, value, tint], n) => travel(stage.wires[r.part][file], s, 2.05 + n * 0.3, 2.85 + n * 0.3, value, tint || SAFFRON));
       travel(stage.reply[r.part], s, 3.05, 3.9, r.answer, r.tint || SAFFRON);
     }
   };

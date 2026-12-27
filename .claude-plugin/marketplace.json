@@ -4,13 +4,13 @@
     "name": "Tonmoy Talukder"
   },
   "metadata": {
-    "description": "Keeps coding-agent sessions small: trims routine output, times compaction, keeps rules in one place."
+    "description": "Keeps coding-agent sessions small: times compaction, finds code without long searches, keeps rules in one place."
   },
   "plugins": [
     {
       "name": "frugly",
       "source": "./",
-      "description": "Keeps coding-agent sessions small: trims routine output, times compaction, keeps rules in one place.",
+      "description": "Keeps coding-agent sessions small: times compaction, finds code without long searches, keeps rules in one place.",
       "version": "0.1.0-beta.12"
     }
   ]
