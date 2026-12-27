@@ -10,11 +10,11 @@ Newer versions of Claude Code do some of this work themselves. This table says w
 | In a session | Claude Code by itself | With frugly | Difference |
 |---|---|---|---|
 | The context fills up while a test fails | It compacts at its limit. Its documentation names no wait for a failing check | Compaction waits until the check passes, but never until the context is full | **New** |
-| Tests pass and print a lot | The agent gets all of it, up to about 30,000 characters. Longer output goes to a file | The agent gets one line. The full output is in a file | **New**, but it saved nothing in our own sessions, where the agent already shortens output with `tail` |
 | When it compacts | Near 400k tokens on current models with a 1M window. `/autocompact` changes it | Near 300k tokens. `frugly compact-window` changes it | **Small**: [about 4% to 9% of the cost](measurements.md#the-compaction-window) in a calculation |
 | You come back after a break | From 200k tokens it compacts by itself after about an hour, if the computer stayed awake and the session has the one-hour prompt cache | From 150k tokens it holds your message once and suggests `/compact`. It stays quiet when Claude Code compacts by itself | **Small** in Claude Code, **new** in Codex |
 | After a compaction | The agent gets a summary, `CLAUDE.md` and a fresh Git status | The agent gets the branch, the last commits, the changed files and your changed plan files | **About the same** |
 | A task goes to a subagent | The built-in one starts with 26,000 tokens in our test, because it loads every tool | An [engineer](engineers.md) that fits the project starts with 7,000, and returns a short report | **New** |
+| A subagent waits several times in one step | The waits run one after the other. After five minutes its cache is gone, and the whole context is written again | The wait that would go over is held, and the subagent looks at what is there first | **New** |
 | An old subagent gets a new message | It is sent. After five minutes its cache is gone, and the whole context is written again | It is held once, and the main agent chooses: a new subagent, or send it again | **New** |
 | The agent looks for code | It searches for names and reads files | [A map and a graph](search.md). One skill names the exact files for each kind of task. In a large project, or when searches get long, frugly also asks a graph of the code by itself | **New**. In long searches the graph saved nothing in our test. For [what a change reaches](measurements.md#next-to-graphify) it did |
 | You ask what a change or a branch can break | It searches for each name and reads | [`frugly graph --diff`](search.md#what-a-branch-reaches) lists the places and the tests, also [in the other repository](search.md#frontend-and-backend) | **New** |
@@ -38,7 +38,7 @@ All three can save tokens, but they solve different problems.
 |---|---|---|---|
 | Pick it when | You work in long sessions, in a small or a large codebase | Your agent runs many commands with long output | You want an agent to link the ideas in code, documents, images and videos |
 | What it works on | The conversation: when it is compacted, and what stays in it | The output of commands | How the agent finds code |
-| Shortens command output | Passing checks in Go, Node, Python and Rust, and container logs | **More than 100 commands** | Not its purpose |
+| Shortens command output | Only [long reads](measurements.md#large-reads), when you turn it on | **More than 100 commands** | Not its purpose |
 | What it can search | Code and Markdown. PDF, Word, images and videos [when you add them](documents.md) | Not its purpose | Code, documents, images and videos, whose ideas a model links |
 | Lets compaction wait for a failing check | **Yes** | Not documented | Not documented |
 | How the agent finds code | **It opens [a map](#how-the-agent-finds-code) first. When that is not enough, a knowledge graph helps too,** by itself | Normal search, with shorter output | **It asks a knowledge graph** |
@@ -57,7 +57,7 @@ All three can save tokens, but they solve different problems.
 | License | Apache 2.0 | Apache 2.0, and BUSL 1.1 for some parts | Apache 2.0 and MIT |
 | How far it is | A beta, by one developer | Widely used | Widely used, with a company and a hosted product |
 
-- **RTK shortens much more output than frugly.** If that is your problem, use RTK. The two were not tested together.
+- **RTK shortens the output of commands, and frugly does not.** If that is your problem, use RTK. The two were not tested together.
 - **Graphify answers questions that frugly does not.** We tried it in four private repositories, in 143
   runs. It did not lower the tokens there, and it did best on questions that need ten or more look-ups. Your codebase
   can give another result. [The numbers](measurements.md#asking-a-graph-first).

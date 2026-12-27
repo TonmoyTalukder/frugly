@@ -498,20 +498,21 @@ class Stage(GateCase):
         self.t.bash("frugly hold 'push'", HOLD, context=210_000)
         self.assertIsNone(self.stage("git commit -m x", session_id="other"))
 
-    def test_it_comes_with_the_trimmed_output(self):
-        from frugly import trim
+    def test_it_comes_with_a_cut_output(self):
+        from frugly import output
         self.t.call(210_000)
-        output = "".join(f"ok  \texample.com/p{i}\t0.01s\n" for i in range(30))
+        cfg = config.build(self.root, {"limit": {"max_chars": 2000}})
         event = {"session_id": "s", "transcript_path": self.t.write(), "hook_event_name": "PostToolUse",
-                 "tool_name": "Bash", "tool_input": {"command": "go test ./..."}, "tool_response": {"stdout": output}}
-        result = trim.hook(event, self.cfg)["hookSpecificOutput"]
-        self.assertIn("routine line(s)", result["updatedToolOutput"]["stdout"])
+                 "tool_name": "Bash", "tool_input": {"command": "cat a; git commit -m x"},
+                 "tool_response": {"stdout": "a line\n" * 900}}
+        result = output.hook(event, cfg)["hookSpecificOutput"]
+        self.assertIn("[frugly limit:", result["updatedToolOutput"]["stdout"])
         self.assertIn("/compact", result["additionalContext"])
         event["tool_input"] = {"command": "ls"}
-        self.assertIsNone(trim.hook(event, self.cfg))
+        self.assertIsNone(output.hook(event, self.cfg))
         (self.root / "CLAUDE.md").unlink()
         event["tool_input"], event["session_id"] = {"command": "git commit -m x"}, "t"
-        self.assertEqual(list(trim.hook(event, self.cfg)), ["systemMessage"])
+        self.assertEqual(list(output.hook(event, self.cfg)), ["systemMessage"])
 
 
 if __name__ == "__main__":

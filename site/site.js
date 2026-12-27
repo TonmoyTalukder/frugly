@@ -125,27 +125,27 @@
     if (e.target.closest("a")) { nav.classList.remove("open"); menu?.setAttribute("aria-expanded", false); }
   });
 
-  // The hero: the real output of a test run, then the one line that the agent gets. It folds once
+  // The hero: a real text search, then the answer of the graph. It folds once
   // after the page opened. Without JavaScript or with reduced motion it shows the result only.
   let fold = () => {};
   const typed = document.querySelector("[data-type]");
   const typing = typed && root.classList.contains("typing");
-  const trim = document.querySelector("[data-trim]");
-  if (trim) {
+  const demo = document.querySelector("[data-fold]");
+  if (demo) {
     const buttons = [...document.querySelectorAll("[data-side]")];
     const show = (side) => {
-      trim.classList.toggle("trimmed", side === "trimmed");
+      demo.classList.toggle("folded", side === "folded");
       for (const b of buttons) b.setAttribute("aria-pressed", b.dataset.side === side);
     };
     let chosen = false;
     for (const b of buttons) b.addEventListener("click", () => {
       chosen = true;
-      trim.classList.add("moving");
+      demo.classList.add("moving");
       show(b.dataset.side);
     });
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show("raw");
-      fold = () => { if (!chosen) { trim.classList.add("moving"); show("trimmed"); } };
+      fold = () => { if (!chosen) { demo.classList.add("moving"); show("folded"); } };
       if (!typing) setTimeout(fold, 1500);
     }
   }

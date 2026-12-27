@@ -8,6 +8,22 @@ Measure it on your own work:
 frugly measure --split 2026-10-03
 ```
 
+### Compare before and after
+
+The averages show your work and your models too, not only frugly. In one project the cost of a call doubled in a few days of
+December 2026, and it looked as if a change had made everything worse. In fact 94% of the cost had moved to other models: from Claude
+Opus 5.5 to Opus 5.6, which reads much more in each step. So `frugly measure`:
+
+- **warns** when a fifth of the cost or more moved to other models,
+- **shows each model next to itself**, for the main thread and the subagents. In that project, a call of a subagent on Sonnet 5.5
+  cost $0.032 before and $0.026 after,
+- **shows the cost of one tool use.** A model that does more in one step makes a call dearer, and needs fewer calls. There it went from
+  $0.045 to $0.058, and not to the double.
+
+Even then the work before and after is not the same, so take a small difference for none.
+
+### An earlier version
+
 An earlier internal version was measured this way on one developer's machine, in three projects.
 Tokens per model call were 47% to 54% lower after it. The work before and after was different, and a
 closer look at the same sessions shows where the effect probably came from:
@@ -16,10 +32,11 @@ closer look at the same sessions shows where the effect probably came from:
   `autoCompactWindow`, which `init` writes and [`frugly compact-window`](configuration.md#the-compaction-window) changes. The gate makes it safe to use while you debug.
   Since version 2.1.334, Claude Code compacts near 400k tokens by itself on current models with a 1M window. So
   **expect a smaller difference today**. It was not measured again since.
-- **Not the output trim.** Agents often pipe test output through `tail` already. Of 704 matching
-  runs from before the trim, it would have shortened 2.
+- **Not from hiding routine output.** Agents often pipe test output through `tail` already. Of 704 matching
+  runs from before that part, it would have shortened 2.
 - **Not large reads, with the models of that time.** Cutting every long command output at 12,000 characters would have removed
-  at most 2% of the tool text that is sent again. With Claude Opus 5.6 [this is different](#large-reads).
+  at most 2% of the tool text that is sent again. Claude Opus 5.6 reads much more, and there
+  [a clear rule helped, a limit did not](#large-reads).
 
 ### In real use
 
@@ -29,7 +46,7 @@ of them from before frugly. The costs are API prices for each model. A subscript
 | Part of frugly | What it saves there |
 |---|---|
 | Compacting near 300k tokens | About 4% to 9% against Claude Code's own limit near 400k. A calculation, see below |
-| Trim | Nothing. Of 26,699 test, build and lint runs, the agent had put 24,760 through a pipe already. The trim would have changed 32 outputs |
+| Hiding routine output | [Nothing](#hiding-routine-output), so it is gone |
 | Gate | Nothing. It protects the work while a check fails, and a session that waits gets larger. A check was failing at 112 of 804 automatic compactions |
 | Idle rule | Little. It speaks after the cache is lost, and then most of the cost is there already |
 | Search help and the knowledge graph | [Nothing](#search-and-the-knowledge-graph) |
@@ -68,6 +85,23 @@ transcripts, and frugly took the tools in them for running ones.
 
 So neither is always right, and the main agent has to choose. How well it chooses in real work was not measured yet.
 
+### Waiting in one step
+
+In the sessions of 22 to 27 December 2026, subagents lost their cache 47 times because several waits in one step together took longer than
+five minutes. We replayed those steps with the rule that [frugly now has](subagents.md#when-one-waits), for subagents above 150,000 tokens:
+
+| | |
+|---|---|
+| Waits that it would have held | 70 |
+| Of these, before a real loss | 43, worth about $45 |
+| Held, but the wait would have ended in time | 27 |
+| Extra steps, for all 70 | about $4 |
+| Losses that it does not catch | 4, worth about $2. Three were in smaller subagents |
+
+A single wait that is too long by itself is not held: 44 of 47 of those ended in time. The replay takes for granted that the subagent
+does as it is told. In one live test with Claude Haiku it did: the second wait was held after 104 seconds, and the subagent looked at what
+was there and went on. What it saves in daily work was not measured yet.
+
 ### The compaction window
 
 A calculation with the same sessions: the same work, compacted at another size. It uses the real size after a compaction.
@@ -95,9 +129,33 @@ What shell commands print into the context, for each call of a subagent, in all 
 | Claude Sonnet 5.5 | 3,100 | 8% |
 
 With Opus 5.6, 78% of it came from reading files and 18% from `git diff`, `show` and `log`. So the newest models read much more
-at once, and a context fills in fewer steps. `limit.max_chars` does not help here yet: it leaves `sed -n`, `head` and `tail`
-alone, and at 20,000 it would cut 1%. A stricter limit was not tested. The agent may only read the rest in a second step, and that costs
-more. It is [on the list](todo.md), and off until a test shows that it saves.
+at once, and a context fills in fewer steps.
+
+**Tested on 27 December 2026.** Claude Opus 5.6 repaired four real faults of frugly, each twice in every row, 40 runs in all. Each agent
+got the code from before the fix and a description. The test that came with the real fix decided whether the repair is right:
+
+| What the agent had | Right | Cost of a task | Characters read | Largest context |
+|---|---|---|---|---|
+| Nothing | 8 of 8 | $0.81 | 103,000 | 91,000 tokens |
+| A limit of 12,000 characters for `Bash`, `Read` and `Grep` | 8 of 8 | $0.77 | 103,000 | 91,000 |
+| Only a rule "read narrow", with a number of lines | 8 of 8 | $0.60 | 52,000 | 70,000 |
+| The rules of frugly until 0.1.0-beta.12, with one short line about it | 8 of 8 | $0.70 | 90,000 | 85,000 |
+| **The rules of frugly now, with the number of lines** | 8 of 8 | **$0.60** | 66,000 | 75,000 |
+
+- **The limit does not help.** The agents read the rest in more steps, 16 tool uses instead of 11, and in the end they had read the same. The 5% less
+  can be chance (1 in 4). So no limit is a default, and `limit.max_chars` stays off.
+- **The clearer rule does.** 14% less than the short line, and less in all four tasks. Such a difference comes by chance in fewer than 1 of 100 cases. So
+  the rules now say: search first, then read at most about 120 lines at a time, never a whole file.
+
+The limits of this test: one model, one Python project with files of up to about 1,000 lines, short tasks, and the rules stood in the system prompt and not in
+`CLAUDE.md`. Reviews were not tested, and there it can matter what an agent did not read. In long sessions the difference can be larger or smaller.
+
+### Hiding routine output
+
+Until 0.1.0-beta.12, frugly hid the routine lines of passing tests, linters and logs. This was its first idea. Of 26,699 test, build and
+lint runs, the agent had put 24,760 through a pipe such as `tail` already, and this part would have changed 32. In later use, the
+findings files of three projects had no such row at all, and 34 times an agent asked for the full output to be safe. So it only
+cost a rule and a hook, and it is gone. `limit.max_chars` stays, and is off.
 
 ### Compacting after each stage
 
@@ -126,6 +184,7 @@ for text that somebody had slipped in, and said so. That is why frugly then tell
 ```bash
 python3 scripts/research/calculations.py             # window, stages, subagents, large reads, where the cost is
 python3 scripts/research/learner.py                  # how often the choice of the search limit is right
+python3 scripts/research/reads.py --check            # large reads: are the four tasks sound? --run repeats the test, for about $29
 ```
 
 They are in [the repository](https://github.com/TonmoyTalukder/frugly/tree/main/scripts/research), read the Claude Code sessions on

@@ -33,7 +33,7 @@ DOCS = [
     ("integration", "docs/integration.md", "Integration", "Adding it to a Go, Next.js, Java, Python, Laravel or "
      "other project; monorepos, CI, teams"),
     ("commands", "docs/commands.md", "Commands", "Every command and its options, and the usual setup"),
-    ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, trim profiles, "
+    ("configuration", "docs/configuration.md", "Configuration", "Every setting, the compaction window, how a check is found, "
      "the generator"),
     ("engineers", "docs/engineers.md", "Engineers", "The subagents that your project gets: which ones, their skills, "
      "and several at once"),
@@ -65,7 +65,7 @@ PAGES = {source: f"{page}.html" for page, source, *_ in DOCS} | {"docs/README.md
 COMMANDS = ["cd api && CI=1 .venv/bin/pytest -q > out.txt", 'git commit -m "make go test pass"',
             "docker compose exec app npx vitest run", "npm test 2>&1 | tail -20"]
 # the menu of the architecture page, where the heading itself is too long
-SHORT = {"problem": "The problem", "overview": "How the data flows", "search": "Search", "trim": "Trim", "gate": "Gate",
+SHORT = {"problem": "The problem", "overview": "How the data flows", "search": "Search", "gate": "Gate",
          "recap": "Recap", "idle": "Idle rule", "subagents": "Subagents", "graph": "Graph", "graph-design": "Inside the graph", "constraints": "What it must never do", "measured": "Measurements",
          "rejected": "Ideas that did not make it", "platforms": "Claude Code and Codex"}
 TABINDEX = ' tabindex="-1"'
@@ -314,12 +314,12 @@ def article(page: str) -> tuple[str, list[dict]]:
     named = re.findall(r"<code data-test>(\w+)</code>", page)
     if set(named) - set(known):
         sys.exit(f"site/architecture.html names tests that do not exist: {sorted(set(named) - set(known))}")
-    defaults = {key: DEFAULTS[key] for key in ("compact", "idle", "trim", "limit", "checks", "failures", "recap", "findings")}
+    defaults = {key: DEFAULTS[key] for key in ("compact", "idle", "subagents", "limit", "checks", "failures", "recap", "findings")}
     rows = "".join(f"<tr><td><code>{html.escape(line)}</code></td><td>"
                    + " and ".join(f"<code>{html.escape(part)}</code>" for part in shell.commands(line).splitlines())
                    + "</td></tr>" for line in COMMANDS)
     for mark, text in {
-            "DAY": diagrams.day(), "RUNS": diagrams.runs(), "COSTS": diagrams.costs(), "SCORES": diagrams.scores(), "GRAPHS": diagrams.graphs(), "FLOW": diagrams.flow(), "SEQUENCE trim": diagrams.sequence("trim"),
+            "DAY": diagrams.day(), "RUNS": diagrams.runs(), "COSTS": diagrams.costs(), "SCORES": diagrams.scores(), "GRAPHS": diagrams.graphs(), "FLOW": diagrams.flow(), "SEQUENCE wait": diagrams.sequence("wait"),
             "SEQUENCE gate": diagrams.sequence("gate"), "TESTS": str(len(known)), "VERSION": __version__,
             "DEFAULTS": f"<pre><code>{html.escape(json.dumps(defaults, indent=2))}</code></pre>",
             "COMMANDS": "<table><thead><tr><th>The agent writes</th><th>frugly sees</th></tr></thead>"

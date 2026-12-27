@@ -63,14 +63,13 @@ frugly doctor
 
 Every line should start with `ok`. A `note` is only information. A `warning` or an `error` says what to run.
 
-Then see it work. Start a **new** session in the project and ask the agent to run your tests. After a long
-passing run, the output ends with a line such as:
+Then see it work. Start a **new** session in the project and ask the agent:
 
 ```text
-[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ...]
+What does frugly do in this project?
 ```
 
-Short output, piped output, verbose runs such as `go test -v`, and failing runs are not trimmed. Only some tools are; see the table below.
+It answers from the rules that `init` wrote. While you work, [`frugly findings`](beta.md) shows what the hooks did.
 
 ## 3. Change the settings, if you want
 
@@ -100,25 +99,24 @@ everyone, [put a copy in the repository](installation.md#a-copy-in-the-repositor
 
 ## By toolchain
 
-| Project | Found by | Preset | Counts as a check | Output trimmed |
-|---|---|---|---|---|
-| [Go](#go) | `go.mod` | `go` | `go test`, `go vet`, `go build`, `golangci-lint` | `go test`, `golangci-lint` |
-| [Next.js, React, Node](#nextjs-react-and-node) | `package.json`, `deno.json` | `node` | `test`, `lint`, `build` and type-check scripts; Jest, Vitest, Playwright, ESLint, `tsc`, Biome | JS tests, `next build`, Biome |
-| [Python](#python) | `pyproject.toml`, `setup.py`, `requirements*.txt`, `Pipfile` | `python` | `pytest`, `unittest`, `manage.py test`, `mypy`, `ruff`, `tox`, `nox` | `pytest` |
-| [Laravel, PHP](#laravel-and-php) | `composer.json` | `php` | `artisan test`, Pest, PHPUnit, PHPStan, Psalm, `composer test` | no |
-| [Java, Kotlin](#java-and-kotlin) | `pom.xml`, `build.gradle`, `build.gradle.kts` | `java` | Maven and Gradle tests and builds, with or without the wrapper | no |
-| Rust | `Cargo.toml` | `rust` | `cargo test`, `build`, `check`, `clippy`, `nextest` | `cargo test` |
-| .NET | `*.sln`, `*.csproj`, `*.fsproj` | `dotnet` | `dotnet test`, `dotnet build` | no |
-| Ruby, Rails | `Gemfile` | `ruby` | RSpec, `rails test`, RuboCop | no |
-| Make, just | `Makefile`, `justfile` | `make` | targets such as `make test` | no |
-| Docker | `Dockerfile`, a Compose file | `docker` | | container logs |
-| [Anything else](#any-other-toolchain) | | none | what you add | what you add |
+| Project | Found by | Preset | Counts as a check |
+|---|---|---|---|
+| [Go](#go) | `go.mod` | `go` | `go test`, `go vet`, `go build`, `golangci-lint` |
+| [Next.js, React, Node](#nextjs-react-and-node) | `package.json`, `deno.json` | `node` | `test`, `lint`, `build` and type-check scripts; Jest, Vitest, Playwright, ESLint, `tsc`, Biome |
+| [Python](#python) | `pyproject.toml`, `setup.py`, `requirements*.txt`, `Pipfile` | `python` | `pytest`, `unittest`, `manage.py test`, `mypy`, `ruff`, `tox`, `nox` |
+| [Laravel, PHP](#laravel-and-php) | `composer.json` | `php` | `artisan test`, Pest, PHPUnit, PHPStan, Psalm, `composer test` |
+| [Java, Kotlin](#java-and-kotlin) | `pom.xml`, `build.gradle`, `build.gradle.kts` | `java` | Maven and Gradle tests and builds, with or without the wrapper |
+| Rust | `Cargo.toml` | `rust` | `cargo test`, `build`, `check`, `clippy`, `nextest` |
+| .NET | `*.sln`, `*.csproj`, `*.fsproj` | `dotnet` | `dotnet test`, `dotnet build` |
+| Ruby, Rails | `Gemfile` | `ruby` | RSpec, `rails test`, RuboCop |
+| Make, just | `Makefile`, `justfile` | `make` | targets such as `make test` |
+| Docker | `Dockerfile`, a Compose file | `docker` | |
+| [Anything else](#any-other-toolchain) | | none | what you add |
 
 A check that runs through a starter counts too: `npx`, `uv run`, `poetry run`, `bundle exec`,
 `docker compose exec app`, `timeout 60` and others.
 
-The compaction gate, the idle rule, the recap and the rules work the same in every project. "No" in the
-last column means only that passing output is not shortened. You can add a [profile](#trim-your-own-output).
+The compaction gate, the idle rule, the recap and the rules work the same in every project.
 
 ### Go
 
@@ -213,24 +211,6 @@ The table writes `\|` for `|`. For Flutter, the file is:
 An empty cell means that the general signs were enough, such as `1 failure` or `error:`. Patterns are
 Python regular expressions, and in JSON each backslash is written twice.
 
-## Trim your own output
-
-Add a profile when a check prints many lines that never matter. `drop` lists those lines; all others stay.
-This one is for a runner that prints `[ok]` for each passing case:
-
-```json
-{
-  "checks": ["\\bmake verify\\b"],
-  "trim": {
-    "profiles": [
-      { "name": "make verify", "command": "\\bmake verify\\b", "drop": ["^\\[ok\\]"] }
-    ]
-  }
-}
-```
-
-[Configuration](configuration.md#a-profile) has the other kinds.
-
 ## What each assistant gets
 
 | | Rules | Skills and agents | Hooks |
@@ -263,7 +243,7 @@ Two parts stay out on purpose:
 
 - **The gate.** When a hook stops a compaction, Codex ends the whole turn. So compaction runs, and the
   recap then names the check that was failing, with the end of its output.
-- **The output trim.** A Codex hook can only reject an output, not shorten it.
+- **The help for subagents.** It reads the transcripts of Claude Code.
 
 ## Monorepos
 

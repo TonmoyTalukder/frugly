@@ -20,7 +20,7 @@ WINDOW = "compact.window"
 KEY = "autoCompactWindow"
 VARIABLE = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 SMALLEST = cfg.SMALLEST_WINDOW
-BY_HAND = ("trim.profiles", "generate.skill_line_caps")
+BY_HAND = ("generate.skill_line_caps",)
 IN_FILES = ("hooks", "launcher", "findings", "engineers")  # `init` writes these into the files of the assistant
 WORDS = {"on": True, "true": True, "yes": True, "off": False, "false": False, "no": False}
 SIZE = re.compile(r"(\d+(?:\.\d+)?)([km]?)", re.I)
@@ -45,6 +45,9 @@ def value_of(data: dict, name: str):
 
 
 def _known(name: str) -> None:
+    if name.split(".")[0] in cfg.REMOVED:
+        raise FileError(f"{name} does nothing since 0.1.0-beta.13: the trim was taken out. To cut long file reads and "
+                        "searches, use limit.max_chars")
     if name not in names():
         near = difflib.get_close_matches(name, names(), 1)
         raise FileError(f"unknown setting {name!r}. {f'Did you mean {near[0]}? ' if near else ''}"

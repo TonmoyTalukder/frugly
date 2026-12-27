@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -45,7 +46,7 @@ class Docs(unittest.TestCase):
     def test_configuration_examples(self):
         found = [example for page in ("installation.md", "integration.md", "configuration.md", "beta.md")
                  for example in examples(page)]
-        self.assertGreater(len(found), 6)
+        self.assertGreater(len(found), 5)
         for example in found:
             with self.subTest(example=example):
                 config.build(ROOT, example)
@@ -140,6 +141,21 @@ class Docs(unittest.TestCase):
                 check, *failures = rows[name]
                 cfg = config.build(ROOT, {"presets": [], "checks": [check], "failures": failures})
                 self.assertIs(gate.verdict(f"{command} | tail", output, False, cfg), failed)
+
+
+class LargeReads(unittest.TestCase):
+    """scripts/research/reads.py compares the line about reading with the one that was there before."""
+
+    def test_the_two_rules_differ_only_in_that_line(self):
+        sys.path.insert(0, str(ROOT / "scripts/research"))
+        self.addCleanup(sys.path.remove, str(ROOT / "scripts/research"))
+        import reads
+        now, short = reads._rules(False), reads._rules(True)
+        self.assertIn("at most about 120 at a time", now)
+        self.assertNotIn("120", short)
+        rest = [line for line in now.splitlines() if line in short.splitlines()]
+        self.assertEqual("\n".join(rest) + "\n", short.replace(reads.SHORT, ""))
+        self.assertIn("paid for again in every later step", reads._alone())
 
 
 if __name__ == "__main__":

@@ -12,10 +12,10 @@ from unittest import mock
 
 from helpers import TempCase, Transcript
 
-from frugly import cli, config, findings, gate, install, trim
+from frugly import cli, config, findings, gate, install, output
 
 LOG = ".frugly/findings.md"
-OK_RUN = "".join(f"ok  \tshop/internal/p{i}\t0.00{i}s\n" for i in range(9))
+LONG = "a line\n\n" * 900
 
 
 class Findings(TempCase):
@@ -48,15 +48,10 @@ class Findings(TempCase):
 
     # --- what is logged
 
-    def test_a_trim(self):
-        trim.hook(self.bash("go test ./...", OK_RUN), self.config())
-        self.assertRegex(self.rows()[0], r"^trim \| go test: 9 lines hidden, \d+ to \d+ characters$")
-
-    def test_signs_that_a_trim_hid_too_much(self):
-        trim.hook(self.bash("NO_TRIM=1 go test ./...", OK_RUN), self.config())
-        trim.hook(self.bash("grep p3 ~/.cache/frugly/outputs/output-ab_12.txt", "x"), self.config())
-        self.assertEqual(self.rows(), ["trim | the full output was asked for, with NO_TRIM=1",
-                                       "trim | a saved full output was opened in the shell"])
+    def test_a_long_read(self):
+        self.put(".frugly.json", '{"limit": {"max_chars": 2000}}')
+        output.hook(self.bash("cat x", LONG), self.config())
+        self.assertRegex(self.rows()[0], r"^limit \| long read: \d+ lines hidden, of 7200 characters$")
 
     def test_a_postponed_compaction_and_its_end(self):
         log = Transcript(self.dir).bash("go test ./...", "Exit code 1\n--- FAIL: TestA", True)
@@ -92,26 +87,24 @@ class Findings(TempCase):
                                        "idle | sent again without /compact, at 240k tokens"])
 
     def test_an_error_in_a_hook_without_its_message(self):
-        with mock.patch.object(trim, "trim", side_effect=ValueError("/srv/secret-project")):
-            status, _, _ = self.run_cli("hook", "trim", event=self.bash("go test", "x"))
+        with mock.patch.object(output, "limit", side_effect=ValueError("/srv/secret-project")):
+            status, _, _ = self.run_cli("hook", "output", event=self.bash("go test", "x"))
         self.assertEqual(status, 1)
-        self.assertRegex(self.rows()[0], r"^error \| trim: ValueError in trim\.py, line \d+$")
+        self.assertRegex(self.rows()[0], r"^error \| output: ValueError in output\.py, line \d+$")
 
     # --- it is safe to share
 
     def test_no_row_tells_anything_about_the_project(self):
         self.put(".frugly.json", json.dumps({
-            "presets": ["go"], "checks": [r"\bzz-verify\b"], "limit": {"max_chars": 2000},
-            "trim": {"profiles": [{"name": "zz-verify", "command": "zz-verify", "drop": ["^zz-ok"]}]}}))
+            "presets": ["go"], "checks": [r"\bzz-verify\b"], "limit": {"max_chars": 2000}}))
         settings = self.config()
-        trim.hook(self.bash("zz-verify zz-path", "zz-ok line that is routine\n" * 20), settings)
-        trim.hook(self.bash("cat zz-file", "zz-line\n" * 900), settings)
+        output.hook(self.bash("cat zz-file", "zz-line\n" * 900), settings)
         log = Transcript(self.dir).bash("zz-verify | tail", "2 checks failed zz-secret")
         self.assertTrue(gate.gate(self.compaction(log), settings))
         held = Transcript(self.dir).bash("frugly hold zz-step", f"{gate.HOLD_SET} (zz-step). Automatic")
         self.assertIn("zz-step", gate.gate(dict(self.compaction(held), session_id="zz-2"), settings))
         self.run_cli("hook", "recap", event={"session_id": "zz-2", "cwd": str(self.root)})
-        self.assertGreaterEqual(len(self.rows()), 4)
+        self.assertGreaterEqual(len(self.rows()), 3)
         text = self.read(LOG)
         self.assertNotIn("zz-", text)
         self.assertNotIn(str(self.dir), text)
@@ -155,7 +148,8 @@ class Findings(TempCase):
 
     def test_a_log_that_cannot_be_written_stops_nothing(self):
         self.put(".frugly", "a file, not a folder")
-        self.assertIsNotNone(trim.hook(self.bash("go test ./...", OK_RUN), self.config()))
+        self.put(".frugly.json", '{"limit": {"max_chars": 2000}}')
+        self.assertIsNotNone(output.hook(self.bash("cat x", LONG), self.config()))
 
     def test_a_full_file(self):
         findings.add(self.config(), "note", "x")

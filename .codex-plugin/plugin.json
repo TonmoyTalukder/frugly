@@ -1,7 +1,7 @@
 {
   "name": "frugly",
   "version": "0.1.0-beta.12",
-  "description": "Keeps coding-agent sessions small: trims routine output, times compaction, keeps rules in one place.",
+  "description": "Keeps coding-agent sessions small: times compaction, finds code without long searches, keeps rules in one place.",
   "author": {
     "name": "Tonmoy Talukder"
   },

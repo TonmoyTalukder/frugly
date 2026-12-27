@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from frugly import __version__, skills  # noqa: E402
 from frugly.install import CODEX_HOOKS, CODEX_PLUGIN_COMMAND, PLUGIN_COMMAND, hook_groups  # noqa: E402
 
-TEXT = ("Keeps coding-agent sessions small: trims routine output, times compaction, "
+TEXT = ("Keeps coding-agent sessions small: times compaction, finds code without long searches, "
         "keeps rules in one place.")
 REPOSITORY = "https://github.com/TonmoyTalukder/frugly"
 SITE = "https://tonmoytalukder.github.io/frugly/"

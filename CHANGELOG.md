@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **`frugly measure` compares each model with itself.** With `--split`, a move to another model looked like an effect of your change. Now it warns when a fifth of the
+  cost or more moved to other models, shows each model before and after in [a table of its own](docs/measurements.md#compare-before-and-after), and adds the cost of one tool use.
+- **A subagent does not lose its cache while it waits.** Several `sleep` loops in one step run one after the other, and together they can take longer than the five minutes
+  that its prompt cache lives. frugly now [holds the wait that would go over](docs/subagents.md#when-one-waits), and the subagent looks at what is there first. In a replay of
+  real sessions this stops 43 of 47 losses. It worked in one live test, and what it saves in use was not measured yet. `subagents.warn` turns it off. In a project with `frugly init`, run it once more to add the hook.
+- **A clearer rule for reading saves 14%.** Claude Opus 5.6 repaired four real faults, with the old line and with the new one: [$0.70 and $0.60 for a task](docs/measurements.md#large-reads),
+  all repairs right. The rules now say: search first, then read at most about 120 lines at a time, never a whole file. Run `frugly init` once more in a project to get it.
+  A limit for long output was tested too. It saved nothing, so it stays off.
+- **The trim is gone.** It hid routine lines of passing tests, and it [saved nothing](docs/measurements.md#hiding-routine-output): agents shorten that output themselves.
+  An old `trim` in `.frugly.json` does no harm, and `NO_TRIM=1` is no longer needed. `limit.max_chars` stays, and is off as before.
+
 ## 0.1.0-beta.12 - 2026-12-27
 
 - `frugly auto-update` shows the commands to update by hand that fit your computer: for Codex, pipx or uv. It only gave a link. With the plugin in Claude Code and

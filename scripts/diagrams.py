@@ -13,18 +13,16 @@ HEADS = ("<defs>" + "".join(
 
 # file, what is in it, which way the data goes, and the parts that use it
 FILES = [
-    ("Session transcript", "messages, tokens, results", "read", "idle gate reuse"),
+    ("Session transcript", "messages, tokens, results", "read", "idle gate reuse wait"),
     ("Map and graph", "exact files and lines", "both", "search"),
-    (".frugly.json", "your settings", "read", "trim search idle gate recap reuse"),
+    (".frugly.json", "your settings", "read", "search idle gate recap reuse wait"),
     ("Git", "branch, commits, files", "read", "recap"),
-    ("Session file", "small notes", "both", "trim search idle gate reuse"),
-    ("Saved outputs", "the full text", "write", "trim"),
+    ("Session file", "small notes", "both", "search idle gate reuse"),
+    ("Findings file", "what each hook did", "write", "search idle gate recap reuse wait"),
 ]
 PARTS = [
     ("search", "Search", "frugly gives the agent the row of the map that fits your message. Then it counts what the agent searches "
      "and reads. When the search gets long, it asks the graph, and answers with the exact lines."),
-    ("trim", "Trim", "The event holds the command and its output. frugly reads the settings, saves the full output, and "
-     "answers with a shorter one. It also notes the size of the model window for the gate."),
     ("idle", "Idle rule", "The event holds your message. frugly reads from the transcript when the last call was and how "
      "large the context is. It answers with nothing, or holds the message once and notes the time."),
     ("gate", "Gate", "The event says that compaction is about to start. frugly reads the transcript and its own session "
@@ -33,9 +31,11 @@ PARTS = [
      "changed files, and answers with them. It writes nothing."),
     ("reuse", "Subagents", "The event says that an old subagent gets a new message. frugly reads when its last call was. When its "
      "cache is gone, it holds the message once, so that the main agent can choose a new one."),
+    ("wait", "Waits", "The event says that a subagent wants to wait in the shell. frugly reads from its transcript how much of the "
+     "five minutes of its cache is gone. When the wait does not fit any more, it holds it and says what to do instead."),
 ]
-EVERY = "trim search idle gate recap reuse"
-ALL = "Claude Code writes the transcript by itself. frugly only reads it. When the agent needs a hidden line, it opens the saved output."
+EVERY = "search idle gate recap reuse wait"
+ALL = "Claude Code writes the transcript by itself. frugly only reads it. You can read the findings file, and share it when you want."
 
 
 def _box(x: int, y: int, w: int, h: int, title: str, sub: str = "", kind: str = "", uses: str = "") -> str:
@@ -67,9 +67,8 @@ def _wide() -> str:
         line = f"M462 {y + 25}H556" if way != "read" else f"M560 {y + 25}H466"
         label = {"read": "2 reads", "write": "3 writes", "both": "2, 3 both"}[way]
         out.append(_arrow(line, "w", "write" if way != "read" else "read", uses, label, (511, y + 16), way == "both"))
-    out += [_arrow("M89 62V22H650V58", "w", "event", "always", "writes every message, command and result", (370, 14)),
-            _arrow("M650 388V428H89V392", "w", "read", "trim", "the agent opens the full text only when it needs it", (370, 420))]
-    return (f'<svg class="wide-only" viewBox="0 0 740 440" aria-hidden="true">{HEADS.replace("{p}", "w")}'
+    out += [_arrow("M89 62V22H650V58", "w", "event", "always", "writes every message, command and result", (370, 14))]
+    return (f'<svg class="wide-only" viewBox="0 0 740 392" aria-hidden="true">{HEADS.replace("{p}", "w")}'
             f'{"".join(out)}</svg>')
 
 
@@ -82,7 +81,7 @@ def _narrow() -> str:
     out += [_box(12 + (i % 2) * 161, 146 + (i // 2) * 52, 155, 44, name, "", "part", key)
             for i, (key, name, _) in enumerate(PARTS)]
     out += [_arrow("M90 363V313", "n", "read", EVERY, "2 reads", (130, 342)),
-            _arrow("M250 309V359", "n", "write", "trim search idle gate reuse", "3 writes", (206, 342))]
+            _arrow("M250 309V359", "n", "write", EVERY, "3 writes", (206, 342))]
     for i, (name, about, way, uses) in enumerate(FILES):
         y = 363 + i * 60
         out.append(_box(0, y, 340, 52, name, about, "file", uses))
@@ -112,7 +111,7 @@ def still() -> str:
 # One example day: (hour, thousands of tokens). Between two points the context grows in small steps.
 DAY = [(9, 14), (9.67, 66), (10.17, 118), (11.5, 300), (11.83, 316), (11.87, 42), (13, 240), (14.5, 240), (14.55, 38), (15.83, 138), (16, 150)]
 MOMENTS = [(9.67, 66, "search", "9:40", "Search", "The map names the right file, so there is no long search"),
-           (10.17, 118, "trim", "10:10", "Trim", "40 lines of passing tests become one"),
+           (10.17, 118, "wait", "10:10", "Wait", "A subagent waits too long: look first, and keep the cache"),
            (11.5, 300, "gate", "11:30", "Gate", "The context is full, but a test is failing: wait"),
            (11.87, 42, "recap", "11:50", "Recap", "Compacted. Git tells the agent where it was"),
            (14.5, 240, "idle", "14:30", "Idle rule", "Back from a break: compact before you go on?"),
@@ -154,8 +153,8 @@ def _day(width: int, height: int, small: bool) -> str:
         anchor = "start" if hour == 9 else "end" if hour == 16 else "middle"
         out.append(f'<text x="{x(hour)}" y="{height - 10}" text-anchor="{anchor}">{hour}:00</text>')
     for hour, tokens, key, _, title, _ in MOMENTS:
-        side, dy = {"trim": ("end", -14), "gate": ("end", -16), "recap": ("start", 5), "idle": ("start", -22), "search": ("end", -14), "graph": ("end", -16)}[key]
-        dx = {"trim": -6, "gate": -8, "recap": 17, "idle": -4, "search": -6, "graph": -4}[key]
+        side, dy = {"wait": ("end", -14), "gate": ("end", -16), "recap": ("start", 5), "idle": ("start", -22), "search": ("end", -14), "graph": ("end", -16)}[key]
+        dx = {"wait": -6, "gate": -8, "recap": 17, "idle": -4, "search": -6, "graph": -4}[key]
         out.append(f'<g class="at at-{key}"><circle class="ring" cx="{x(hour)}" cy="{y(tokens)}" r="{size}"/>'
                    f'<circle cx="{x(hour)}" cy="{y(tokens)}" r="{size / 2 - 0.5:g}"/>'
                    f'<text class="name" x="{x(hour) + dx:g}" y="{y(tokens) + dy:g}" text-anchor="{side}">{title}</text></g>')
@@ -267,10 +266,10 @@ def scores() -> str:
 
 # (from, to, text), or (at, None, text) for something that happens in one place
 SEQUENCES = {
-    "trim": (["Agent", "Claude Code", "frugly", "Your disk"], [
-        (0, 1, "runs go test ./..."), (1, None, "The command runs as written"), (1, 2, "command and output"),
-        (3, 2, "settings"), (2, None, "Drops 40 routine lines"), (2, 3, "the full output"),
-        (2, 1, "a shorter output"), (1, 0, "one line instead of 40")]),
+    "wait": (["Subagent", "Claude Code", "frugly", "Transcript"], [
+        (0, 1, "two waits in one step"), (1, None, "The first one runs: 175 s"), (1, 2, "the second one"),
+        (3, 2, "175 s gone, 215k tokens"), (2, None, "170 s more do not fit"), (2, 1, "not run, and why"),
+        (1, 0, "look at what is there"), (0, None, "Waits again in a new step")]),
     "gate": (["Claude Code", "frugly gate", "Transcript", "Session file"], [
         (0, None, "Reaches 300k tokens"), (0, 1, "compact now?"), (2, 1, "latest check failed"),
         (1, 3, "postponed for this model call"), (1, 0, "status 2: wait"), (0, None, "The agent fixes the test"),

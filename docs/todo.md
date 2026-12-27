@@ -15,14 +15,17 @@ stays only if a test shows that it saves:
 3. [ ] **More than one look-up in a step.** Test a rule for it: 86% of the subagent calls used one tool only.
 4. [ ] **The idle rule before the cache is lost,** not after it.
 5. [ ] **Sonnet or Opus for subagents.** Give the same reviews and tasks to both, with known answers, and compare.
-6. [x] **Cost in `frugly measure`,** with the price of each kind of token, because calls and tokens alone mislead.
+6. [x] **Cost in `frugly measure`,** with the price of each kind of token, because calls and tokens alone mislead. It also
+       [compares each model with itself](measurements.md#compare-before-and-after).
 7. [ ] **[Engineers](engineers.md) in real work.** Compare the ones with `model: sonnet` on Sonnet and Opus, try the files in Codex, and take out
        a role that nobody uses.
-8. [ ] **Large reads.** The largest cause of growth with [Opus 5.6](measurements.md#large-reads). Give subagents on Opus 5.6 the same tasks
-       with known answers: without a limit, with 12,000 characters for every command, and with a rule "read narrow" in their own
-       file. Compare the cost of a finished task and the answers. No limit becomes a default before that.
+8. [x] **Large reads.** [Tested](measurements.md#large-reads): a limit of 12,000 characters saves nothing, a clearer rule saves 14%. The rule is in, the
+       limit stays off. Still open: the same for reviews, and with Sonnet.
+9. [x] **Waits of a subagent that lose its cache.** [Built](subagents.md#when-one-waits). Still open: the `wait` rows in the findings files,
+       and `frugly measure`, show whether it helps in use.
 
-Until then: no new part that does not make sessions smaller. Take out what still saves nothing, such as the trim.
+Until then: no new part that does not make sessions smaller. What still saves nothing is taken out, as
+[the trim was](measurements.md#hiding-routine-output).
 
 ## The map and the graph: find out where each one pays
 

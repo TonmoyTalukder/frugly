@@ -1,6 +1,6 @@
 ---
 name: frugly
-description: "Use when the user says to use frugly, also for a question about code: where a name is defined, what uses it, what a change reaches. Also when setting up, checking or changing frugly in a repository, when its hooks trim output or postpone compaction, or when measuring token use."
+description: "Use when the user says to use frugly, also for a question about code: where a name is defined, what uses it, what a change reaches. Also when setting up, checking or changing frugly in a repository, when its hooks hold a wait or postpone compaction, or when measuring token use."
 ---
 # frugly
 
@@ -35,7 +35,7 @@ has path and line, and it says what a text search finds beside it, so do not sea
 | Render rules, skills and agents from one source | `frugly generate` |
 | Write down what went wrong with frugly | `frugly note "<what happened>"`: no names, code or secrets |
 | Show the findings file | `frugly findings`; the user reads it before sharing it |
-| Compare token use before and after a date | `frugly measure --split YYYY-MM-DD` |
+| Compare token use before and after a date | `frugly measure --split YYYY-MM-DD`. When it warns that the models changed, compare each model with itself |
 | Change the engineers (subagents for a role) | `init` adds the ones that fit; `frugly suggest` lists all; `frugly set engineers auto,<name>,-<name>` |
 | See what the subagents cost | `frugly agents` |
 | Make a subagent start smaller | `frugly agents --slim <name> --dry-run`; show the user which tools it would lose, and write it only on their word |
@@ -44,8 +44,9 @@ has path and line, and it says what a text search finds beside it, so do not sea
 - `init` changes `CLAUDE.md` and `.claude/settings.json`, and for Codex `AGENTS.md` and `.codex/hooks.json`.
   Run it only when the user asks for it. When it says that automatic updates are off, ask the user whether to turn
   them on. With this plugin on, add `--no-hooks`.
-- A line that starts with `[frugly trim:` names a file with the full output. Search that file
-  before you run the command again. Put `NO_TRIM=1` in front of a command to see all of its output.
+- A line that starts with `[frugly limit:` names a file with the full output. Search that file
+  before you run the command again.
+- A wait of a subagent can come back with "not run": its cache would be lost. Look at what is there, then wait again in a new step.
 - After several look-ups in a row, a hook names the fitting rows of the map, the table in the `change-workflow` skill, or
   adds places from the graph with their lines. `frugly doctor` says which of the two is used here, and why. These lines are the lines of the files as they are now, so do not open them again.
 - A message to a subagent can come back with "not sent yet": its cache is gone. Start a new one with a short brief, or send

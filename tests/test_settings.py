@@ -94,7 +94,7 @@ class Settings(TempCase):
 
     def test_each_type(self):
         install.init(self.root, ["claude"])
-        for name, words, value in (("trim.enabled", ["off"], False),
+        for name, words, value in (("idle.enabled", ["off"], False),
                                    ("idle.min_context", ["1.5M"], 1_500_000),
                                    ("presets", ["go,node"], ["go", "node"]),
                                    ("checks", [r"^make a\b", "a,b"], [r"^make a\b", "a,b"]),
@@ -121,10 +121,14 @@ class Settings(TempCase):
         self.assertIn("frugly init", self.fails("set", "findings", "off"))
         install.init(self.root, ["claude"])
         self.assertIn("Did you mean compact.window?", self.fails("set", "compact.windw", "200k"))
-        for args in (["findings", "maybe"], ["presets", "cobol"], ["checks", "("], ["trim.profiles", "x"],
+        for args in (["findings", "maybe"], ["presets", "cobol"], ["checks", "("], ["generate.skill_line_caps", "x"],
                      ["limit.max_chars", "5"], ["launcher", "/abs/frugly"], ["findings", "on", "off"]):
             with self.subTest(args=args):
                 self.fails("set", *args)
+
+    def test_a_setting_that_was_taken_out_says_so(self):
+        install.init(self.root, ["claude"])
+        self.assertIn("limit.max_chars", self.fails("set", "trim.enabled", "off"))
 
     def test_a_wrong_value_can_be_repaired(self):
         self.put(config.FILENAME, '{"findings": "yes"}')

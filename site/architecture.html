@@ -52,7 +52,7 @@
     <figcaption>One test output, added at call 3, is sent ten times by call 12. A sketch of the pattern, not a measurement.</figcaption>
   </figure>
   <ul class="trio">
-    <li><b>Routine output stays</b>Forty lines of “ok” say one thing: the tests passed.</li>
+    <li><b>What was read stays</b>A long file from a search that led nowhere is sent again with every later step.</li>
     <li><b>Summaries come at a bad time</b>In the middle of a bug hunt, compaction can lose the exact error.</li>
     <li><b>A long pause is expensive</b>The prompt cache expires, and the next message pays for everything.</li>
   </ul>
@@ -60,8 +60,8 @@
   </section>
 
   <section>
-  <h2 id="overview">Six small programs, and nothing in between</h2>
-  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses six. Each program reads the event, gives one answer and ends, in about 0.1 seconds. No server runs in the background, and no hook makes a network call.</p>
+  <h2 id="overview">Seven small programs, and nothing in between</h2>
+  <p>Claude Code can start a program at fixed moments, called hooks. frugly uses seven. Each program reads the event, gives one answer and ends, in about 0.1 seconds. No server runs in the background, and no hook makes a network call.</p>
   <span id="data-flow"></span>
   <!-- FLOW -->
   <p class="more"><a href="#modules">See the modules</a> <a href="#contracts">See the exact messages</a></p>
@@ -103,62 +103,6 @@ Grep   remainder</pre></div>
     <div><dt>The price</dt><dd>Someone has to fill in the map once: <code>/frugly-setup</code> drafts it. The graph reads patterns, until you fetch <a href="docs/search.html#a-real-parser">a real parser</a> with one command.</dd></div>
   </dl>
   <p class="more"><a href="#graph">What the graph can answer</a> <a href="#search-steps">See the exact steps</a> <a href="docs/search.html">The map, the graph, and how to change the choice</a></p>
-  </section>
-
-  <section>
-  <h2 id="trim">Trim: shorten the output, not the command</h2>
-  <p>It is 10:10, and the agent runs your tests. All 40 packages pass. The command runs as you approved it, and then frugly replaces what it printed.</p>
-  <figure class="swap">
-    <div class="window"><div class="window-bar"><span>What it printed</span><span>1,331 characters</span></div><pre class="term" tabindex="0" aria-label="The 40 lines that go test printed">ok    shop/internal/account  0.006s
-ok    shop/internal/address  0.005s
-ok    shop/internal/audit  0.006s
-ok    shop/internal/billing  0.016s
-ok    shop/internal/cart  0.007s
-ok    shop/internal/catalog  0.006s
-ok    shop/internal/checkout  0.007s
-ok    shop/internal/coupon  0.014s
-ok    shop/internal/currency  0.014s
-ok    shop/internal/customer  0.010s
-ok    shop/internal/delivery  0.013s
-ok    shop/internal/discount  0.011s
-ok    shop/internal/email  0.013s
-ok    shop/internal/export  0.010s
-ok    shop/internal/feature  0.008s
-ok    shop/internal/geo  0.008s
-ok    shop/internal/health  0.012s
-ok    shop/internal/image  0.011s
-ok    shop/internal/imports  0.006s
-ok    shop/internal/inventory  0.008s
-ok    shop/internal/invoice  0.010s
-ok    shop/internal/locale  0.007s
-ok    shop/internal/media  0.007s
-ok    shop/internal/notify  0.010s
-ok    shop/internal/order  0.009s
-ok    shop/internal/payment  0.011s
-ok    shop/internal/price  0.011s
-ok    shop/internal/product  0.007s
-ok    shop/internal/queue  0.008s
-ok    shop/internal/refund  0.010s
-ok    shop/internal/report  0.007s
-ok    shop/internal/review  0.009s
-ok    shop/internal/search  0.009s
-ok    shop/internal/session  0.007s
-ok    shop/internal/shipping  0.007s
-ok    shop/internal/stock  0.006s
-ok    shop/internal/tax  0.007s
-ok    shop/internal/user  0.007s
-ok    shop/internal/warehouse  0.003s
-ok    shop/internal/webhook  0.003s</pre></div>
-    <svg class="swap-arrow" viewBox="0 0 22 12" aria-hidden="true"><use href="#i-arrow"/></svg>
-    <div class="window"><div class="window-bar"><span>What the agent gets</span><span>124 characters</span></div><pre class="term"><span class="msg">[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: ~/.cache/frugly/outputs/output-8wfjwkd6.txt]</span></pre></div>
-    <figcaption>Real output of a demo project. A failed run is never shortened.</figcaption>
-  </figure>
-  <dl class="trade">
-    <div><dt>Chosen</dt><dd>Run the command as written, then shorten its output. The full text goes to a file.</dd></div>
-    <div><dt>Not chosen</dt><dd>Adding a filter to the command. That changes what you approved, and can hide a failure.</dd></div>
-    <div><dt>The price</dt><dd>It works only after a success. That fits the first rule: never hide a fault.</dd></div>
-  </dl>
-  <p class="more"><a href="#trim-steps">See the exact steps</a> <a href="#read-command">How it reads a command</a></p>
   </section>
 
   <section>
@@ -243,6 +187,13 @@ email. Some files are changed.</pre></div>
     <div><dt>Not chosen</dt><dd>Always a new one. In 160 real cases, that was cheaper only when it needed fewer than about 12 look-ups.</dd></div>
     <div><dt>The price</dt><dd>One more step of the main agent. So it happens only from 150,000 tokens, once for each pause.</dd></div>
   </dl>
+  <h3 id="wait">When a subagent waits</h3>
+  <p>It is 10:10, and a subagent waits for a long test run. It knows that its cache lives for five minutes, so it keeps each wait short. But it sends several in one step, and they run one after the other. So frugly holds the one that would go over, and tells the subagent to look at what is there first.</p>
+  <figure class="pause" role="img" aria-label="The first wait takes 2 minutes 55 seconds. The second would end after 5 minutes 45 seconds, when the prompt cache is gone. It is held.">
+    <div class="pause-bar"><span class="alive">5 minutes</span><span class="gone">Lost</span></div>
+    <div class="pause-marks"><span>0:00<b>First wait</b></span><span>5:00<b>Cache expires</b></span><span>5:45<b>End of the second wait</b></span></div>
+  </figure>
+  <p>In a replay of real sessions, this stops 43 of 47 lost caches. A test run in the foreground is never held. A wait that comes first in its step always runs, so a subagent cannot get stuck. <a href="#wait-steps">See the exact steps</a></p>
   <p><strong>Your project gets its own engineers.</strong> <code>frugly init</code> looks at the names of your files and at your lists of packages, and adds the subagents that fit: no <code>frontend-engineer</code> for an API. A session sees one line for each, and the rest loads only in the one that starts. It asks <code>frugly skill</code> for the skill that its task needs. <a href="docs/engineers.html">Engineers</a></p>
   <p>The start matters too. A subagent whose file has no <code>tools</code> line loads every tool and the list of all skills: 34,000 tokens in our test, and 5,000 with the basic tools only. <code>frugly agents</code> shows what yours cost, and can write that line. <a href="docs/subagents.html">Subagents</a></p>
   </section>
@@ -323,7 +274,7 @@ step 2: 2 in the code, 2 in tests
   <h2 id="constraints">Six things it must never do</h2>
   <p>A tool between an agent and its commands can do real harm. These rules came before any feature.</p>
   <dl class="never">
-    <div><dt>Hide a fault</dt><dd>A failed command is never shortened.</dd></div>
+    <div><dt>Hide a fault</dt><dd>What a check prints is never shortened.</dd></div>
     <div><dt>Change a command</dt><dd>It acts on the output, after the command ran.</dd></div>
     <div><dt>Break a session</dt><dd>An error inside frugly blocks nothing.</dd></div>
     <div><dt>Let the context overflow</dt><dd>Waiting ends at 700,000 tokens, or earlier with a smaller model.</dd></div>
@@ -335,10 +286,10 @@ step 2: 2 in the code, 2 in tests
 
   <section>
   <h2 id="measured">What the measurements said</h2>
-  <p>Some results went against the first idea. The trim looked like the main feature. Then we counted, in the past sessions of one developer:</p>
+  <p>Some results went against the first idea. frugly began as a “trim”: it hid routine lines of passing tests. Then we counted, in the past sessions of one developer:</p>
   <!-- RUNS -->
   <p><strong>Compacting early probably did most of the work.</strong> An earlier version came with 47% to 54% fewer tokens for each call in three projects. The work before and after was not the same, so this is a hint and not a proof. The gate is what makes early compaction safe.</p>
-  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the first graph saved nothing. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
+  <p><strong>Then we looked at real use,</strong> in 1,004 sessions of one developer. Compacting near 300k tokens instead of 400k is worth about 4% to 9% of the cost, in a calculation. The trim, the search help and the first graph saved nothing, and the trim is gone since then. In a project that works with subagents, these were 65% of the cost, so frugly now has a part for them. <a href="docs/measurements.html#in-real-use">The numbers, and what follows from them</a></p>
   <p><strong>So we built the graph again, and tested it for the questions that fit a graph.</strong> Claude Haiku answered twelve new questions without a graph, with frugly 0.1.0-beta.9 and with <a href="https://github.com/Graphify-Labs/graphify">Graphify</a>. This is the mean cost of one answer:</p>
   <!-- COSTS -->
   <p>Cost is one side, and the answers are the other. This is everything that we counted, with the best value in bold:</p>
@@ -352,8 +303,9 @@ step 2: 2 in the code, 2 in tests
   </section>
 
   <section>
-  <h2 id="rejected">Four ideas that did not make it</h2>
+  <h2 id="rejected">Five ideas that did not make it</h2>
   <ul class="rules">
+    <li><b>Hiding routine output</b>This was the first idea of frugly. Agents shorten that output themselves, so it saved nothing. <a href="docs/measurements.html#hiding-routine-output">The numbers</a></li>
     <li><b>Asking a graph first</b>In 143 test runs the agent ignored the graph, or sent 13% to 55% more tokens when told to start with it. So it is a setting, and not the default. <a href="docs/measurements.html#search-and-the-knowledge-graph">The numbers</a></li>
     <li><b>Only naming the places</b>The graph first gave a list of files. The agent followed it, and sent just as many tokens. Now the lines come with it.</li>
     <li><b>Cutting every long output</b>The agent asked for that text. Reading it again costs another call.</li>
@@ -363,13 +315,13 @@ step 2: 2 in the code, 2 in tests
 
   <section>
   <h2 id="platforms">Claude Code and Codex are not equal</h2>
-  <p>Codex does not let a hook shorten an output, and stopping a compaction there ends the whole turn. An imitation would have harmed people's work. So frugly leaves those parts out, and brings the failing check back in the recap.</p>
+  <p>In Codex, stopping a compaction ends the whole turn. An imitation would have harmed people's work. So frugly leaves that part out, and brings the failing check back in the recap.</p>
   <table>
     <thead><tr><th>Part</th><th>Claude Code</th><th>Codex</th></tr></thead>
     <tbody>
       <tr><td>Search</td><td>yes: the map and the graph, chosen by itself</td><td>the map, which the agent opens by itself, and the command <code>frugly graph</code></td></tr>
       <tr><td>Questions to the graph</td><td>yes</td><td>yes. Other assistants can use <code>frugly mcp</code></td></tr>
-      <tr><td>Trim</td><td>yes</td><td>no: a hook can reject an output, but not shorten it</td></tr>
+      <tr><td>Subagents and their waits</td><td>yes</td><td>no: they read the transcripts of Claude Code</td></tr>
       <tr><td>Gate</td><td>yes</td><td>no: stopping a compaction ends the whole turn</td></tr>
       <tr><td>Idle rule</td><td>yes</td><td>yes, with a cache lifetime of 30 minutes</td></tr>
       <tr><td>Recap</td><td>yes</td><td>yes, and it adds the check that was failing</td></tr>
@@ -386,7 +338,7 @@ step 2: 2 in the code, 2 in tests
 <p>A hook loads at most the upper four rows. The commands that a person types load the last one.</p>
   <figure class="fig layers">
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
-    <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
+    <div><span>One for each decision</span><p><code>search.py</code><code>gate.py</code><code>waits.py</code><code>output.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
     <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>ports.py</code><code>knowledge.py</code><code>routes.py</code><code>documents.py</code></p></div>
     <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>impact.py</code><code>comments.py</code><code>across.py</code><code>flow.py</code><code>wiki.py</code><code>mcp.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
@@ -410,7 +362,8 @@ step 2: 2 in the code, 2 in tests
       <tr><td><code>picture.py</code></td><td>Writes the graph as a page to look at</td></tr>
       <tr><td><code>documents.py</code></td><td>Reads the PDF and Word files, images and videos that you add, and finds the page that fits</td></tr>
       <tr><td><code>structure.py</code></td><td>Turns imports into files, finds areas and circles, and names the areas after their topic</td></tr>
-      <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
+      <tr><td><code>waits.py</code></td><td>Estimates how long a command waits, and holds it when the cache of a subagent would be lost</td></tr>
+      <tr><td><code>output.py</code></td><td>Runs after a shell command: the limit for long reads, which is off, and the advice at the end of a stage</td></tr>
       <tr><td><code>gate.py</code></td><td>Reads a session into a few facts, then decides. Also holds the idle rule and the advice at the end of a stage</td></tr>
       <tr><td><code>recap.py</code></td><td>Asks Git, and writes the result as plain lines</td></tr>
       <tr><td><code>agents.py</code></td><td>Holds a message to an old subagent once. Also counts what subagents cost, and makes them start smaller</td></tr>
@@ -418,7 +371,7 @@ step 2: 2 in the code, 2 in tests
       <tr><td><code>shell.py</code></td><td>Finds the programs that a shell command really runs</td></tr>
       <tr><td><code>transcript.py</code></td><td>Entries, token counts and times from a session file</td></tr>
       <tr><td><code>findings.py</code></td><td>Adds one row to the findings file of the project, in words that are safe to share</td></tr>
-      <tr><td><code>presets.py</code></td><td>Data only: commands, failure formats and routine lines of ten toolchains</td></tr>
+      <tr><td><code>presets.py</code></td><td>Data only: commands and failure formats of ten toolchains</td></tr>
       <tr><td><code>codex.py</code></td><td>Turns a Codex session into the entries of a Claude Code session</td></tr>
     </tbody>
   </table>
@@ -432,26 +385,22 @@ step 2: 2 in the code, 2 in tests
     <thead><tr><th>Hook</th><th>Fields it uses</th><th>Answer</th></tr></thead>
     <tbody>
       <tr><td><code>search</code></td><td><code>tool_calls</code>, <code>session_id</code>, <code>agent_id</code>, <code>cwd</code></td><td>Extra context for the agent, or nothing</td></tr>
-      <tr><td><code>trim</code></td><td><code>tool_input.command</code>, <code>tool_response.stdout</code>, <code>scratchpad_dir</code>, <code>context_window</code></td><td>The tool result with another <code>stdout</code>, the advice at the end of a stage, or nothing</td></tr>
+      <tr><td><code>output</code></td><td><code>tool_input.command</code>, <code>tool_response.stdout</code>, <code>scratchpad_dir</code>, <code>context_window</code></td><td>The advice at the end of a stage, the tool result with a shorter <code>stdout</code> when there is a limit, or nothing</td></tr>
       <tr><td><code>gate</code></td><td><code>trigger</code>, <code>transcript_path</code>, <code>session_id</code>, <code>context_window</code></td><td>Status 2 and a reason, or status 0 and advice for the summary</td></tr>
       <tr><td><code>idle</code></td><td><code>prompt</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A decision to hold the message, the row of the map that fits, or nothing</td></tr>
       <tr><td><code>recap</code></td><td><code>cwd</code>, <code>transcript_path</code></td><td>Extra context for the agent</td></tr>
       <tr><td><code>reuse</code></td><td><code>tool_input.to</code>, <code>transcript_path</code>, <code>session_id</code></td><td>A refusal with the choice for the main agent, or nothing</td></tr>
+      <tr><td><code>wait</code></td><td><code>tool_input</code>, <code>tool_use_id</code>, <code>agent_id</code>, <code>transcript_path</code></td><td>A refusal that says what to do instead, or nothing</td></tr>
     </tbody>
   </table>
-  <p>“Nothing” is the usual answer, and means: go on as if frugly was not there. This is the answer of <code>trim</code> when it shortens an output:</p>
+  <p>“Nothing” is the usual answer, and means: go on as if frugly was not there. This is the answer of <code>wait</code> when it holds a wait:</p>
   <pre><code>{
   "hookSpecificOutput": {
-    "hookEventName": "PostToolUse",
-    "updatedToolOutput": {
-      "stdout": "[frugly trim: exit status 0, 40 routine line(s) of go test hidden; full output: …]",
-      "stderr": "",
-      "interrupted": false,
-      "isImage": false
-    }
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "frugly: not run. Your prompt cache lives for 5 minutes. …"
   }
 }</code></pre>
-  <p>All other fields of the result are copied, so a field that a later version adds is not lost.</p>
   <table>
     <thead><tr><th>Exit status</th><th>Meaning</th></tr></thead>
     <tbody>
@@ -463,10 +412,10 @@ step 2: 2 in the code, 2 in tests
     </div>
   </details>
   <details id="sequences">
-    <summary><b>Two sequences</b><span>A trimmed command, and a compaction that waits</span></summary>
+    <summary><b>Two sequences</b><span>A wait that is held, and a compaction that waits</span></summary>
     <div class="inside">
-<h3>A command with routine output</h3>
-  <!-- SEQUENCE trim -->
+<h3>A subagent that waits twice in one step</h3>
+  <!-- SEQUENCE wait -->
   <h3>A compaction that waits once</h3>
   <!-- SEQUENCE gate -->
     </div>
@@ -600,35 +549,22 @@ reach(definitions):                           # two steps, or --depth
   <p>A path that is put together at run time does not fit anything, and is not guessed.</p>
     </div>
   </details>
-  <details id="trim-steps">
-    <summary><b>Trim, step by step</b><span>When it leaves an output alone, and what it keeps</span></summary>
+  <details id="wait-steps">
+    <summary><b>Waits, step by step</b><span>Which wait of a subagent is held, and which one runs</span></summary>
     <div class="inside">
-<pre><code>trim(command, output):
-  an image, interrupted, or in the background → leave it
-  trimming is off, or NO_TRIM=1 is set        → leave it
-  the output goes through a pipe              → leave it
-  the command follows a log, or watches       → leave it
-  profile = the first one that fits           # your own come first
-  no profile, or a verbose test run           → leave it
-  it is a log, and another command prints too → leave it
-  kept = profile.filter(output)
-  nothing was dropped                         → leave it
-  only “no test files” was printed            → leave it
-  save the full output                        # unless you turned this off
-  it is a log, and saving failed              → leave it
-  result = kept + one line that names the file
-  result is not shorter than the output       → leave it
-  return result</code></pre>
-  <p>For logs, the filter keeps every line that looks like a fault, up to 60 lines after it that look like its stack trace, and the last 20 lines. It counts separately for each service, because the lines of several containers are mixed.</p>
-  <p>Tests and logs need opposite rules:</p>
-  <table>
-    <thead><tr><th></th><th>Tests and linters</th><th>Logs</th></tr></thead>
-    <tbody>
-      <tr><td>Rule</td><td>Remove lines that are known to be routine</td><td>Keep lines that look like a fault, their stack trace and the last 20 lines</td></tr>
-      <tr><td>An unknown line</td><td>Stays</td><td>Is hidden</td></tr>
-      <tr><td>If the full copy cannot be saved</td><td>Still shortened, and says how to see it all</td><td>Not shortened at all</td></tr>
-    </tbody>
-  </table>
+<pre><code>wait(event):
+  not a subagent, or no “sleep” in it         → run     # the shell checks this
+  the command runs in the background          → run
+  wait = the longest that it can take         # loops, “timeout” and its own limit count
+  shorter than 20 seconds                     → run
+  it is not part of the latest step           → run
+  it started within 5 s after it was written  → run     # no other call ran before it
+  the context is below 150,000 tokens         → run
+  gone = time since the step was sent
+  the cache has expired already               → run
+  gone + wait fits, with 20 s to spare        → run
+  → hold it, and say how much time is gone</code></pre>
+  <p>A single wait that is too long by itself runs too. In real sessions, 44 of 47 of those ended in time, because what they waited for was done.</p>
     </div>
   </details>
   <details id="gate-steps">
@@ -697,7 +633,7 @@ reach(definitions):                           # two steps, or --depth
   <details id="data">
     <summary><b>Stored data</b><span>Five kinds of files, who can read them, when they go</span></summary>
     <div class="inside">
-<p>There are three kinds of files for a session, the knowledge graph, the parsers if you fetched them, and the text of documents that you added. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone.</p>
+<p>There are three kinds of files for a session, the knowledge graph, the parsers if you fetched them, and the text of documents that you added. You can delete all of them at any time and nothing breaks, but the hidden lines of a deleted output are gone. Outputs are saved only when you set a limit for long reads.</p>
   <table>
     <thead><tr><th></th><th>Session file</th><th>Saved output</th><th>Findings</th></tr></thead>
     <tbody>
@@ -756,7 +692,8 @@ reach(definitions):                           # two steps, or --depth
 <ul>
     <li><strong>Search</strong> runs after every step, in projects with a <code>.frugly.json</code>, and takes about 0.1 seconds. Turned off, a check in the shell ends it before Python starts. An answer adds about 0.03 seconds. Building the graph took 1 second for 200 files and about 30 seconds for 3,500 files, in the background with the lowest priority.</li>
     <li><strong>A question to the graph</strong> is a command, and no hook. <code>--diff</code> took 0.6 seconds in a project with 3,000 files.</li>
-    <li><strong>Trim</strong> runs after every shell command, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
+    <li><strong>The hook after a shell command</strong> runs most often, so its start matters most. The modules for Codex, installing and Git are loaded only where they are needed.</li>
+    <li><strong>Waits</strong> looks at every shell command, but a check in the shell ends it before Python starts, unless it is a subagent and the command has a <code>sleep</code>.</li>
     <li><strong>Gate and idle rule</strong> read the whole session file, so their time grows with it. The gate took 0.07 seconds on a session of 0.5 MB, and 1.4 seconds on the largest one at hand, with 94 MB. Compaction itself is rare, so this is acceptable. The idle rule reads the same file at every message, and is the first place to improve.</li>
     <li><strong>Patterns</strong> have a limit on each repetition. Without it, a very long command could keep a pattern busy for seconds. Two tests guard this.</li>
   </ul>
@@ -786,9 +723,9 @@ reach(definitions):                           # two steps, or --depth
       <tr><td>A command only mentions a test</td><td>Is not a test run</td><td><code data-test>test_a_mention_is_not_a_run</code></td></tr>
       <tr><td>A failure is hidden by <code>| tail</code></td><td>Is found in the output</td><td><code data-test>test_sees_a_failure_behind_a_pipe</code></td></tr>
       <tr><td>A test run was moved to the background</td><td>Is not a result yet</td><td><code data-test>test_a_background_start_is_not_a_result</code></td></tr>
-      <tr><td>A Go program panics</td><td>The trace stays whole</td><td><code data-test>test_a_real_go_panic_stays_whole</code></td></tr>
-      <tr><td>Two services log at the same time</td><td>Each keeps its own trace</td><td><code data-test>test_services_do_not_cut_each_others_trace</code></td></tr>
-      <tr><td>A log cannot be saved</td><td>Stays whole</td><td><code data-test>test_never_drops_logs_without_a_copy</code></td></tr>
+      <tr><td>A subagent waits, and nothing ran before that in its step</td><td>The wait runs</td><td><code data-test>test_a_call_that_starts_at_once_always_runs</code></td></tr>
+      <tr><td>The settings still have the old trim</td><td>It is ignored</td><td><code data-test>test_the_settings_of_the_old_trim_are_no_mistake</code></td></tr>
+      <tr><td>A long read cannot be saved</td><td>It is not cut</td><td><code data-test>test_never_cuts_without_a_copy</code></td></tr>
       <tr><td>Git does not answer</td><td>The recap says so</td><td><code data-test>test_it_says_when_git_does_not_answer</code></td></tr>
       <tr><td>The plugin moved to another folder</td><td>Blocks nothing</td><td><code data-test>test_a_plugin_that_moved_blocks_nothing</code></td></tr>
     </tbody>
@@ -810,7 +747,7 @@ reach(definitions):                           # two steps, or --depth
   <details id="code">
     <summary><b>Read the code</b><span>The files on GitHub</span></summary>
     <div class="inside">
-<p>The whole tool is about 11,800 lines of Python. These files hold the parts described here:</p>
+<p>The whole tool is about 12,400 lines of Python. These files hold the parts described here:</p>
   <table>
     <thead><tr><th>File</th><th>What is in it</th></tr></thead>
     <tbody>
@@ -819,7 +756,7 @@ reach(definitions):                           # two steps, or --depth
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/knowledge.py"><code>knowledge.py</code></a></td><td>What each call means, and the links that follow from it</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/answers.py"><code>answers.py</code></a></td><td>What a change reaches, and the text search beside each answer</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/routes.py"><code>routes.py</code></a></td><td>The routes and requests of each framework</td></tr>
-      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/trim.py"><code>trim.py</code></a></td><td>Shortening an output, and saving the full one</td></tr>
+      <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/waits.py"><code>waits.py</code></a></td><td>How long a command waits, and when that is too long</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/shell.py"><code>shell.py</code></a></td><td>Telling a command that runs from one that is only mentioned</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/presets.py"><code>presets.py</code></a></td><td>What frugly knows about each toolchain</td></tr>
       <tr><td><a href="https://github.com/TonmoyTalukder/frugly/blob/main/src/frugly/recap.py"><code>recap.py</code></a></td><td>The state of the repository after a compaction</td></tr>
