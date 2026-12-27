@@ -590,6 +590,8 @@ _PAGE = (".vue", ".svelte", ".astro")
 _BARE = ("java", "csharp", "kotlin", "scala", "swift", "cpp", "groovy", "solidity",
          "fsharp")  # a field needs no `this` in front
 _HOLDS = frozenset("class interface struct trait enum record object protocol module namespace mod union type".split())
+# `const Page = lazy(() => import("./Page"))` stands for what the other file defines, and is no function itself
+_LATER = re.compile(r"[\w$]+\s*(?::[^=]+)?=\s*[\w$.]+\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{?\s*(?:return\s+)?import\(")
 _LAST = re.compile(r"\.|:+")  # `Shop.Orders` is known by its last part in these languages
 _LONG = ("elixir", "perl", "powershell")
 _TERRAFORM = {"variable": "var", "part": "module", "local": "local"}  # how a line of Terraform names them
@@ -813,6 +815,8 @@ def read(text: str, ending: str) -> Facts | None:
             node, title = found[kind][0], last_part(re.sub(r"^(['\"])(.*)\1$", r"\2", say(found["name"][0])))
             parent = say(found["parent"][0]) if "parent" in found else _TERRAFORM.get(kind, "")
             kind = "module" if kind == "part" else kind
+            if kind == "func" and _LATER.match(say(node)[:300]):
+                continue
             spot = (node.start_byte, title)
             if spot in defs and kind == "value":
                 continue
@@ -821,7 +825,9 @@ def read(text: str, ending: str) -> Facts | None:
                           last[0] + bool(last[1] or last[0] == first), parent, node.start_byte, node.end_byte]
             named.add(found["name"][0].start_byte)
         elif "alias" in found:
-            aliases[say(found["alias"][0])] = say(found["real"][0]).rsplit(".", 1)[-1]
+            real = say(found["real"][0]).rsplit(".", 1)[-1]
+            if real != "default":  # `import { default as Page }`: that name says nothing
+                aliases[say(found["alias"][0])] = real
         elif "path" in found:  # Go: the name in front of a type or a call stands for this folder
             parts = say(found["path"][0]).strip('"`').split("/")
             where, last = "/".join(parts[-3:]), parts[-1]

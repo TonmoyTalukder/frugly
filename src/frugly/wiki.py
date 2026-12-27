@@ -90,7 +90,8 @@ class _Pages:
         for i, (name, size) in enumerate(self.areas):
             start = ", ".join(self.link(self.files[f][0]) for f in self._starts(i)[:2])
             lines.append(f"| [{_cell(name)}]({self.slug[i]}.md) | {size} | {start} |")
-        shown = {i for i in range(min(len(self.areas), 14))}
+        first = self.data["shared"]  # every area uses the shared files, so their arrows would hide the others
+        shown = set(range(first, min(len(self.areas), 14 + first)))
         arrows = [(a, b, n) for (a, b), n in self.between.most_common(40) if a in shown and b in shown]
         if arrows:
             lines += ["", "## How the areas use each other", "", "```mermaid", "flowchart LR"]
@@ -98,8 +99,10 @@ class _Pages:
                       for i in sorted({x for a, b, _ in arrows for x in (a, b)})]
             lines += [f"  a{a} -->|{n}| a{b}" for a, b, n in arrows]
             lines += ["```", "", "The number says how many times a file of one area uses a file of the other."]
-            if len(self.areas) > len(shown):
+            if len(self.areas) - first > len(shown):
                 lines.append(f"Only the {len(shown)} largest areas are drawn.")
+            if first:
+                lines.append("The files that many areas share are left out here.")
         alone = sum(1 for _, area, kind in self.files if area == -1 and kind == 0)
         if alone:
             lines += ["", f"{_many(alone, 'file')} of the code belong to no area."]

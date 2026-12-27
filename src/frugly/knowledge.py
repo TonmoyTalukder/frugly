@@ -10,6 +10,7 @@ import os
 import re
 from collections import defaultdict
 
+from . import ports
 from .syntax import Ref, reads
 
 PAGE = 1 << 40           # the numbers of document sections start here; a file has the negative of its number
@@ -17,7 +18,8 @@ TYPES = frozenset("class interface struct trait enum record object protocol type
 SAY = {"calls": ("calls", "called by"), "inherits": ("extends", "extended by"),
        "implements": ("implements", "implemented by"), "renders": ("shows", "shown by"),
        "mentions": ("is about", "described in"), "relates": ("belongs with", "belongs with"),
-       "passes": ("hands on", "handed on by"), "requests": ("requests", "requested by")}
+       "passes": ("hands on", "handed on by"), "requests": ("requests", "requested by"),
+       "imports": ("imports", "imported by")}
 _TOGETHER = ("go", "java", "c", "ruby", "php", "rust", "julia", "hcl", "powershell", "fsharp", "fortran", "r")
 # ^ files of one folder see each other without an import. In the next ones, a call without a dot can mean a function
 # that stands inside of a type or a module
@@ -37,7 +39,7 @@ _BASES = (
     ("java", "inherits", re.compile(r"\b(?:class|struct|protocol)\s+\w+[^:{(]*(?:\([^)]*\))?\s*:\s*([\w.,\s]+)")),
     ("c", "inherits", re.compile(r"\bclass\s+\w+\s*:\s*((?:public|private|protected)?\s*\w+)")),
 )
-_TAG = re.compile(r"<([A-Z]\w+)[\s/>]")
+_TAG = re.compile(r"<([A-Z]\w+)(?=[\s/>]|$)")  # the attributes can start on the next line
 _TICKS = re.compile(r"`([\w./:#$-]+?)(?:\(\))?`")
 
 
@@ -103,11 +105,20 @@ class _Links:
         self.named: dict[str, list[tuple]] = defaultdict(list)   # name: (id, file, kind, parent, line, last)
         self.spans: dict[int, list[tuple]] = defaultdict(list)   # file: (line, last, id, name, kind, parent)
         self.inside: dict[tuple, list[tuple]] = defaultdict(list)  # (type, method): the same rows as `named`
+        self.tops: dict[tuple, list[tuple]] = {}  # (file, name): what a file defines outside of everything else
+        self.names: dict[int, str] = {}
+        ends: dict[int, int] = defaultdict(int)
         for row, name, file, kind, line, last, parent in self.db.execute(
                 "SELECT d.id, n.name, d.file, d.kind, d.line, d.last, d.parent FROM defs d "
                 "JOIN names n ON n.id = d.name "
                 "ORDER BY d.file, d.line, d.last DESC"):
             item = (row, file, kind, parent, line, last)
+            self.names[row] = name
+            if line > ends[file] or line == last:
+                if line > ends[file] and kind != "section":
+                    same = self.tops.setdefault((file, name), [])
+                    same.insert(0 if kind in ("func", "class") else len(same), item)  # before a type of this name
+                ends[file] = max(ends[file], last)
             if kind not in ("value", "section"):
                 self.named[name].append(item)
                 if parent:
@@ -125,10 +136,24 @@ class _Links:
         self.source: dict[tuple, str] = {}  # (file, name): the module that the file imports this name from
         self.fields: dict[tuple, list[tuple]] = defaultdict(list)  # (type, field): the type of the field, and the file
         for file, owner, field, kind in self.db.execute("SELECT file, owner, field, type FROM fields"):
-            if owner == "import":
-                self.source[file, field] = kind
-            else:
-                self.fields[owner, field].append((kind, file))
+            self.fields[owner, field].append((kind, file))
+        self.takes: dict[tuple, tuple] = {}       # (file, name here): its name in the module, the module, the line
+        self.gives: dict[tuple, list[tuple]] = defaultdict(list)  # (file, name for others): the same
+        for file, side, name, real, module, line in self.db.execute(
+                "SELECT file, side, name, real, module, line FROM ports ORDER BY file, line, name").fetchall():
+            if side == "mock":
+                continue
+            if side == "out":
+                self.gives[file, name].append((real, module, line))
+                continue
+            self.takes[file, name] = (real, module, line)
+            if real not in (ports.ALL, ports.DEFAULT):
+                self.takes.setdefault((file, real), (real, module, line))  # the parser says the real name
+                self.source.setdefault((file, real), module)
+            self.source[file, name] = module
+        self.homes: dict[tuple, tuple | None] = {}
+        self.away: dict[str, bool] = {}  # a module: whether it is a library
+        self.places = {part.lower() for folder in set(self.folder.values()) for part in folder.split("/")}
         self.shared: dict[str, list[tuple]] = defaultdict(list)  # a variable of a file: its type, and the file
         for (owner, field), found in self.fields.items():
             if not owner:
@@ -176,6 +201,57 @@ class _Links:
         if len(rows) == 1 and not plain(name) and (self.family[file] != "go" or name[:1].isupper()):
             return rows[0], 0
         return None
+
+    def home(self, file: int, name: str, seen: frozenset = frozenset()) -> tuple | None:
+        """The definition that a file means with a name: its own, or the one behind its imports."""
+        key = (file, name)
+        if key in self.homes:
+            return self.homes[key]
+        if key in seen or len(seen) > 8:
+            return None
+        seen, found = seen | {key}, next(iter(self.tops.get(key, ())), None)
+        ways = [*self.gives.get(key, ()), *([self.takes[key]] if key in self.takes else ()),
+                *((name, module, 0) for _, module, _ in self.gives.get((file, ports.ALL), ()) if name != ports.DEFAULT)]
+        for real, module, _ in ways if not found else ():
+            if real == ports.ALL:
+                continue
+            for target in self.files_of(file, module) if module else (file,):
+                found = found or self.home(target, real, seen)
+        if found or len(seen) == 1:
+            self.homes[key] = found
+        return found
+
+    def files_of(self, file: int, module: str) -> list[int]:
+        return [self.number[p] for p in self.find(self.paths[file], module)]
+
+    def imported(self, file: int, name: str, on: str = "") -> tuple | None:
+        """What an import says about a name, or about `name` in a module that has the name `on` here."""
+        if on:
+            real, module, _ = self.takes.get((file, on), ("", "", 0))
+            return next((row for f in self.files_of(file, module) if (row := self.home(f, name))), None) \
+                if real == ports.ALL else None
+        return self.home(file, name) if (file, name) in self.takes and (file, name) not in self.tops else None
+
+    def outside(self, file: int, name: str) -> bool:
+        """Whether the file has a name from a library, so that it is none of this project's.
+
+        A package of the same repository can be one that no path says: a folder with its name is enough to doubt."""
+        real, module, _ = self.takes.get((file, name), ("", "", 0))
+        if not module or self.family[file] != "script" or re.match(r"[.~#/]|@/", module) or (file, name) in self.tops:
+            return False
+        if module not in self.away:
+            package = "/".join(module.split("/")[:2 if module[0] == "@" else 1])
+            self.away[module] = not self.files_of(file, module) and package.split("/")[-1].lower() not in self.places
+        return self.away[module]
+
+    def _imports(self) -> None:
+        """Who imports a definition, or passes it on, by its name: also when nothing calls it there."""
+        for (file, _), rows in [*((k, [v]) for k, v in self.takes.items()), *self.gives.items()]:
+            for real, module, line in rows:
+                for target in self.files_of(file, module) if module and real != ports.ALL else ():
+                    row = self.home(target, real)
+                    for same in self.tops.get((row[1], self.names[row[0]]), [row]) if row and row[1] != file else ():
+                        self.add(-file, same[0], "imports", 1, line)
 
     def at(self, row: tuple, place: str) -> bool:
         """Whether a definition stands in this folder. A place has up to three names, a folder near the root fewer."""
@@ -259,6 +335,9 @@ class _Links:
 
     def call(self, name: str, on: str, file: int) -> tuple[tuple, int] | None:
         rows = self.named.get(name, [])
+        told = self.imported(file, name, on) if on[:1] not in (":", "?") else None
+        if told:
+            return (told, 1) if told[2] != "value" else None
         if not on:
             free = [r for r in rows if not r[3] or r[2] in TYPES or self.family[file] in _OPEN
                     or r[1] == file]
@@ -312,7 +391,7 @@ class _Links:
                         held and held[4] == "interface") else kind
                     self.bases[source].append((found[0], name, found[1]))
                     self.add(source, found[0][0], kind, found[1], line)
-            elif name in self.named or on == "file":
+            elif name in self.named or on == "file" or (file, name) in self.takes:
                 calls.append((file, line, kind, name, on, number))
         self._go_interfaces()
         by_path = {p: i for i, p in self.paths.items()}
@@ -325,20 +404,26 @@ class _Links:
             if kind == "mentions":
                 self._mention(source, file, line, name, on, by_path, ends)
                 continue
+            if kind == "passes" and not on and self.outside(file, name):
+                continue
             if kind == "passes":  # a function that is given to another one. Most arguments are something else
-                found = None if plain(name) and not on else self.call(name, on, file)
+                found = None if plain(name) and not on and (file, name) not in self.takes else self.call(name, on, file)
                 if found and found[0][2] == "func" and found[1] and found[0][0] != source:
                     self.add(source, found[0][0], kind, 1, line)
                 else:
                     self.open.add((number, file, -line))
                 continue
             shown = [r for r in self.named[name] if not r[3]]  # a component can have the same name as its props
-            found = self.call(name, on, file) if kind == "calls" else self.pick(
+            if not on and self.outside(file, name):
+                continue
+            told = self.imported(file, name)
+            found = self.call(name, on, file) if kind == "calls" else (told, 1) if told else self.pick(
                 [r for r in shown if r[2] in ("func", "class")] or shown, file, name)
             if found:
                 self.add(source, found[0][0], kind, found[1], line)
             else:
                 self.open.add((number, file, line))
+        self._imports()
 
     def _mention(self, source: int, file: int, line: int, name: str, on: str, by_path: dict,
                  ends: dict) -> None:

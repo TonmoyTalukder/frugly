@@ -10,27 +10,46 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from .graph import LANGUAGES, Graph, is_test
+from . import structure
+from .graph import LANGUAGES, SHARED, Graph, is_test
 from .knowledge import PAGE
 
 MOST = 3000   # files in the picture: more is a cloud, and slow
 AREAS = 7     # areas with a colour of their own
+EVERYWHERE = "Shared by many areas"
 KINDS = ("calls", "imports", "inherits", "implements", "renders", "mentions", "relates", "passes", "requests")
 
 
 def _area_names(groups: dict[int, list[str]], weight: dict[str, int]) -> dict[int, str]:
-    """Each area gets the folder that most of its files are in. Areas that share a folder get their main file too."""
-    folder = {area: Counter("/".join(p.split("/")[:-1][:4]) or "." for p in paths).most_common(1)[0][0]
-              for area, paths in groups.items()}
+    """Each area gets the deepest folder with at least half of its files, so that a name never stands for a few.
+
+    Where that says too little, the name is what the files are about, or else the main file."""
+    topics = structure.Topics([p for paths in groups.values() for p in paths])
+    folder: dict[int, str] = {}
+    for area, paths in groups.items():
+        folder[area] = "."
+        for depth in range(1, 7):
+            top = Counter("/".join(p.split("/")[:depth]) for p in paths if p.count("/") >= depth).most_common(1)
+            if not top or top[0][1] * 2 < len(paths):
+                break
+            folder[area] = top[0][0]
     often = Counter(folder.values())
     names, taken = {}, Counter()
     for area, paths in groups.items():
-        inside = [p for p in paths if (os.path.dirname(p) or ".").startswith(folder[area]) or folder[area] == "."]
+        here = folder[area]
+        inside = [p for p in paths if p.startswith(f"{here}/")] if here != "." else paths
         main = max(inside or paths, key=lambda p: (weight.get(p, 0), p))
-        names[area] = folder[area] if often[folder[area]] == 1 else f"{folder[area]}: {os.path.basename(main)}"
+        above = any(other.startswith(f"{here}/") or here == "." for other in often if other != here)
+        names[area] = here
+        if often[here] > 1 or above:
+            about = topics.name(paths, here if here.count("/") > 1 else "")
+            names[area] = about if about and here.count("/") < 2 else f"{here}: {about or os.path.basename(main)}"
         taken[names[area]] += 1
+        if taken[names[area]] > 1 and (more := topics.name(paths, names[area])):
+            names[area] += f": {more}"
+            taken[names[area]] += 1
         if taken[names[area]] > 1:
-            names[area] = f"{folder[area]}: {'/'.join(main.split('/')[-2:])}"
+            names[area] = f"{names[area].partition(': ')[0]}: {'/'.join(main.split('/')[-2:])}"
     return names
 
 
@@ -40,7 +59,7 @@ def _homes(area: dict, links: Counter) -> None:
         near: dict = {}
         for (a, b, _), n in links.items():
             for one, other in ((a, b), (b, a)):
-                if one not in area and other in area:
+                if one not in area and area.get(other, SHARED) != SHARED:
                     near.setdefault(one, Counter())[area[other]] += n
         area.update({one: min(c, key=lambda g: (-c[g], g)) for one, c in near.items()})
 
@@ -64,7 +83,7 @@ def data(graph: Graph, most: int = MOST) -> dict:
     edges = db.execute("SELECT a, b, kind, sure, line FROM edges").fetchall()
     for a, b, kind, _, _ in edges:
         start, end = node(a), node(b)
-        if start and end and start != end:
+        if start and end and start != end and kind != "imports":  # the files have that link already
             links[start, end, kind] += 1
     code = dict(area)
     _homes(area, links)
@@ -80,7 +99,9 @@ def data(graph: Graph, most: int = MOST) -> dict:
         if number in index:
             groups.setdefault(group, []).append(files[number])
     names = _area_names(groups, {files[n]: w for n, w in weight.items() if n in files})
-    order = sorted(groups, key=lambda g: (-len(groups[g]), names[g]))
+    if SHARED in names:
+        names[SHARED] = EVERYWHERE
+    order = sorted(groups, key=lambda g: (g != SHARED, -len(groups[g]), names[g]))  # the shared files in the middle
     place = {g: i for i, g in enumerate(order)}
 
     def kind_of(number) -> int:
@@ -89,6 +110,7 @@ def data(graph: Graph, most: int = MOST) -> dict:
         path = files[number]
         return 2 if LANGUAGES[os.path.splitext(path)[1].lower()] == "docs" else 1 if is_test(path) else 0
 
+    size = Counter(area[n] for n in drawn if n in area and kind_of(n) == 0)
     row_of: dict[int, int] = {}
     defs = []
     for row, name, file, kind, line, last, parent in db.execute(
@@ -104,7 +126,8 @@ def data(graph: Graph, most: int = MOST) -> dict:
     return {
         "name": graph.root.name, "parser": (graph.meta("reader") or "patterns") != "patterns",
         "left": len(files) + len(papers) - len(drawn), "kinds": KINDS,
-        "areas": [[names[g], len(groups[g])] for g in order],
+        "shared": int(SHARED in groups),  # 1: the first area holds the shared files
+        "areas": [[names[g], size[g]] for g in order],
         "files": [[paper.get(n) or files[n], place.get(area.get(n), -1), kind_of(n)] for n in drawn],
         "links": [[index[a], index[b], KINDS.index(k), n]
                   for (a, b, k), n in links.items() if a in index and b in index],

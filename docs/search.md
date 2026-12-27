@@ -117,7 +117,7 @@ Run these in your project. They work in your own terminal, and with every assist
 
 | Command | What you get |
 |---|---|
-| `frugly graph` | The map: areas, where to start in each, the most used files, circles of imports |
+| `frugly graph` | The map: areas, where to start in each, the files that many areas share, the most used files, circles of imports |
 | `frugly graph Orders.create` | Where it is defined, what calls it, what it calls, the `NOTE:` and `WHY:` comments in it, and the documents about it |
 | `frugly graph --view` | [The picture](#the-picture), in your browser |
 | `frugly graph --parser` | Fetches [a real parser](#a-real-parser), once for all your projects |
@@ -149,13 +149,16 @@ what it finds beside the links: `finds no other place`, or the calls and places 
 `frugly graph shop/orders.py:create`. `--affected` follows only that one. A call that stands in no function, such as `const save = handler(orders)`, is
 listed with its line. Places where the name is no call are listed, and not followed.
 
+**Used without a call?** A constant, or a component that is only named, has no call to follow. In JavaScript, TypeScript and Python, `--affected` also lists every
+file that [imports the name](measurements.md#does-a-change-name-every-file), under any name it has there. Tests that put their own version in its place are named too.
+
 **A call, or only handed on?** `r.Post("/orders", h.Create)` gives `Create` to a router, but does not call it. Each step names the calls first. Such places, and
 requests over HTTP in the same repository, come after them under their own heading, with what calls them:
 
 ```text
 step 2: 1 in the code, 0 in tests
   http/orders.go: Handler.CreateTwice 13-15
-step 2, not by calls alone (handed on, or requested over HTTP): 1 in the code, 0 in tests
+step 2, not by calls alone (handed on, only named, or requested over HTTP): 1 in the code, 0 in tests
   route/orders.go: Register 5-7
 ```
 
@@ -236,12 +239,17 @@ Claude Code and Codex do not need it. They can run the command, and the tools wo
 
 `frugly graph --view` opens your project as a picture. Each dot is a file, and files that belong together stand together in one color.
 
-![The picture of frugly's own graph: files in four areas, with the list of areas on the side](../site/assets/graph.png)
+![The picture of frugly's own graph: files in three areas and the lines between them, with the list of areas on the side](../site/assets/graph.png)
 
+- **In a large project,** a band between two areas says that they use each other: the wider, the more links. Come closer to see the single lines.
+- **Click an area** in the list to see the areas that it is linked to. The other areas fade.
+- **Files that many areas share** stand in the middle: a button that every page shows, or the list of all routes. They belong to no single area.
 - **Click a file** to see what it defines, what it uses and what uses it. Click a function to follow its calls.
 - **Search** for a name or a file. **The boxes at the top** hide a kind of link, the tests or the documents.
 - A ring is a test, and a square is a document. In a large project both are off at first.
 - With more than 3,000 files, those with the fewest links are left out.
+- Minified files are not read, and neither are libraries in a folder called `vendors`: `vendors/@scope/…`, or one with a minified file beside the
+  readable one. Your own code in such a folder is read.
 
 It is one page in `~/.cache/frugly/graphs`. It loads nothing from the network. It shows the names and paths of your project, so share it only
 with people who may see the code. `frugly graph --view my-graph.html` writes it to a file of your choice.

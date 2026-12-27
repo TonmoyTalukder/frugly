@@ -31,6 +31,97 @@ SHOP = {
 }
 
 
+class Ports(TempCase):
+    """What a file takes from others by name, under another name, or without a call."""
+
+    def build(self, **files):
+        for rel, text in files.items():
+            self.put(rel if "." in rel else rel.replace("__", "/").replace("_x", ".ts"), text)
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        return code
+
+    def step(self, code, name):
+        text = "\n".join(answers.affected(code, name, 1))
+        return text, {p for p in re.findall(r"[\w/.]+\.(?:tsx?|py)", text.partition("step 1")[2])}
+
+    def shop(self):
+        return self.build(
+            lib__limits_x="export const LIMITS = { big: 3 };\nexport const useStore = make(() => 1);\n",
+            lib__other_x="export const LIMITS = { small: 1 };\n",
+            lib__index_x="export { LIMITS as Bounds } from './limits';\nexport * from './card';\n",
+            lib__card_x="function Card() {\n  return 1;\n}\nexport default memo(Card);\nexport function pay() {\n  return 2;\n}\n",
+            app__a_x="import {\n  LIMITS, // the bank says so\n} from '../lib/limits';\nexport function a() {\n  return LIMITS.big;\n}\n",
+            app__b_x="import { Bounds } from '../lib';\nexport const top = Bounds.big;\n",
+            app__c_x="import { LIMITS } from '../lib/other';\nexport const c = LIMITS.small;\n",
+            app__d_x="import Tile from '../lib/card';\nimport { pay as give } from '../lib';\n"
+                     "export function d() {\n  return Tile() + give();\n}\nexport const plan = { run: give };\n",
+            app__e_x="const Late = lazy(() => import('../lib/card'));\nexport function e() {\n  return Late;\n}\n",
+            app__f_x="// LIMITS is a word here\nimport { a } from './a';\nexport const f = a;\nconst text = 'LIMITS';\n")
+
+    def test_a_constant_is_followed_to_every_file_that_imports_it(self):
+        text, files = self.step(self.shop(), "lib/limits.ts:LIMITS")
+        self.assertEqual(files, {"app/a.ts", "app/b.ts", "lib/index.ts"}, text)
+        self.assertIn("app/b.ts: line 2, in no function", text)
+        self.assertIn("app/a.ts: a 4-6", text)
+
+    def test_a_name_that_each_file_chooses_and_a_page_that_loads_later(self):
+        text, files = self.step(self.shop(), "Card")
+        self.assertEqual(files - {"lib/card.ts"}, {"app/d.ts", "app/e.ts"}, text)
+
+    def test_a_renamed_function_is_linked(self):
+        code = self.shop()
+        text, files = self.step(code, "pay")
+        self.assertEqual(files, {"app/d.ts"}, text)
+        self.assertIn(("d", "calls"), {(e["name"], e["link"]) for e in code.edges(code.defs("pay")[0])})
+        self.assertIn(("d", "calls"), {(e["name"], e["link"]) for e in code.edges(code.defs("Card")[0])})
+
+    def test_a_name_from_a_library_is_not_the_one_of_the_project(self):
+        code = self.build(lib__theme_x="export function useTheme() {\n  return 1;\n}\n",
+                          app__a_x="import { useTheme } from 'next-themes';\nexport function a() {\n  return useTheme();\n}\n",
+                          app__b_x="import { useTheme } from '@shop/lib';\nexport function b() {\n  return useTheme();\n}\n")
+        self.assertEqual([(e["name"], e["sure"]) for e in code.edges(code.defs("useTheme")[0])], [("b", False)])
+
+    def test_the_same_word_for_another_thing_is_left_out(self):
+        code = self.build(
+            lib__state_x="export const billStatus = ['paid'];\nexport const other = 1;\n",
+            app__a_x="import { billStatus } from '../lib/state';\nexport function a() {\n  return billStatus;\n}\n",
+            app__b_x="import { other } from '../lib/state';\nexport function b() {\n  const billStatus = other;\n  return billStatus;\n}\n",
+            app__c_x="export const billStatus = 3;\nexport function c() {\n  return billStatus;\n}\n",
+            app__d_x="export async function d() {\n  return (await import('../lib/state')).billStatus;\n}\n",
+            app__e_x="import * as state from '../lib/state';\nexport function e() {\n  return state.billStatus;\n}\n")
+        text, files = self.step(code, "lib/state.ts:billStatus")
+        self.assertEqual(files, {"app/a.ts", "app/d.ts", "app/e.ts"}, text)
+
+    def test_named_but_not_called_is_said(self):
+        text, files = self.step(self.shop(), "a")
+        self.assertIn("app/f.ts", files)
+        self.assertIn("step 1, not by calls alone", text)
+
+    def test_python(self):
+        code = self.build(**{
+            "shop/__init__.py": "from .money import RATE\n", "shop/money.py": "RATE = 3\nLOW = 1\n",
+            "one.py": "from shop.money import RATE as rate\n\n\ndef one():\n    return rate\n",
+            "two.py": "from shop import RATE\n\nBOTH = RATE + 1\n", "three.py": "import os\n\nRATE = os.sep\n"})
+        text, files = self.step(code, "shop/money.py:RATE")
+        self.assertEqual(files, {"one.py", "two.py", "shop/__init__.py"}, text)
+
+    def test_tests_with_their_own_version_are_named(self):
+        code = self.build(lib__pay_x="export function payOut() {\n  return 2;\n}\n",
+                          app__a_x="import { payOut } from '../lib/pay';\nexport function a() {\n  return payOut();\n}\n",
+                          app__a_test_x="import { a } from './a';\nvi.mock('../lib/pay', () => ({ payOut: vi.fn() }));\ntest('x', () => a());\n")
+        self.assertIn("tests with their own version of it: app/a_test.ts", "\n".join(answers.affected(code, "payOut", 1)))
+
+
+@skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+class PortsWithTheParser(Ports):
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.object(syntax, "home", return_value=HERE)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+
 class Links(TempCase):
     def setUp(self):
         super().setUp()
@@ -46,7 +137,8 @@ class Links(TempCase):
         def name(number):
             node = code.node(number)
             return graph._full(node["name"], node["parent"]) or node["path"]
-        return {(name(a), kind, name(b)) for a, b, kind in code.db.execute("SELECT a, b, kind FROM edges")}
+        return {(name(a), kind, name(b)) 
+                for a, b, kind in code.db.execute("SELECT a, b, kind FROM edges WHERE kind != 'imports'")}
 
     WANTED = frozenset({
         ("Orders", "inherits", "Base"), ("Orders.create", "calls", "Orders.check"), ("Orders.create", "calls", "round_cents"),
@@ -161,13 +253,14 @@ class Check(TempCase):
         self.assertIn("called by 1: shop.py:5 (pay)\n  text search: finds no other place", self.ask("round_cents"))
 
     @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
-    def test_a_change_names_the_places_it_does_not_follow(self):
+    def test_a_change_also_follows_who_only_names_it(self):
         self.put("money.py", "def round_cents(value):\n    return value\n")
         self.put("shop.py", "from money import round_cents\n\n\ndef pay():\n    return round_cents(3)\n")
         with mock.patch.object(syntax, "home", return_value=HERE):
             self.assertIn("text search: finds no other place\nstep 1: 1", self.ask("round_cents", answers.affected))
             self.put("list.py", "from money import round_cents\n\n\ndef hand_on():\n    return round_cents\n")
-            self.assertIn("not followed: list.py:5 (hand_on)\nstep 1: 1", self.ask("round_cents", answers.affected))
+            text = self.ask("round_cents", answers.affected)
+            self.assertRegex(text, r"step 1, not by calls alone .*: 1 in the code, 0 in tests\n  list.py: hand_on 4-5")
 
     def test_a_call_without_a_link_is_shown(self):
         self.put("store.py", "class Store:\n    def save_all(self):\n        return 1\n\n\n"
@@ -425,7 +518,7 @@ class GoLinks(TempCase):
         with mock.patch.object(syntax, "home", return_value=HERE):
             code = graph.build(self.root)
             self.addCleanup(code.close)
-            found = {r["kind"]: [e["name"] for e in code.edges(r)] for r in code.defs("Cohorts")}
+            found = {r["kind"]: [e["name"] for e in code.edges(r) if e["name"]] for r in code.defs("Cohorts")}
         self.assertEqual(found, {"func": ["Page"], "interface": []})
 
     @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
@@ -576,6 +669,78 @@ class Fetch(TempCase):
         self.put("a.py", "def one():\n    return 1\n")
         with mock.patch.object(syntax, "_get", side_effect=AssertionError("a network call")):
             graph.build(self.root).close()
+
+
+class Pages(TempCase):
+    """A project of pages: many use the same button, and one file names all of them."""
+    PARTS = ("sales", "stock", "staff", "rooms", "bills")
+
+    def setUp(self):
+        super().setUp()
+        self.put("src/ui/Button.jsx", "const Button = forwardRef(({ a }, ref) => {\n  return null\n})\nexport default Button\n")
+        names = []
+        for part in self.PARTS:
+            self.put(f"src/pages/{part}/total.js", f"export function {part}Total(a) {{\n  return a\n}}\n")
+            for i in range(5):
+                name = f"{part.title()}{i}"
+                names.append((name, part))
+                self.put(f"src/pages/{part}/{name}.jsx", (
+                    f"import Button from '../../ui/Button'\nimport {{ {part}Total }} from './total'\n"
+                    "// import { old } from '../sales/total'\n"
+                    f"export function {name}() {{\n  const status = {part}Total(1)\n  return (\n    <Button\n      a={{status}}\n"
+                    "    />\n  )\n}\n"))
+        self.put("src/Routes.jsx", "".join(
+            f"const {n} = lazy(() => import('./pages/{p}/{n}'))\n" for n, p in names) + "export function Routes() {\n  return <>\n"
+            + "".join(f"    <{n} />\n" for n, _ in names) + "  </>\n}\n")
+
+    def check(self):
+        code = graph.build(self.root)
+        self.addCleanup(code.close)
+        paths = dict(code.db.execute("SELECT id, path FROM files"))
+        area = {paths[f]: a for f, a in code.db.execute("SELECT file, area FROM areas")}
+        self.assertEqual({p for p, a in area.items() if a == graph.SHARED}, {"src/ui/Button.jsx", "src/Routes.jsx"})
+        for part in self.PARTS:
+            self.assertEqual(len({a for p, a in area.items() if f"/{part}/" in p}), 1, part)
+        self.assertEqual(len(set(area.values())), 6)
+        shown = {(code.node(a)["path"], code.node(b)["path"]) for a, b in code.db.execute(
+            "SELECT a, b FROM edges WHERE kind = 'renders'")}
+        self.assertIn(("src/pages/stock/Stock1.jsx", "src/ui/Button.jsx"), shown)  # the tag ends its line
+        self.assertIn(("src/Routes.jsx", "src/pages/stock/Stock1.jsx"), shown)     # through lazy()
+        links = {(paths[a], paths[b]) for a, b in code.db.execute("SELECT file, target FROM links WHERE sure > 0")}
+        self.assertNotIn(("src/pages/stock/Stock1.jsx", "src/pages/sales/total.js"), links)  # only in a comment
+        data = picture.data(code)
+        self.assertEqual((data["shared"], data["areas"][0]), (1, [picture.EVERYWHERE, 2]))
+        self.assertEqual({name for name, _ in data["areas"][1:]}, {f"src/pages/{p}" for p in self.PARTS})
+        self.assertIn("shared by many areas: 2 files", "\n".join(answers.overview(code)))
+
+    def test_with_patterns(self):
+        self.check()
+
+    @skipUnless(HERE, "the parsers are not here: frugly graph --parser")
+    def test_with_the_parser(self):
+        with mock.patch.object(syntax, "home", return_value=HERE):
+            self.check()
+
+
+class Libraries(TempCase):
+    def test_vendors_can_be_a_part_of_the_product(self):
+        self.put("src/vendors/@scope/a.js", "export function a() {}\n")
+        self.put("src/vendors/grid/index.js", "export function b() {}\n")
+        self.put("src/vendors/grid/index.min.js", "export function b(){}\n")
+        self.put("src/vendors/VendorList.jsx", "export function VendorList() {}\n")
+        self.put("src/vendors/edit/Form.jsx", "export function Form() {}\n")
+        self.put("web/lib.min.js", "export function c(){}\n")
+        self.assertEqual(sorted(graph.source_files(self.root)), ["src/vendors/VendorList.jsx", "src/vendors/edit/Form.jsx"])
+
+
+class Names(TempCase):
+    def test_a_name_never_stands_for_a_few(self):
+        groups = {1: ["src/app/sales/a/x.js", "src/app/sales/a/y.js", "src/app/stock/z.js"],
+                  2: ["src/app/staff/a.js", "src/app/staff/b.js", "src/app/rooms/c.js", "src/app/rooms/d.js", "src/app/e/f.js"],
+                  3: ["src/app/bills/a.js"], 4: ["src/app/staff/q.js", "src/app/rooms/r.js", "src/app/e/s.js", "src/app/f/t.js",
+                                               "src/app/g/u.js"]}
+        self.assertEqual(picture._area_names(groups, {"src/app/g/u.js": 9}), {
+            1: "src/app/sales/a", 2: "src/app: b.js", 3: "src/app/bills", 4: "src/app: u.js"})
 
 
 class Picture(TempCase):

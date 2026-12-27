@@ -15,15 +15,21 @@ import re
 import sqlite3
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 
 from .config import cache_dir
 
-VERSION = "8"
+VERSION = "10"
 KEEP_DAYS = 30
+_SAYS = ("script", "python")  # here an import says what a file uses, and the same word elsewhere means nothing
+REQ = 1.0
+SHARED = -1            # the area of files that many areas have in common
 MAX_FILE = 600_000     # a larger file is data or generated
 MAX_FILES = 40_000
 SKIPPED = {"node_modules", "vendor", "third_party", "dist", "build", "target", "venv", "__pycache__", "coverage"}
+
+_MINIFIED = re.compile(r"\.min\.\w+$")
 
 _WORD = re.compile(r"[A-Za-z_$][\w$]*")
 _GENERATED = re.compile(r"(?im)^\s*(?:#|//|/?\*|--|<!--|;|\"{3}|'{3}|%).*?(?:code generated .*do not edit|@generated|"
@@ -55,7 +61,8 @@ _PATTERNS: dict[str, tuple] = {
         (None, r"^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?"
                r"(?P<kind>class|interface|enum|namespace)\s+(?P<name>[\w$]+)"),
         ("type", r"^\s*(?:export\s+)?(?:declare\s+)?type\s+(?P<name>[\w$]+)"),
-        ("func", r"^\s*(?:export\s+)?(?:const|let|var)\s+(?P<name>[\w$]+)\s*(?::[^=]+)?=\s*(?:async\s*)?"
+        ("func", r"^\s*(?:export\s+)?(?:const|let|var)\s+(?P<name>[\w$]+)\s*(?::[^=]+)?=\s*"
+                 r"(?:(?:React\.)?(?:forwardRef|memo|observer|useCallback)\s*(?:<.*>)?\(\s*)*(?:async\s*)?"
                  r"(?:function\b|\([^)]*$|\([^)]*\)[^=]*=>|<|[\w$]+\s*=>)"),
         ("value", r"^(?:export\s+)?(?:const|let|var)\s+(?P<name>[\w$]+)"),
         ("func", r"^\s+(?:(?:public|private|protected|static|async|override|readonly|get|set)\s+)*"
@@ -206,11 +213,6 @@ _IMPORTS = {
     "docs": re.compile(r"\]\(([^)#\s:]+)[^)]*\)"),
 }
 _NEAR = re.compile(r"^\s*from\s+(\.+)\s+import\s+(\([^)]*\)|[^\n#]+)", re.M)
-_FROM = {  # which name comes from which module
-    "python": re.compile(r"^\s*from\s+(?P<module>\.*\w[.\w]*)\s+import\s+(?P<names>\([^)]*\)|[^\n#]+)", re.M),
-    "script": re.compile(r"\bimport\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{(?P<names>[^}]*)\}\s*"
-                         r"from\s*['\"](?P<module>[^'\"\n]+)"),
-}
 _WHY = re.compile(r"(?:#|//|/\*|^\s*\*|--|<!--)\s*@?(WHY|NOTE|HACK|TODO|FIXME|XXX|DECISION|REASON)\b\s*[:(\-]")
 _NOT_CODE = ("//", "#", "*", "/*", "--", "import ", "from ", '"""', "'''")
 # `the idle rule` is prose: in code, a name is not followed by a plain word
@@ -293,10 +295,14 @@ def words_in(text: str, language: str) -> set[str]:
 
 
 def imports_of(text: str, language: str) -> set[str]:
+    from . import ports
+
     pattern = _IMPORTS.get(language)
+    if language == "script":
+        text = ports._QUIET.sub("", text)
     found = pattern.findall(text) if pattern else []
     if language == "python":  # `from . import a, b` names two files, and `from shop import orders` can name one
-        found += [f"{module}.{name}" for name, module in named_imports(text, language) if module.strip(".")]
+        found += [f"{module}.{real}" for _, _, real, module, _ in ports.read(text, language) if module.strip(".")]
         near = _NEAR.findall(text)
         found += [dots + name for dots, names in near
                   for name in re.findall(r"(\w+)(?:\s+as\s+\w+)?\s*(?:,|$|\))", names)] + [dots for dots, _ in near]
@@ -310,14 +316,6 @@ def imports_of(text: str, language: str) -> set[str]:
     if language in ("julia", "zig", "powershell", "r"):  # a path from this file on
         return {"./" + m.replace("\\", "/").lstrip("/") for m in named}
     return named
-
-
-def named_imports(text: str, language: str) -> set[tuple[str, str]]:
-    """(name, module) for `import { name } from "module"` and `from module import name`."""
-    pattern = _FROM.get(language)
-    return {(word[1], m["module"]) for m in (pattern.finditer(text) if pattern else ())
-            for part in m["names"].strip("() \n").split(",")
-            if (word := re.match(r"\s*(?:type\s+)?([A-Za-z_$][\w$]*)", part))}
 
 
 def is_test(path: str) -> bool:
@@ -353,7 +351,7 @@ class Graph:
         self.db.execute("PRAGMA journal_mode=WAL")  # a hook can read while the background writes
         drop = "".join(f"DROP TABLE IF EXISTS {t};" for t in (
             "meta", "files", "names", "defs", "uses", "imports", "parts", "links", "areas", "refs", "fields", "notes",
-            "pages", "edges", "open", "http", "ways"))
+            "pages", "edges", "open", "http", "ways", "ports"))
         self.db.executescript(drop + """
             CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
             CREATE TABLE files (id INTEGER PRIMARY KEY, path TEXT UNIQUE, time INTEGER, size INTEGER);
@@ -362,6 +360,7 @@ class Graph:
                                line INTEGER, last INTEGER, parent TEXT);
             CREATE TABLE refs (file INTEGER, line INTEGER, kind TEXT, name INTEGER, receiver TEXT, who TEXT);
             CREATE TABLE fields (file INTEGER, owner TEXT, field TEXT, type TEXT);
+            CREATE TABLE ports (file INTEGER, side TEXT, name TEXT, real TEXT, module TEXT, line INTEGER);
             CREATE TABLE notes (file INTEGER, line INTEGER, kind TEXT);
             CREATE TABLE pages (id INTEGER PRIMARY KEY, path TEXT, title TEXT, line INTEGER, last INTEGER);
             CREATE TABLE edges (a INTEGER, b INTEGER, kind TEXT, sure INTEGER, line INTEGER,
@@ -386,6 +385,7 @@ class Graph:
             CREATE INDEX ways_def ON ways (def);
             CREATE INDEX fields_file ON fields (file);
             CREATE INDEX notes_file ON notes (file);
+            CREATE INDEX ports_file ON ports (file);
             CREATE INDEX edges_b ON edges (b);
         """)
         self.set_meta("version", VERSION)
@@ -416,7 +416,7 @@ class Graph:
         for end in ("a", "b"):
             self.db.execute(f"DELETE FROM edges WHERE {end} = ? OR {end} IN (SELECT id FROM defs WHERE file=?)",
                             (-file, file))
-        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes", "open", "http"):
+        for table in ("defs", "uses", "imports", "parts", "refs", "fields", "notes", "open", "http", "ports"):
             self.db.execute(f"DELETE FROM {table} WHERE file=?", (file,))
 
     def _ids(self, names: set[str]) -> dict[str, int]:
@@ -461,7 +461,7 @@ class Graph:
         if _GENERATED.search(text[:1500]) or len(text) > 400 * (text.count("\n") + 1):
             return True  # generated or minified: nobody edits it
         language = LANGUAGES[path.suffix.lower()]
-        from . import knowledge, routes, syntax
+        from . import knowledge, ports, routes, syntax
 
         self.db.executemany("INSERT INTO http VALUES (?,?,?,?,?,?,?)", (
             (file, *h) for h in routes.read(text, language, rel)))
@@ -472,8 +472,8 @@ class Graph:
             found, words = parse(text, language)
             facts = syntax.Facts(found, knowledge.guess(text, language, found), [])
         self.db.executemany("INSERT INTO imports VALUES (?,?)", ((file, m) for m in imports_of(text, language)))
-        self.db.executemany("INSERT INTO fields VALUES (?,?,?,?)", (
-            (file, "import", name, module) for name, module in named_imports(text, language)))
+        self.db.executemany("INSERT INTO ports VALUES (?,?,?,?,?,?)", (
+            (file, *row) for row in ports.read(text, language)))
         parts = {stem(w): 0.6 for d in found if d[1] != "value" for w in subwords(d[0])}
         parts.update({stem(w): 1.0 for w in subwords(rel)})
         self.db.executemany("INSERT INTO parts VALUES (?,?,?)", ((w, file, s) for w, s in parts.items() if len(w) > 2))
@@ -563,15 +563,39 @@ class Graph:
             (a, b, weights.get((a, b), 0) + (0.02 if (a, b) in sure else 0),
              0 if (a, b) not in sure else 2 if (a, b) in weights else 1)  # 2: it imports the file and uses a name
             for a, b in {*weights, *sure}))
-        code = {i for i, p in rows if not is_test(p) and LANGUAGES[os.path.splitext(p)[1].lower()] != "docs"}
-        links = self.db.execute("SELECT file, target, weight FROM links")
-        areas = structure.areas({(a, b): w for a, b, w in links if a in code and b in code})
-        self.db.execute("DELETE FROM areas")
-        self.db.executemany("INSERT INTO areas VALUES (?,?)", areas.items())
         from . import knowledge
         knowledge.connect(self)
+        self._find_areas(paths, family, set(sure))
         self.set_meta("linked", "1")
         self.db.commit()
+
+    def _find_areas(self, paths: dict[int, str], family: dict[int, str], sure: set[tuple[int, int]]) -> None:
+        """Which files belong together, from who imports whom and who sends a request to whom."""
+        from . import structure
+
+        code = {i for i, p in paths.items() if not is_test(p) and LANGUAGES[os.path.splitext(p)[1].lower()] != "docs"}
+        shared = structure.shared({(a, b) for a, b in sure if a in code and b in code}, paths)
+        own = code - shared
+        users = Counter(b for _, b in sure)
+        linked = {n for pair in sure for n in pair}
+        near_by: dict[tuple[int, int], float] = {}
+        for a, b, weight in self.db.execute("SELECT file, target, weight FROM links"):
+            if a in own and b in own:
+                if family[a] not in _SAYS or not (a in linked or b in linked):  # or a page loads both, without imports
+                    near_by[a, b] = weight
+                elif (a, b) in sure:  # what many files import says less about each of them
+                    near_by[a, b] = users[b] ** -0.5
+        ends = ("(SELECT file FROM defs WHERE id = {0})", "-{0}")
+        asks = ("CASE WHEN {0} > 0 THEN " + ends[0] + " ELSE " + ends[1] + " END")
+        for a, b in self.db.execute(f"SELECT {asks.format('a')}, {asks.format('b')} FROM edges "
+                                    "WHERE kind = 'requests' AND sure = 1").fetchall():
+            if a in own and b in own and a != b:  # a page and the route behind it have no import in common
+                near_by[a, b] = max(near_by.get((a, b), 0), REQ)
+        topics = structure.Topics([paths[n] for n in own])
+        areas = structure.split(structure.areas(near_by), near_by, paths, topics)
+        structure.settle(areas, own & linked, paths)
+        self.db.execute("DELETE FROM areas")
+        self.db.executemany("INSERT INTO areas VALUES (?,?)", [*areas.items(), *((f, SHARED) for f in shared)])
 
     # --- asking
 
@@ -638,7 +662,13 @@ class Graph:
     def users(self, target: dict, most: int = 40) -> tuple[list[dict], int]:
         """The places that use a definition, nearest first, and the number of files that hold the name."""
         name, home = target["name"], target["path"]
-        files = self.files_with(name)
+        files, taken = self.can_see(self.files_with(name), home), self.takers(target)
+        if taken:  # who imports the file for another name, or has a thing of its own with this name, means that one
+            whole = {r[0] for r in self.db.execute(  # `import shop.money`, or `(await import("./money")).RATE`
+                "SELECT f.path FROM ports p JOIN files f ON f.id = p.file WHERE p.side = 'in' AND p.real = '*' UNION "
+                "SELECT f.path FROM imports i JOIN files f ON f.id = i.file WHERE NOT EXISTS "
+                "(SELECT 1 FROM ports p WHERE p.file = i.file AND p.module = i.module)")}
+            files = [rel for rel in files if rel == home or rel in taken or rel in whole]
         folder = home.rsplit("/", 1)[0] if "/" in home else ""
         files.sort(key=lambda p: (is_test(p), p != home, not p.startswith(folder), p))
         found, word = [], re.compile(rf"(?<![\w$]){re.escape(name)}(?![\w$])")
@@ -709,6 +739,63 @@ class Graph:
                     "text": found[0], "near": rel in close})
         return calls, named, max(0, len(order) - most)
 
+    def can_see(self, files: list[str], home: str) -> list[str]:
+        """Without the files that only have the same word: a module of JavaScript or Python has to import a name."""
+        from . import ports
+
+        if LANGUAGES.get(os.path.splitext(home)[1].lower()) not in ports.LANGUAGES:
+            return files
+        near, level = {home}, {home}
+        for _ in range(4):  # through files that pass on what others define
+            level = set().union(*(self.importers(rel) for rel in level)) - near
+            near |= level
+            level = {rel for rel in level if self.db.execute(
+                "SELECT 1 FROM ports p JOIN files f ON f.id = p.file WHERE f.path = ? AND (p.side = 'out' AND "
+                "p.module != '' OR f.path LIKE '%__init__.py')", (rel,)).fetchone()}
+        modules = {r[0] for r in self.db.execute("SELECT DISTINCT f.path FROM ports p JOIN files f ON f.id = p.file")}
+        return [rel for rel in files if rel in near or rel not in modules]
+
+    def mocks(self, rel: str) -> set[str]:
+        """The tests that put something else in the place of this file."""
+        def last(path: str) -> str:
+            return os.path.splitext(path.removesuffix("/index"))[0].rpartition("/")[2]
+
+        mine = last(os.path.splitext(rel)[0])
+        return {path for path, module in self.db.execute(
+            "SELECT f.path, p.module FROM ports p JOIN files f ON f.id = p.file WHERE p.side = 'mock'")
+            if last(module) == mine}
+
+    def takers(self, target: dict) -> dict[str, tuple[int, str]]:
+        """The files that import this definition by its name, or pass it on: the line, and what they call it."""
+        found = {}
+        for edge in self.edges(target):
+            if edge["link"] == "imports":
+                rows = self.db.execute("SELECT p.name, p.real FROM ports p JOIN files f ON f.id = p.file "
+                                       "WHERE f.path = ? AND p.line = ? ORDER BY p.name", (edge["path"], edge["at"]))
+                names = sorted(rows.fetchall(), key=lambda r: (r[1] != target["name"], r[1] != "default"))
+                found[edge["path"]] = (edge["at"], names[0][0] if names else target["name"])
+        return found
+
+    def places(self, rel: str, name: str, after: int = 0) -> list[dict]:
+        """Where a file has a name, once for each function around it. `after`: the line of its import."""
+        try:
+            lines = (self.root / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return []
+        word, spans, found = re.compile(rf"(?<![\w$]){re.escape(name)}(?![\w$])"), self.spans(rel), {}
+        head = after + next((i for i, line in enumerate(lines[max(after - 1, 0):after + 200])
+                             if re.search(r"['\"][^'\"]+['\"]", line)), 0) if after else 0  # the import ends here
+        for i, line in enumerate(lines, 1):
+            if name not in line or after <= i <= head or line.lstrip().startswith(_NOT_CODE) or not any(
+                    not _PROSE_AFTER.match(line, m.end()) for m in word.finditer(line)):
+                continue
+            around = [s for s in spans if s[0] <= i <= s[1] and s[4] == "func"]
+            inside = around[-1] if around else None
+            found.setdefault(inside[0] if inside else 0, {
+                "path": rel, "line": i, "inside": _full(inside[2], inside[3]) if inside else "",
+                "first": inside[0] if inside else 0})
+        return list(found.values())
+
     def importers(self, rel: str) -> set[str]:
         """The files that import this one for certain."""
         return {r[0] for r in self.db.execute(
@@ -739,8 +826,9 @@ class Graph:
     def weight(self, target: dict) -> int:
         """How many places surely mean this definition."""
         return self.db.execute(
-            "SELECT COUNT(*) FROM edges WHERE sure=1 AND kind!='mentions' AND b=(SELECT d.id FROM defs d "
-            "JOIN files f ON f.id = d.file JOIN names n ON n.id = d.name WHERE f.path=? AND d.line=? AND n.name=?)",
+            "SELECT COUNT(*) FROM edges WHERE sure=1 AND kind NOT IN ('mentions', 'imports') AND b=("
+            "SELECT d.id FROM defs d JOIN files f ON f.id = d.file JOIN names n ON n.id = d.name "
+            "WHERE f.path=? AND d.line=? AND n.name=?)",
             (target["path"], target["line"], target["name"])).fetchone()[0]
 
     def node(self, number: int) -> dict | None:
@@ -884,6 +972,19 @@ def path_for(root: Path) -> Path:
     return cache_dir("graphs") / f"{key}.db"
 
 
+def _libraries(names: list[str]) -> tuple[str, ...]:
+    """The folders in `vendors` that hold a library. `vendors` can also be a part of the product: the companies that
+    sell something. A library shows itself by `@scope/`, or by a minified file beside the readable one."""
+    inside = [n for n in names if "vendors/" in n]
+    known, found = set(inside), set()
+    for n in inside:
+        place = re.match(r"((?:.*/)?vendors/([^/]+)/)", n)
+        if place and place[1] not in found and place[2] not in ("src", "app", "public", "static", "assets") and (
+                place[2].startswith("@") or (_MINIFIED.search(n) and n.replace(".min.", ".") in known)):
+            found.add(place[1])
+    return tuple(found)
+
+
 def source_files(root: Path) -> list[str]:
     """The source files that Git knows or would add. Without Git, those outside the usual folders."""
     try:
@@ -899,8 +1000,10 @@ def source_files(root: Path) -> list[str]:
             names += [os.path.relpath(os.path.join(folder, f), root) for f in files]
             if len(names) > MAX_FILES * 5:
                 break
+    libraries = _libraries(names)
     kept = [n for n in dict.fromkeys(names)
-            if os.path.splitext(n)[1].lower() in LANGUAGES and not SKIPPED & set(n.split("/")[:-1])]
+            if os.path.splitext(n)[1].lower() in LANGUAGES and not SKIPPED & set(n.split("/")[:-1])
+            and not _MINIFIED.search(n) and not n.startswith(libraries)]
     return kept[:MAX_FILES]
 
 

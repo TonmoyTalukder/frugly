@@ -9,8 +9,8 @@ import re
 import time
 from collections import Counter
 
-from . import across, documents, knowledge, routes, structure
-from .graph import LANGUAGES, Graph, _full, is_test, subwords
+from . import across, documents, knowledge, ports, routes, structure
+from .graph import LANGUAGES, SHARED, Graph, _full, is_test, subwords
 from .syntax import reads
 
 MOST = 12
@@ -70,7 +70,7 @@ def _check(graph: Graph, row: dict, known: bool, most: int = 8,
                      f"{_some(near, 3 if many else most)}")
     if far:
         lines.append(f"  text search: {far} calls of a `{name}` without a link in files that do not import this one")
-    named = [n for n in named if n["near"]] if vague else named
+    named = _named(graph, row, [n for n in named if n["near"]] if vague else named)
     if named:
         lines.append(f"  named without a call in {len(named)} places: {_some(named, most)}")
     if left:
@@ -78,6 +78,27 @@ def _check(graph: Graph, row: dict, known: bool, most: int = 8,
     if near or far or named or left:
         return lines
     return ["  text search: finds no other place"] if known else ["  used by: nothing found, also not by a text search"]
+
+
+def _named(graph: Graph, row: dict, named: list[dict]) -> list[dict]:
+    """The places that only name a definition, without those that cannot mean it."""
+    if not _imported(row) or not (takers := graph.takers(row)):
+        return named
+    sees = set(graph.can_see([u["path"] for u in named], row["path"]))
+    return [u for u in named if u["path"] in sees and u["path"] not in takers and (  # who imports it has its own line
+        u["path"] != row["path"] or u["inside"])]
+
+
+def _imported(row: dict) -> bool:
+    return LANGUAGES[os.path.splitext(row["path"])[1].lower()] in ports.LANGUAGES
+
+
+def _fakes(graph: Graph, row: dict, most: int = LINKS) -> list[str]:
+    """The tests that have their own version of a definition, and so do not import it."""
+    found = graph.mocks(row["path"]) & set(graph.files_with(row["name"])) if _imported(row) else set()
+    found = sorted(found - set(graph.takers(row))) if found else []
+    more = f", and {len(found) - most} more" if len(found) > most else ""
+    return [f"  tests with their own version of it: {', '.join(found[:most])}{more}"] if found else []
 
 
 def _place(row: dict) -> str:
@@ -91,7 +112,7 @@ def _links(graph: Graph, row: dict, most: int) -> tuple[list[str], set[tuple]]:
     lines, known = [], set()
     groups: dict[tuple, list[dict]] = {}
     for edge in graph.edges(row):
-        if edge["link"] != "mentions":
+        if edge["link"] not in ("mentions", "imports"):
             groups.setdefault((edge["link"], edge["sure"]), []).append(edge)
             known.add((edge["path"], edge["line"] if edge["name"] else 0))
     for (link, sure), found in groups.items():
@@ -100,6 +121,22 @@ def _links(graph: Graph, row: dict, most: int) -> tuple[list[str], set[tuple]]:
                      + ", ".join(_place(e) for e in found[:most])
                      + (f", and {len(found) - most} more" if len(found) > most else ""))
     return lines, known
+
+
+def _taken(graph: Graph, row: dict, known: set[tuple], files: bool = False) -> list[dict]:
+    """Where the files that import a definition use it, beside the `known` places: (path, line of the function).
+
+    A constant, or a function that is no more than named, has no call that a link could show. With `files`, a file with
+    a known place is left out as a whole."""
+    found, skip = [], {path for path, _ in known} if files else set()
+    for path, (line, name) in sorted(graph.takers(row).items()):
+        if path in skip:
+            continue
+        places = graph.places(path, name, line)
+        if not places and path not in {p for p, _ in known}:  # imported and not used, or passed on
+            places = [{"path": path, "line": line, "inside": "", "first": 0}]
+        found += [{**p, "link": "imports"} for p in places if (path, p["first"]) not in known]
+    return found
 
 
 def _above(graph: Graph, row: dict) -> list[dict]:
@@ -145,9 +182,14 @@ def explain(graph: Graph, name: str, most: int = MOST) -> list[str]:
             title = _full(same["name"], same["parent"])
             lines += [f"  as {title}, {text.strip()}" for text in more if "called by" in text]
             known |= places
+        if row["kind"] != "value":
+            more = _taken(graph, row, {(p, 0) for p, _ in known}, files=True)
+            lines += [f"  imported by {len(more)} more places without a link: {_some(more, long)}"] if more else []
+            known |= {(p["path"], 0) for p in more}
         rest = _users(graph, row, rows, most) if row["kind"] == "value" or graph.meta("linked") != "1" else \
             _check(graph, row, bool(known), most if row["kind"] == "func" else long)
         lines += [text for text in rest if text not in lines or "text search" not in text]
+        lines += _fakes(graph, row, most)
         lines += across.lines(graph, row) if row["kind"] == "func" else []
         calls = graph.calls(row) if row["kind"] == "func" else []
         if calls:
@@ -227,14 +269,16 @@ def _reached(graph: Graph, row: dict, first: bool = True) -> list[dict]:
     """The places to look at when this changes.
 
     A method of an interface is called for the types that implement it."""
-    links = [e for e in graph.edges(row) if e["link"] != "mentions"]
+    links = [e for e in graph.edges(row) if e["link"] not in ("mentions", "imports")]
     for same in _above(graph, row):
         links += [e for e in graph.edges(same) if e["link"] == "calls"]
     found = [{"path": e["path"], "line": e["at"], "inside": e["name"], "link": e["link"]} for e in links]
     certain = row["kind"] == "func" and _parsed(graph)
+    around = {(e["path"], s[0]) for e in found for s in graph.spans(e["path"]) if s[0] <= e["line"] <= s[1]}
+    found += _taken(graph, row, around | {(e["path"], 0) for e in found}, files=not first)
     if found and (knowledge.plain(row["name"]) or (certain and not first)):
         return found
-    known = {(e["path"], e["line"]) for e in links}
+    known = {(e["path"], e["line"]) for e in links} | {(e["path"], e.get("first", -1)) for e in found}
     for other in graph.defs(row["name"]) if graph.meta("linked") == "1" else ():
         if (other["path"], other["line"]) != (row["path"], row["line"]):
             known |= {(e["path"], e["line"]) for e in graph.edges(other)}
@@ -279,7 +323,8 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
             else:
                 open_calls |= {(c["path"], c["line"]): {**c, "name": row["name"]} for c in _open(graph, row)}
             for user in sure:
-                called = seen[mine] and user.get("link") not in apart
+                called = seen[mine] and user.get("link") not in apart and (
+                    user.get("link") != "imports" or row["kind"] != "func")
                 if not any(s[0] <= user["line"] <= s[1] and s[4] == "func" for s in graph.spans(user["path"])):
                     if user.get("link") in (None, "inherits", "implements"):
                         continue  # only the text says it (it can be an import), or it is a type and no call
@@ -331,7 +376,7 @@ def _steps(graph: Graph, start: list[dict], depth: int, most: int) -> tuple[list
 
 
 # The heading of the places where a function is not called, and of what calls those places.
-OTHER = ", not by calls alone (handed on, or requested over HTTP)"
+OTHER = ", not by calls alone (handed on, only named, or requested over HTTP)"
 
 
 def _step(title: str, rows: list[dict], outside: dict[str, set[int]], most: int) -> list[str]:
@@ -351,8 +396,8 @@ def _step(title: str, rows: list[dict], outside: dict[str, set[int]], most: int)
     if len(files) > most:
         lines.append(f"  and {len(files) - most} more files")
     if tests:
-        more = f", and {len(tests) - 20} more" if len(tests) > 20 else ""
-        lines.append(f"  tests: {', '.join(tests[:20])}{more}")
+        more = f", and {len(tests) - LINKS} more" if len(tests) > LINKS else ""
+        lines.append(f"  tests: {', '.join(tests[:LINKS])}{more}")
     return lines
 
 
@@ -366,18 +411,19 @@ def _open(graph: Graph, row: dict) -> list[dict]:
 def _beside(graph: Graph, row: dict, sure: list[dict]) -> list[str]:
     """The places that hold the name of what changes, and that the steps do not follow."""
     if row["kind"] != "func" or not _parsed(graph):
-        return []  # there every place with the name is followed
+        return _fakes(graph, row)  # there every place with the name is followed
     calls, named, left = graph.loose(row)
     lines = _check(graph, row, True, 40, found=(calls, [], left))
     files, reached = {u["path"] for u in sure}, {(u["path"], u["inside"].rpartition(".")[2]) for u in sure}
     vague = knowledge.plain(row["name"]) or len(graph.defs(row["name"])) > 1
+    named = _named(graph, row, named)
     named = [u for u in named if (u["near"] or not vague) and (  # not in a function that is followed, nor its import
         (u["path"], u["inside"].rpartition(".")[2]) not in reached if u["inside"] else u["path"] not in files)]
     if named:
         lines = [t for t in lines if "finds no other" not in t]
         lines.append(f"  no call, but the name stands in {len(named)} more places (passed on, or something else), "
                      f"not followed: {_some(named, MOST)}")
-    return lines
+    return lines + _fakes(graph, row)
 
 
 def overview(graph: Graph) -> list[str]:
@@ -394,14 +440,22 @@ def overview(graph: Graph) -> list[str]:
         groups.setdefault(area, []).append(path)
     used = dict(db.execute("SELECT f.path, COUNT(*) FROM links l JOIN files f ON f.id = l.target "
                            "WHERE l.sure = 2 GROUP BY l.target"))
+    shared = groups.pop(SHARED, [])
     big = sorted((g for g in groups.values() if len(g) > 2), key=len, reverse=True)
     if big:
         lines.append("areas:")
+        topics = structure.Topics([p for g in groups.values() for p in g])
         for group in big[:MOST]:
             folders = Counter("/".join(p.split("/")[:-1][:3]) or "." for p in group)
             top = sorted(group, key=lambda p: -used.get(p, 0))[:3]
             places = ", ".join(folder for folder, _ in folders.most_common(2))
-            lines.append(f"  {len(group)} files in {places}; start at {', '.join(top)}")
+            about = f" about {name}" if (name := topics.name(group)) else ""
+            lines.append(f"  {len(group)} files{about} in {places}; start at {', '.join(top)}")
+        if len(big) > MOST:
+            lines.append(f"  and {len(big) - MOST} smaller ones")
+    if shared:
+        top = sorted(shared, key=lambda p: (-used.get(p, 0), p))[:3]
+        lines.append(f"shared by many areas: {len(shared)} files, such as {', '.join(top)}")
     hubs = [(p, n) for p, n in sorted(used.items(), key=lambda x: -x[1])
             if not is_test(p) and LANGUAGES[os.path.splitext(p)[1].lower()] != "docs"][:8]
     if hubs:

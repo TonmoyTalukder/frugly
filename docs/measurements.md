@@ -399,6 +399,43 @@ of its calls that we have:
   chosen by chance, and all were right. In Objective-C (427 files) we only looked whether the links are plausible. All others were tested with small examples.
 - A function that is only passed on, such as `onClick={save}`, is no call. The graph names such places, but not as a link.
 
+### Does the picture show the project
+
+A user could see no lines between the areas of a private React project, and the areas mixed features that have nothing to do with each other. We compared
+0.1.0-beta.9 with the version after it, on the 1,200 files of its own code, without the library files that are in the project too:
+
+| | 0.1.0-beta.9 | After it |
+|---|---|---|
+| Imports found, of 8,701 | All, and 24 that are only in comments | All, and none too many |
+| Links from a file to a component that it shows, of 5,032, with patterns | 49% | 99.7% |
+| The same with [the parser](search.md#a-real-parser) | 98.3% | 99.7% |
+| Files in an area where one feature has at least half of the files | 53% | 81% |
+| Largest area with code of its own | 297 files | 76 files |
+| Links between areas in the picture | 74 of 8,597 | 12,919 of 13,025, as bands |
+
+- The folders of the project say what a feature is. The new version also looks at folders, but only for files that have no area yet and for areas of two or
+  three files, and splits a large area when no topic fits half of its paths. So the fourth line is a little kind to it.
+- We found the faults in this project and fixed most of them there. In three private Next.js projects, the fourth line is 75%, 46% and 39%. The last two have
+  hundreds of folders with two or three files each, so an area seldom has one clear feature. We changed the areas while looking at all of them.
+- Imports and components were checked with a small program that we wrote for it, not with a compiler.
+
+### Does a change name every file
+
+"What uses this?" is only useful when no file is missing. We asked for 900 functions, components and constants in five private projects in JavaScript and
+TypeScript, with 180 random names in each, and took the imports in the code as the truth. [Graphify](comparison.md#how-the-agent-finds-code) 0.9.134 got the same questions:
+
+| | frugly 0.1.0-beta.9 | frugly after it | Graphify |
+|---|---|---|---|
+| Answers that name every file, of the first 300 | 268 | 300 | 299 |
+| The same for all 900 | not asked | 900 | 896 |
+| Files named, of 2,294 | not asked | 2,294 | 2,287 |
+| Letters in the answers to the last 300 | not asked | 120,413 | 190,554 |
+
+- **What was missing:** a file that imports a constant or a store and uses it without a call, often a test. frugly only had a hint for some of them. Now each
+  import is a link to the definition that it means, also under another name, through a file that passes it on, or from `export default`.
+- We made this better with the first 300 questions, and corrected two wrong places after the next 300. The last 300 came after that.
+- Both tools were run on one computer without a model. frugly had [the parser](search.md#a-real-parser). The truth comes from a small program that we wrote, not from a compiler.
+
 ### Does the self-check work
 
 frugly also [searches for the name as text](search.md#ask-the-graph-yourself), and says what it finds beside the links. We asked for 500 functions in each of three

@@ -68,6 +68,60 @@ class Structure(TempCase):
         self.assertEqual(len(set(found.values())), 2)
         self.assertEqual(structure.areas({}), {})
 
+    def test_a_file_that_holds_everything_together_is_shared(self):
+        paths = {n: f"web/pages/part{n % 6}/P{n}.jsx" for n in range(30)}
+        paths |= {90: "web/ui/Button.jsx", 91: "web/Routes.jsx", 92: "web/pages/part0/Big.jsx"}
+        links = {(n, 90) for n in range(25)} | {(91, n) for n in range(30)} | {(92, n) for n in range(0, 30, 6)}
+        self.assertEqual(structure.shared(links, paths), {90, 91})
+        self.assertEqual(structure.shared(links, {n: f"src/{n}.py" for n in paths}), set())  # one folder: no parts
+
+    def test_shared_is_judged_by_the_layout_of_the_project(self):
+        # the routes are deep in one folder, but a good part of the code; the shop is one feature, a tenth of it
+        paths = {n: f"src/app/api/thing{n}/route.ts" for n in range(40)}
+        paths |= {n: f"src/shop/part{n % 6}/{n}.ts" for n in range(100, 120)}
+        paths |= {n: f"src/types/{n}.ts" for n in range(300, 440)}
+        paths |= {200: "src/lib/proxy.ts", 201: "src/shop/helper.ts", 202: "src/types/all.ts"}
+        links = {(n, 200) for n in range(40)} | {(n, 201) for n in range(100, 120)}
+        links |= {(n, 202) for n in range(300, 440)}
+        self.assertEqual(structure.shared(links, paths), {200})
+
+    def test_files_that_use_only_shared_files_make_areas_by_folder(self):
+        paths = {n: f"src/api/{'orders' if n < 12 else 'users'}/part{n}/route.ts" for n in range(24)} | {24: "src/x.ts"}
+        found = {}
+        structure.settle(found, set(paths), paths)
+        self.assertEqual([len({found[n] for n in part}) for part in (range(12), range(12, 24), range(24))], [1, 1, 2])
+        self.assertNotIn(24, found)
+
+    def test_a_topic_is_found_in_many_spellings(self):
+        leave = ["src/hooks/useLeaveRequests.ts", "src/types/leave-request.ts", "src/features/leave-requests/List.tsx",
+                 "src/app/api/leave_requests/route.ts"]
+        other = [f"src/{part}/{name}.ts" for part in ("hooks", "types", "features")
+                 for name in ("orders", "users", "bills")]
+        topics = structure.Topics(leave + other)
+        self.assertEqual(topics.name(leave), "leave requests")
+        self.assertEqual(topics.name(leave + ["src/hooks/orders.ts", "src/types/orders.ts", "src/features/orders.ts"]),
+                         "leave requests + orders")
+        self.assertEqual(topics.name(other), "")  # `src` and `hooks` are no topic
+
+    def test_a_large_group_without_a_topic_is_split(self):
+        names = ("orders", "users", "bills", "rooms")
+        paths = {i * 20 + n: f"src/{name}/part{n}/{name}{n}.ts" for i, name in enumerate(names) for n in range(20)}
+        links = {(i * 20 + n, i * 20 + m): 1.0 for i in range(4) for n in range(20) for m in range(n)}
+        links |= {(n, n + 20): 1.0 for n in range(60)}
+        topics = structure.Topics(list(paths.values()))
+        found = structure.split(dict.fromkeys(paths, 0), links, paths, topics)
+        self.assertEqual([len({found[i * 20 + n] for n in range(20)}) for i in range(4)] + [len(set(found.values()))],
+                         [1, 1, 1, 1, 4])
+        one = dict.fromkeys(range(20), 0)
+        self.assertEqual(structure.split(one, links, paths, topics, large=10), one)
+
+    def test_a_file_without_an_area_goes_to_its_folder(self):
+        paths = {**{n: f"web/shop/{n}.js" for n in range(5)}, 5: "web/shop/five.js", 6: "web/shop/six.js",
+                 7: "web/shop/deep/seven.js", 8: "main.js", 9: "web/other/nine.js"}
+        found = {**dict.fromkeys(range(5), 1), 6: 2}
+        structure.settle(found, {5, 7, 8, 9}, paths)
+        self.assertEqual({n: found.get(n) for n in (5, 6, 7, 8, 9)}, {5: 1, 6: 1, 7: 1, 8: None, 9: None})
+
     def test_cycles(self):
         self.assertEqual(structure.cycles({("a", "b"), ("b", "c"), ("c", "a"), ("c", "d"), ("e", "e")}),
                          [["a", "b", "c"]])

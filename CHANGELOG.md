@@ -12,6 +12,22 @@
   for GitHub. It sends nothing. The skill `pr-review` uses it before it posts.
 - The engineer `pr-reviewer` reads the riskiest code first, gives each finding a level and exact lines, and says "partly" for a promise that is half kept.
   `frugly init` brings the new text into your project when you did not change the file.
+- **[The picture](docs/search.md#the-picture) shows how the areas are linked.** In a large project, almost no line between two areas was drawn. Now a band
+  joins them, and it is wider when there are more links. A click on an area shows what it is linked to. Small projects have more room and clearer lines.
+- **Areas follow the features of the project.** One file that names all routes, or a button that every page shows, pulled unrelated files into one area. Such
+  files now stand apart, as "shared by many areas". In JavaScript, TypeScript and Python only imports count, and no longer the same word in two files.
+- A page and the route that it sends requests to can now be in one area, and a large area without one topic is split.
+- The name of an area is a folder that at least half of its files are in, or what its files are about, such as "leave requests". Before, it could be a folder with
+  very few of them. In the picture, all areas have a colour now, and neighbours have different ones.
+- **[`--affected` names every file that uses a constant or a component](docs/measurements.md#does-a-change-name-every-file), also without a call.** In JavaScript, TypeScript
+  and Python, each import is a link to what it means: under another name, through a file that passes it on, or from `export default`. In a test with 300 names, 300
+  answers are complete. Before, there were 268. Tests that put their own version in its place are named.
+- A name that comes from a library is no longer taken for one of your own functions, and the same word for another thing in another file is left out.
+- Without the parser, a component is found when its tag ends the line, as in `<Button` with the attributes below, and when it is made with `forwardRef` or
+  `memo`. In [one project](docs/measurements.md#does-the-picture-show-the-project), 99.7% of the shown components are found. Before, it was 49%.
+- With the parser, a page that is loaded with `lazy(() => import(...))` is linked to its file.
+- An import in a comment is no link. Minified files, and libraries in a folder called `vendors`, are not read.
+- The graph of each project is built again once.
 
 ## 0.1.0-beta.9 - 2026-12-24
 
