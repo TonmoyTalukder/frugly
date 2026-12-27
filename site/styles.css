@@ -331,6 +331,7 @@ kbd {
 .note { padding: 18px 20px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .note dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; font-size: 0.97rem; }
 .note dt { color: var(--ink-3); } .note dd { margin: 0; }
+.demo .note + .scroll { margin-top: 20px; }
 .steps { list-style: none; padding: 0; display: grid; }
 .steps li { position: relative; padding: 11px 0 11px 34px; border-top: 1px solid var(--line); }
 .steps li:first-child { border-top: 0; }

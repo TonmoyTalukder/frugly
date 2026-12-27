@@ -58,6 +58,9 @@ frugly writes nothing into that folder, because your generator would not know th
 An engineer knows which [skill](skills.md) belongs to its work: `database-engineer` takes `database-changes`, and `ui-ux-engineer` takes
 `design-styles`. When the task fits, it runs `frugly skill database-changes` and follows that.
 
+`pr-reviewer` works the other way round: the skill [`pr-review`](skills.md#comes-with-the-plugin) gets the pull request, starts this engineer to read it, and talks to you
+about what to post. The skill comes with the plugin. Your project gets the engineer, and its newer text, from `frugly init`.
+
 **You do not have to add the skill first.** The command prints the version of your project when there is one, and else ours. Nothing is added
 to the project, so no other session pays for it. `change-workflow` and `project-notes` hold what only your project knows, so engineers use
 them when you have [added](skills.md) them.

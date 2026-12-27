@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from . import banner, companions, team
-from .config import Config
+from .config import Config, load_for_hook
 from .rules import budget_rules
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -17,6 +17,7 @@ ENTRY = "change-workflow"
 SETUP = "frugly-setup"
 STARTERS = (ENTRY, "ask-first", "project-notes")
 OPTIONAL = {  # name: when it fits a project
+    "pr-review": "someone reviews pull requests or branches here, and not everybody has the plugin, which brings it",
     "grill-me": "someone wants a plan or an idea tested with hard questions before the work starts",
     "spec-and-plan": "changes take more than one sitting, or several people agree on them first",
     "architecture-review": "the project has layers or modules, and someone reviews how it is built",
@@ -25,6 +26,7 @@ OPTIONAL = {  # name: when it fits a project
     "access-and-security": "users sign in, or records belong to a user, a team or a customer",
     "design-styles": "the project has its own screens, and someone picks or follows a visual style",
 }
+IN_THE_PLUGIN = ("pr-review",)  # sync_plugin.py puts these into the plugin, so an update brings them to everybody
 DOCS = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
 UNFILLED = "<!-- frugly:unfilled -->"
 TREES = {"claude": ".claude/skills", "agents": ".agents/skills"}  # Gemini has no skills folder here
@@ -53,9 +55,14 @@ _NOTES_ELSEWHERE = ("The file you are reading is generated, so do not change it.
                     "then run the generator of this project. Keep a note short:")
 
 
+def _started(name: str, config: Config) -> str:
+    """The template, with the way that this project starts frugly."""
+    return template(name).replace("`frugly ", f"`{config.launcher} ")
+
+
 def text_of(name: str, config: Config, source: bool) -> str:
     """A skill as it is installed: `source` when the generator renders it."""
-    text = template(name)
+    text = _started(name, config)
     if source and name == "project-notes":
         folder = f"{config['generate']['source']}/skills"
         text = text.replace(_NOTES_HERE, _NOTES_SOURCE.format(source=folder, launcher=config.launcher))
@@ -64,7 +71,7 @@ def text_of(name: str, config: Config, source: bool) -> str:
 
 def for_the_source(name: str, config: Config) -> str:
     """A skill for the source of the project's own generator."""
-    text = template(name).replace(_NOTES_HERE, _NOTES_ELSEWHERE)
+    text = _started(name, config).replace(_NOTES_HERE, _NOTES_ELSEWHERE)
     if name == SETUP:
         text = text.replace("Run `{finish}`", f"Run that generator, then `{config.launcher} doctor`")
         text = text.replace("{entry}", f"the source of `{ENTRY}`, which this project's own generator reads")
@@ -122,6 +129,10 @@ def plan(config: Config, platforms: list[str], names: list[str], source: bool) -
     writes, notes = [], []
     closed = generated(config.root)
     missing: dict[Path, list[str]] = {config.root / t: [] for t in trees if config.root / t in closed}
+    if "frugly" in companions.in_project(config.root) and set(names) & set(IN_THE_PLUGIN):
+        notes.append(f"Not added, because the frugly plugin is on for everybody here and brings it: "
+                     f"{', '.join(n for n in names if n in IN_THE_PLUGIN)}.")
+        names = [n for n in names if n not in IN_THE_PLUGIN]
     for name in names:
         for path in [source_path(config, name)] if source else [skill_path(config, t, name) for t in trees]:
             if path.exists():
@@ -202,7 +213,7 @@ def listing(config: Config) -> list[str]:
 
 def untouched(root: Path) -> list[Path]:
     """Installed skills that `uninstall` can remove: the setup skill, and unchanged templates."""
-    found, seen, closed = [], set(), generated(root)
+    found, seen, closed, config = [], set(), generated(root), load_for_hook(root)
     for tree in (tree for tree in TREES.values() if root / tree not in closed):
         for name in (*STARTERS, *OPTIONAL, SETUP):
             path = root / tree / name / "SKILL.md"
@@ -211,7 +222,7 @@ def untouched(root: Path) -> list[Path]:
             seen.add(path.resolve())
             alone = len(list(path.parent.iterdir())) == 1
             text = path.read_text(encoding="utf-8", errors="replace")
-            if name == SETUP or (alone and text == template(name)):
+            if name == SETUP or (alone and text in (template(name), _started(name, config))):
                 found.append(path)
     return found
 

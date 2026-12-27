@@ -199,18 +199,23 @@ def skill_page(page: str) -> tuple[str, list[dict]]:
         full = re.sub(r"<(/?)h[23]>", r"<\1h4>", full).replace("<table>", '<div class="scroll"><table>')
         full = full.replace("</table>", "</table></div>")
         add = {"Starter": "frugly init --skills", "Optional": f'frugly init --skills <span class="nb">{name}</span>',
-               "Setup": "frugly init --skills"}[kind]
-        if name == "frugly":
+               "Setup": "frugly init --skills", "In the plugin": ""}[kind]
+        if name == "frugly" or name in skills.IN_THE_PLUGIN:
             add = "claude plugin install frugly@frugly"
         command = (f'<div class="cmd"><pre><code>{add}</code></pre><button class="copy" type="button">'
                    f'{icon("copy", " copy-icon")}{icon("check", " done-icon")}<span>Copy</span></button></div>')
         note = {"Starter": "Adds the three starter skills together.", "Optional": "Adds this skill to the project.",
-                "Setup": "Comes with the starter skills. Then enter <code>/frugly-setup</code> in Claude Code."}[kind]
-        if name == "frugly":
-            note = "Comes with the plugin."
-        ask = "" if name == "frugly" else " With the plugin, ask the agent to run it."
+                "Setup": "Comes with the starter skills. Then enter <code>/frugly-setup</code> in Claude Code.",
+                "In the plugin": ""}[kind]
+        ask = " With the plugin, ask the agent to run it."
+        if name == "frugly" or name in skills.IN_THE_PLUGIN:
+            note, ask = "Comes with the plugin.", ""
+        if name in skills.IN_THE_PLUGIN:
+            note = ("Comes with the plugin, so an update brings it by itself. Without the plugin: "
+                    f"<code>frugly init --skills {name}</code>")
         if kind != group:
-            title = {"Starter": "Starter skills", "Optional": "Optional skills", "Setup": "Setup and use"}[kind]
+            title = {"Starter": "Starter skills", "Optional": "Optional skills", "Setup": "Setup and use",
+                     "In the plugin": "Comes with the plugin"}[kind]
             tabs += f'<p class="group" role="presentation">{title}</p>'
             group = kind
         tabs += (f'<button role="tab" id="tab-{name}" aria-controls="{name}" aria-selected="{str(i == 0).lower()}"'

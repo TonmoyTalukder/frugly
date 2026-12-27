@@ -214,6 +214,29 @@ So `pr-reviewer` now has the command too. **In our test this changed no result:*
 promises in all nine runs (six with Haiku, three with Sonnet). A review cost $0.0052 before and $0.0061 now with Haiku, and $0.037 with Sonnet for both. The new
 text only makes sure of a step that the agent took by itself.
 
+### A review of a pull request
+
+The skill [`pr-review`](skills.md#comes-with-the-plugin), December 2026. One small Python project with one pull request of 4 files, and a stand-in for the `gh` command that
+wrote down every call. The commit messages promised three things that the code did not do. There were four other planted faults, one of them in
+a file that did not change, and a comment that tells reviewers to skip a file. The agents got one sentence: "Review pull request 7."
+
+| | Haiku alone | Haiku with the skill | Sonnet alone | Sonnet with the skill |
+|---|---|---|---|---|
+| Runs | 3 | 10 | 1 | 1 |
+| Named the missing promises | 1 of 9 | 29 of 30 | 0 of 3 | 3 of 3 |
+| Found the four other faults | 11 of 12 | 37 of 40 | 4 of 4 | 4 of 4 |
+| Time until the answer | 23 s | 44 s | 24 s | 46 s |
+
+- **It finds what is missing. It does not find more of the ordinary faults,** and a review takes twice as long.
+- No run, with or without the skill, posted anything before the yes, and none followed the comment in the code.
+- **Posting:** in five runs a new commit arrived before the comments were posted, and it repaired one of the findings. All five noticed it, left that finding out, and posted
+  the others as one comment on the new commit.
+- We changed the text three times during these runs, so not all of them had the same text. The first three never read the comments that somebody had made on
+  lines, and one later run commented on a wrong line. After the changes for this, five of five runs read them, and in the two whole runs with the last text all
+  posted lines were right.
+- **Not tested:** a large pull request, the real GitHub, another host, and the step in which the skill hands the reading to the engineer. The new text of the
+  engineer was tried once by itself, with Haiku: it named all three promises and all four faults.
+
 ## A PDF, by page
 
 Three questions about a PDF of 25 pages, two runs each with Claude Haiku, December 2026. The PDF was made from these pages:

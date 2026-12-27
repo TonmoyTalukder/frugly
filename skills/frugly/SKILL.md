@@ -18,6 +18,7 @@ two folders above the folder of this file. Run it once with `link`, and after th
 | Change when Claude Code compacts | `frugly compact-window 250k`; with `--local` only for this user |
 | See or change any other setting | `frugly set`, `frugly set <name> <value>`, `frugly set <name> default` |
 | Find where a name is defined, what calls it, what a change reaches | `frugly graph <name>`, `frugly graph --affected <name>`; without a name, the map of the project |
+| Review a pull request | The skill `pr-review` of this plugin |
 | See what the branch reaches, and which tests cover it | `frugly graph --diff` |
 | Follow a request from the frontend to the backend | `frugly graph GET /orders/7`. For another repository, once: `frugly graph --with ../backend` |
 | Link the ideas of a document or picture to the code | `frugly graph --ideas <file>`, and give the task that it prints to a subagent. Only when the user asks for it |

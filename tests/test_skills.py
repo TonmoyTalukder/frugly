@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 
-from helpers import TempCase
+from helpers import REPO, TempCase
 
 from frugly import companions, config, install, skills
 from frugly.generate import generate, split_frontmatter
@@ -166,6 +166,28 @@ class Skills(TempCase):
             self.assertIn(f"  {name}: ", text)
         self.assertIn("impeccable (group: interface, already on here)", text)
         self.assertIn("claude plugin install superpowers@claude-plugins-official --scope project", text)
+
+    def test_the_skill_that_the_plugin_brings(self):
+        for name in skills.IN_THE_PLUGIN:
+            self.assertEqual((REPO / f"skills/{name}/SKILL.md").read_text(encoding="utf-8"), skills.template(name))
+        path = ".claude/skills/pr-review/SKILL.md"
+        self.init(names=["pr-review"])  # for people without the plugin
+        self.assertTrue((self.root / path).is_file())
+        install.uninstall(self.root)
+        self.assertFalse((self.root / path).exists())
+        self.plugins(self.root / ".claude/settings.json", frugly=True)
+        self.assertTrue(any("brings it: pr-review" in m for m in self.init(names=ALL)))
+        self.assertFalse((self.root / path).exists())
+        self.assertTrue((self.root / ".claude/skills/grill-me/SKILL.md").is_file())
+
+    def test_a_skill_starts_the_copy_of_the_project(self):
+        self.put(".frugly.json", '{"launcher": "tools/frugly/bin/frugly"}')
+        path = ".claude/skills/pr-review/SKILL.md"
+        self.init(names=["pr-review"])
+        self.assertIn("`tools/frugly/bin/frugly graph --diff BASE`", self.read(path))
+        self.assertIn("`tools/frugly/bin/frugly graph", install.show(config.load(self.root), "pr-review"))
+        install.uninstall(self.root)
+        self.assertFalse((self.root / path).exists())
 
     def test_an_optional_skill_added_later(self):
         self.assertFalse(any("Next: name" in m for m in self.init(names=["api-changes"])))

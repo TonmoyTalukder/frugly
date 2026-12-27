@@ -67,7 +67,7 @@ claude plugin install frugly@frugly
 
 Add `--scope project` to the second command to turn it on for everyone who works in that repository.
 
-The plugin supplies the hooks, a skill, and the `frugly` command for the agent. To write the rules and the
+The plugin supplies the hooks, two skills (frugly itself and the [PR reviewer](skills.md#comes-with-the-plugin)), and the `frugly` command for the agent. To write the rules and the
 configuration of a project, ask in a session:
 
 ```text

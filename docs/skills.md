@@ -2,6 +2,22 @@
 
 Skills are optional. The [engineers](engineers.md#they-use-our-skills) can use them without adding them. A skill is a set of steps that an agent loads only when a task needs it.
 
+## Comes with the plugin
+
+**`pr-review` is the PR reviewer.** Say "review pull request 42", or enter `/frugly:pr-review 42` in Claude Code. Without a number it takes your branch.
+
+1. It reads the description, the comments and every commit message, and writes down what the change promises.
+2. It gives the reading to the engineer [`pr-reviewer`](engineers.md), or to another subagent when your project has none. A few small files it reads itself.
+3. You get the faults with their lines, the worst first, and for each promise: kept, partly or missing.
+4. It asks which comments to post, and whether to comment, ask for changes or approve. **Before your yes it posts nothing,** and it never merges.
+
+It works on a temporary copy, so your open files stay as they are. It does not run code from a fork before you agree. When new commits
+arrive before it posts, it looks at them first. For GitHub it uses the `gh` command, which you have to install and sign in to.
+
+**You get it with the plugin, and new versions of it with each update.** Nothing goes into your project, and no `frugly init` is needed. Without the plugin, add it
+with `frugly init --skills pr-review`. The way of working is influenced by [ReviewPilot](https://github.com/UitsHabib/review-pilot) (MIT): first what the
+change is for, then the order of reading, findings with exact lines, and a check for new commits. The text is ours. [What it changed in our test](measurements.md#a-review-of-a-pull-request).
+
 ## Starter skills
 
 What each skill does, with an example and its full text:
@@ -15,7 +31,7 @@ What each skill does, with an example and its full text:
 | `ask-first` | Asks about choices that are hard to undo before any code is written |
 | `project-notes` | A place for lessons and decisions that the code does not show. It starts empty |
 
-Seven more are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
+These are optional. Add the ones that fit, such as `init --skills api-changes,database-changes`, or
 all of them with `--skills all`:
 
 | Skill | For |
@@ -42,7 +58,7 @@ What they change in practice is in the [measurements](measurements.md#what-the-s
 
 ```bash
 frugly init --skills                          # change-workflow, ask-first, project-notes
-frugly init --skills all                      # and the seven optional ones
+frugly init --skills all                      # and all the others
 frugly init --skills database-changes         # add one later
 frugly init --skills change-workflow          # only this one
 ```

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **A PR reviewer.** The new skill [`pr-review`](docs/skills.md#comes-with-the-plugin) reviews a pull request or a branch: what the change promises, the faults with their
+  lines, and comments that are posted only after your yes. It is in the plugin, so an update brings it by itself, without `frugly init`. Without the plugin:
+  `frugly init --skills pr-review`. The way of working is influenced by [ReviewPilot](https://github.com/UitsHabib/review-pilot).
+- The engineer `pr-reviewer` reads the riskiest code first, gives each finding a level and exact lines, and says "partly" for a promise that is half kept.
+  `frugly init` brings the new text into your project when you did not change the file.
+
 ## 0.1.0-beta.9 - 2026-12-24
 
 - `--affected` and `--diff` now keep [calls apart from places that only hand a function on](docs/search.md#ask-the-graph-yourself), such as a file that registers a

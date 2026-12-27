@@ -262,13 +262,14 @@ All 40 packages pass. Next, the refund email.
       </ul>
       <div class="add-skills">
         <div class="cmd"><pre><code>frugly init --skills all</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-        <p class="small">Off until you add them. The starter skills cost 4% more tokens on average, the optional ones about a fifth more per run.</p>
+        <p class="small">Off until you add them, except the PR reviewer in the plugin. The starter skills cost 4% more tokens on average, the optional ones about a fifth more per run.</p>
         <a class="btn btn-primary" href="skills.html">See every skill <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       </div>
       <aside>
         <h3>And these</h3>
         <ul class="more-skills">
+          <li><a href="skills.html#pr-review"><code>pr-review</code></a> is the PR reviewer. It finds the faults of a pull request with their lines, and comes with the plugin</li>
           <li><a href="skills.html#ask-first"><code>ask-first</code></a> asks before a choice that is hard to undo</li>
           <li><a href="skills.html#project-notes"><code>project-notes</code></a> keeps the lessons that the code does not show</li>
           <li><a href="skills.html#grill-me"><code>grill-me</code></a> tests your plan with hard questions, when you ask for it</li>
@@ -300,7 +301,7 @@ All 40 packages pass. Next, the refund email.
         <tr><th scope="row">A task goes to a subagent</th><td data-label="Claude Code"><div>The built-in one starts with 26,000 tokens</div></td><td class="ours" data-label="With frugly"><div>An engineer for that job starts with 7,000</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#engineers">Your engineers</a></div></td></tr>
         <tr><th scope="row">It looks for code</th><td data-label="Claude Code"><div>Searches for names and reads files</div></td><td class="ours" data-label="With frugly"><div>Gets the exact files from a map, and in a large project the exact lines from a graph</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
         <tr><th scope="row">You ask what a branch can break</th><td data-label="Claude Code"><div>Searches for each changed name, and reads</div></td><td class="ours" data-label="With frugly"><div>One command lists the places and their tests, also in the other repository</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#graph-test">In our test</a></div></td></tr>
-        <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Ten skills for tests, data, reviews, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
+        <tr><th scope="row">Work is really finished</th><td data-label="Claude Code"><div>Depends on the prompt</div></td><td class="ours" data-label="With frugly"><div>Eleven skills for tests, data, pull requests, design and more</div></td><td data-label="Difference"><div><span class="diff new">New</span><a href="#skills">What they change</a></div></td></tr>
         <tr><th scope="row">Rules for two assistants</th><td data-label="Claude Code"><div>Reads <code>AGENTS.md</code> when there is no <code>CLAUDE.md</code></div></td><td class="ours" data-label="With frugly"><div>Writes both from one folder, with skills and agents</div></td><td data-label="Difference"><div><span class="diff new">New</span></div></td></tr>
       </tbody>
     </table>

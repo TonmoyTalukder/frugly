@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the plugin manifests and hooks from the package, so versions and hooks cannot differ.
+"""Write the plugin manifests, hooks and shared skills from the package, so they cannot differ.
 
     python3 scripts/sync_plugin.py           write
     python3 scripts/sync_plugin.py --check   fail on drift (CI)
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from frugly import __version__  # noqa: E402
+from frugly import __version__, skills  # noqa: E402
 from frugly.install import CODEX_HOOKS, CODEX_PLUGIN_COMMAND, PLUGIN_COMMAND, hook_groups  # noqa: E402
 
 TEXT = ("Keeps coding-agent sessions small: trims routine output, times compaction, "
@@ -38,13 +38,14 @@ def outputs() -> dict:
                          "version": __version__}]},
         "hooks/hooks.json": {"hooks": hook_groups(PLUGIN_COMMAND)},
         "hooks/codex.json": {"hooks": hook_groups(CODEX_PLUGIN_COMMAND, CODEX_HOOKS)},
+        **{f"skills/{name}/SKILL.md": skills.template(name) for name in skills.IN_THE_PLUGIN},
     }
 
 
 def main() -> int:
     check, drift = "--check" in sys.argv, 0
     for rel, data in outputs().items():
-        path, text = ROOT / rel, json.dumps(data, indent=2) + "\n"
+        path, text = ROOT / rel, data if isinstance(data, str) else json.dumps(data, indent=2) + "\n"
         if path.exists() and path.read_text(encoding="utf-8") == text:
             continue
         drift += 1

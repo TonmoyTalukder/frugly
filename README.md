@@ -22,6 +22,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **Recap** | After a compaction, gives the agent the branch, commits and changed files again |
 | **Generator** | Writes the rules, skills and agents for each assistant from one source |
 | **Engineers** | Your project gets [its own team](docs/engineers.md): subagents with one job each, from `software-architect` to `pr-reviewer`. `init` adds the ones that fit the project, and the assistant starts one only when a task needs it. In small tests they used 63% fewer tokens than the built-in subagent |
+| **PR reviewer** | Say "review pull request 42": [the skill](docs/skills.md#comes-with-the-plugin) checks what the change promises, finds the faults with their lines, and posts comments only after your yes. It comes with the plugin |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
 
 Codex gets the idle rule and the recap, but [not the gate and the trim](docs/integration.md#what-each-assistant-gets).

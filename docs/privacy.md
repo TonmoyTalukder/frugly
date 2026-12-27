@@ -32,6 +32,8 @@ As a Claude Code plugin it runs these hooks, each with `python3` and the files o
   [beta feedback](beta.md) shows every kind of row.
 - `measure` and `agents` read the transcripts on your machine when you run them, and print totals.
 - `auto-update on` changes one setting in `~/.claude/settings.json`. Claude Code then downloads new versions from GitHub.
+- The skill [`pr-review`](skills.md#comes-with-the-plugin) lets your agent read a pull request with a command such as `gh`, which uses your own sign-in. It posts a comment
+  only after your yes.
 - `init`, `generate` and `uninstall` change files of a project only when someone runs them. As a plugin,
   `init` and `link` also add a link to the command in `~/.local/bin`.
 
