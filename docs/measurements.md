@@ -237,6 +237,12 @@ a file that did not change, and a comment that tells reviewers to skip a file. T
 - **Since then a program finds the lines:** [`frugly comments`](commands.md#review-comments). In four more runs with Haiku, all 13 comments stood at the line with the
   code that they were about. Six more places were outside the difference, and went into the text of the review with the right line. In two of these runs a new
   commit had moved the lines. Wrong lines were rare before too, so this shows that it works, not how many mistakes it prevents.
+- **A second round:** of seven open points, the author repaired four and brought in a new fault with the fifth. The sixth got the answer "done", but was not repaired, and
+  the seventh was left alone. All nine runs with Haiku found the new fault, and that the sixth was not repaired. The first runs reported everything again, and one
+  listed only two of the seven points, so we changed the text several times. With the last text, two of two runs in a new session gave a line for every old point, all right, and little else.
+- **A corrected list of promises:** in five of five answers, the point that the user took out was gone, and the new one was judged right. Four of these repeated all or most of the
+  report. With the last text there was one run, and its answer was short.
+- One of the first reviews said that a file was not in the repository, though it was. The text now says to search all files. We did not repeat that run.
 - **Not tested:** a large pull request, the real GitHub, another host, and the step in which the skill hands the reading to the engineer. The new text of the
   engineer was tried once by itself, with Haiku: it named all three promises and all four faults.
 

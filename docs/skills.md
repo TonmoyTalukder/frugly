@@ -8,8 +8,13 @@ Skills are optional. The [engineers](engineers.md#they-use-our-skills) can use t
 
 1. It reads the description, the comments and every commit message, and writes down what the change promises.
 2. It gives the reading to the engineer [`pr-reviewer`](engineers.md), or to another subagent when your project has none. A few small files it reads itself.
-3. You get the faults with their lines, the worst first, and for each promise: kept, partly or missing.
-4. It asks which comments to post, and whether to comment, ask for changes or approve. **Before your yes it posts nothing,** and it never merges.
+3. You get the faults with their lines, the worst first, and for each promise: kept, partly or missing. It also names three to five files that you should look
+   at first, and why.
+4. **You can correct the promises,** such as "3 is not needed, and only the owner may cancel". It then checks only the points that changed.
+5. It asks which comments to post, and whether to comment, ask for changes or approve. **Before your yes it posts nothing,** and it never merges.
+
+**A second round is short.** When the author has made changes, say "review it again". It says for each open point whether it is solved, and looks for new faults only in
+what is new. This also works in a new session, when your first review is on the pull request. "Done" from the author is no proof for it.
 
 It works on a temporary copy, so your open files stay as they are. It does not run code from a fork before you agree. When new commits
 arrive before it posts, it looks at them first. The agent writes no line numbers: it copies the code, and [`frugly comments`](commands.md#review-comments)

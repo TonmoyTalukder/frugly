@@ -35,7 +35,7 @@ class Skills(TempCase):
                 meta, _ = split_frontmatter(text, skills.TEMPLATES / name)
                 self.assertEqual(meta["name"], name)
                 self.assertLessEqual(len(meta["description"]), 250)
-                self.assertLessEqual(len(text.splitlines()), 70)
+                self.assertLessEqual(len(text.splitlines()), 90 if name in skills.IN_THE_PLUGIN else 70)
                 self.assertIsNone(stack.search(text))
 
     def test_init_twice_and_uninstall(self):
