@@ -236,7 +236,7 @@ class _Links:
         """Whether the file has a name from a library, so that it is none of this project's.
 
         A package of the same repository can be one that no path says: a folder with its name is enough to doubt."""
-        real, module, _ = self.takes.get((file, name), ("", "", 0))
+        _real, module, _ = self.takes.get((file, name), ("", "", 0))
         if not module or self.family[file] != "script" or re.match(r"[.~#/]|@/", module) or (file, name) in self.tops:
             return False
         if module not in self.away:

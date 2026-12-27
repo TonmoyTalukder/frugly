@@ -99,7 +99,7 @@ class Structure(TempCase):
                  for name in ("orders", "users", "bills")]
         topics = structure.Topics(leave + other)
         self.assertEqual(topics.name(leave), "leave requests")
-        self.assertEqual(topics.name(leave + ["src/hooks/orders.ts", "src/types/orders.ts", "src/features/orders.ts"]),
+        self.assertEqual(topics.name([*leave, "src/hooks/orders.ts", "src/types/orders.ts", "src/features/orders.ts"]),
                          "leave requests + orders")
         self.assertEqual(topics.name(other), "")  # `src` and `hooks` are no topic
 
