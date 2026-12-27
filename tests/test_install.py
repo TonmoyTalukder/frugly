@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -203,7 +204,9 @@ class Install(TempCase):
         self.assertIn("/hooks", out.stdout)
         self.assertEqual(self.cli("doctor", "--strict").returncode, 0, self.cli("doctor").stdout)
         hooks = json.loads(self.read(".codex/hooks.json"))["hooks"]
-        self.assertEqual(sorted(hooks), ["SessionStart", "UserPromptSubmit"])  # never PreCompact
+        self.assertEqual(sorted(hooks), ["PostToolUse", "SessionStart", "UserPromptSubmit"])  # never PreCompact
+        for words in ("frugly graph NAME", "frugly graph --affected", "frugly note", ".frugly/findings.md"):
+            self.assertIn(words, self.read("AGENTS.md"))
         self.assertNotIn("frugly hold", self.read("AGENTS.md"))
         self.assertNotIn("Trimmed output", self.read("AGENTS.md"))
         self.assertIn("Read narrow", self.read("AGENTS.md"))
@@ -215,6 +218,32 @@ class Install(TempCase):
         self.cli("uninstall")
         self.assertEqual(sorted(p.name for p in self.root.iterdir()
                                 if p.name not in (".git", ".frugly.json")), [".frugly", "AGENTS.md.bak"])
+
+    def test_doctor_names_the_hooks_that_codex_skips(self):
+        self.cli("init", "--platform", "agents")
+        settings = self.dir / "codex-home/config.toml"
+        settings.parent.mkdir()
+        settings.write_text('model = "x"\n')
+        self.assertIn("did not trust them yet: idle, recap, search", self.cli("doctor").stdout)
+        settings.write_text("".join(f'[hooks.state."{self.root.resolve()}/.codex/hooks.json:{event}:0:0"]\n'
+                                    for event in ("user_prompt_submit", "session_start", "post_tool_use")))
+        self.assertNotIn("did not trust", self.cli("doctor").stdout)
+
+    def test_doctor_says_that_no_hook_runs_in_codex(self):
+        self.put(".frugly.json", '{"hooks": false}')
+        self.put(".codex/config.toml", "")
+        self.assertNotIn("your Codex", self.cli("doctor").stdout)  # no Codex on this computer
+        settings = self.dir / "codex-home/config.toml"
+        settings.parent.mkdir()
+        settings.write_text('model = "x"\n')
+        self.assertIn("no hook of frugly runs in your Codex", self.cli("doctor").stdout)
+
+    def test_a_codex_hook_runs_in_sh(self):
+        for groups in install.hook_groups(install.SETTINGS_COMMAND, install.CODEX_HOOKS, codex=True).values():
+            for group in groups:
+                words = shlex.split(group["hooks"][0]["command"])
+                self.assertEqual((words[:2], len(words)), (["sh", "-c"], 3))
+                self.assertEqual(subprocess.run(["sh", "-n", "-c", words[2]], capture_output=True).returncode, 0)
 
     def test_codex_hooks_beside_others(self):
         self.put(".codex/hooks.json", json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [OTHER]}]}}))

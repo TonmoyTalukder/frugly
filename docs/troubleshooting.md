@@ -7,7 +7,7 @@ Run `frugly doctor` first. It names most problems and the command that fixes the
 | `frugly: command not found` | Run `pipx ensurepath` or `uv tool update-shell`, then open a new terminal. With the Claude Code plugin, the command is only in its sessions at first: ask Claude Code to run `frugly link`. See [installation](installation.md#the-command-in-your-own-terminal). With the Codex plugin, run [the third command](installation.md#codex-plugin) |
 | A new version does not arrive | `frugly auto-update` shows whether automatic updates are on. For everything else than the Claude Code plugin, [update by hand](installation.md#update) |
 | Nothing happens in a session | Start a new session: hooks load at the start. Check that `frugly --version` works in the terminal you start the assistant from; without the command, the hooks do nothing. An app that you start from the desktop can have another `PATH`: [a copy in the repository](installation.md#a-copy-in-the-repository) does not depend on it |
-| Nothing happens in Codex | Open Codex in the project and enter `/hooks` to trust the hooks. Do it again after each change to them. The gate and the trim are [not available there](integration.md#what-each-assistant-gets) |
+| Codex does not use frugly, or logs no findings | Run `frugly doctor` and `frugly init` in the project: up to 0.1.0-beta.10, `frugly graph` failed in the sandbox of Codex, and `AGENTS.md` did not name it. Then open Codex and enter `/hooks` to trust the hooks. Do it again after each change to them. The gate and the trim are [not available there](integration.md#what-each-assistant-gets) |
 | *"the hooks run twice"* | The plugin and the project settings both supply them. Run `frugly init`, or turn the plugin off for this project with the command that `doctor` prints |
 | The agent needs the hidden output | The last line of a trimmed output names a file with all of it. Put `NO_TRIM=1` in front of a command to trim nothing |
 | A passing check is not trimmed | Failing, piped, verbose and JSON output is never trimmed, and not every tool has a profile. See [the table](integration.md#by-toolchain) |
@@ -44,7 +44,8 @@ your version. Remove private paths and names first. Report a security problem [p
   slept or was restarted in the pause, frugly asks, and sometimes that was not needed.
 - Codex does not say how long its prompt cache lasts. The idle rule uses 30 minutes, taken from a small
   number of pauses in past sessions. Set `idle.seconds` to change it.
-- The Codex hooks were tested with Codex 0.147 and a stand-in for the model, not with a paid session.
+- The Codex hooks were tested with Codex 0.147 and a stand-in for the model. The rules in `AGENTS.md` and the graph were tested in four
+  real sessions: two questions, each before and after. That is too few to say how much it saves.
 - claude.ai and Cowork do not install plugins that have a `bin/` folder.
 - Without [the parser](search.md#a-real-parser), the graph knows names, not types. When a name has several definitions, it says that the use is unclear.
 - Windows is not tested.

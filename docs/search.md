@@ -40,8 +40,7 @@ frugly init --skills
 Does your project have such a table in a skill of its own? Its first column must be called `Task`. Then name that skill:
 `frugly set search.map my-workflow`.
 
-The map works in Claude Code and in Codex. In Codex the agent looks at it by itself, because `AGENTS.md` says so. The row with
-your message, and all that follows here, is for Claude Code only.
+The map works in Claude Code and in [Codex](integration.md#codex). In Codex you have to trust the hooks first, with `/hooks`.
 
 ## Map or graph
 
@@ -238,6 +237,7 @@ Claude Code and Codex do not need it. They can run the command, and the tools wo
 ## The picture
 
 `frugly graph --view` opens your project as a picture. Each dot is a file, and files that belong together stand together in one color.
+Every area has a color of its own, up to 151 of them. Gray is only for files that many areas share, or that belong to none.
 
 ![The picture of frugly's own graph: files in three areas and the lines between them, with the list of areas on the side](../site/assets/graph.png)
 
@@ -245,13 +245,14 @@ Claude Code and Codex do not need it. They can run the command, and the tools wo
 - **Click an area** in the list to see the areas that it is linked to. The other areas fade.
 - **Files that many areas share** stand in the middle: a button that every page shows, or the list of all routes. They belong to no single area.
 - **Click a file** to see what it defines, what it uses and what uses it. Click a function to follow its calls.
-- **Search** for a name or a file. **The boxes at the top** hide a kind of link, the tests or the documents.
+- **Search** for a name or a file. **The boxes at the top** hide a kind of link, the tests or the documents. The number beside a kind says
+  how many links it has. With few links, each one gets its own line, and the files without one fade. When a choice leaves no link, the page says why.
 - A ring is a test, and a square is a document. In a large project both are off at first.
 - With more than 3,000 files, those with the fewest links are left out.
 - Minified files are not read, and neither are libraries in a folder called `vendors`: `vendors/@scope/…`, or one with a minified file beside the
   readable one. Your own code in such a folder is read.
 
-It is one page in `~/.cache/frugly/graphs`. It loads nothing from the network. It shows the names and paths of your project, so share it only
+It is one page in `~/.cache/frugly/graphs`, or in `.frugly` when a sandbox does not allow that. It loads nothing from the network. It shows the names and paths of your project, so share it only
 with people who may see the code. `frugly graph --view my-graph.html` writes it to a file of your choice.
 
 ## A real parser

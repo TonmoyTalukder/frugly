@@ -15,7 +15,6 @@ from .graph import LANGUAGES, SHARED, Graph, is_test
 from .knowledge import PAGE
 
 MOST = 3000   # files in the picture: more is a cloud, and slow
-AREAS = 7     # areas with a colour of their own
 EVERYWHERE = "Shared by many areas"
 KINDS = ("calls", "imports", "inherits", "implements", "renders", "mentions", "relates", "passes", "requests")
 

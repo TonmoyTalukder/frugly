@@ -1,4 +1,6 @@
 """The count of look-ups in a row, what the agent is told at the limit, and how the limit moves."""
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -484,6 +486,49 @@ class GraphFirst(Case):
     def test_about(self):
         self.assertIn("ask it before it searches", "\n".join(search.about(self.config(mode="first"))))
         self.assertIn("only the commands answer", search.about(self.config(mode="off"))[0])
+
+
+class Codex(Case):
+    """Codex has no hook for a whole step, and its events have a `turn_id`."""
+
+    def event(self, **more) -> dict:
+        return {"session_id": "c", "turn_id": "t", "cwd": str(self.root), "transcript_path": None, **more}
+
+    def test_the_commands_when_the_user_names_frugly(self):
+        def say(prompt: str, **more) -> str:
+            found = search.new_message(self.event(prompt=prompt, **more), config.load(self.root)) or {}
+            return found.get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.assertNotIn("the user asks for frugly", say("Fix the total"))
+        text = say("Use Frugly to find what calls create_order")
+        for words in ("graph NAME`", "--affected NAME`", "note ", ".frugly/findings.md"):
+            self.assertIn(words, text)
+        self.assertNotIn("the user asks for frugly", say("use frugly again"))  # it is in the conversation
+        self.put(".frugly.json", '{"search": {"mode": "off"}}')
+        self.assertIn("the user asks for frugly", say("use frugly", session_id="d"))  # the user's word counts more
+
+    def test_a_row_for_each_question(self):
+        self.put(".frugly.json", "{}")
+        with mock.patch.dict("os.environ", {"CLAUDE_PROJECT_DIR": str(self.root)}):
+            for words in (["show_money"], ["--affected", "show_money"], []):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(cli.main(["graph", *words]), 0)
+        log = self.read(".frugly/findings.md")
+        for text in ("asked: a name or words", "asked: what a change reaches", "asked: the map"):
+            self.assertIn(text, log)
+        self.assertNotIn("show_money", log)  # fixed words only, so the file is safe to share
+
+    def test_not_in_claude_code(self):
+        event = {"session_id": "e", "cwd": str(self.root), "prompt": "use frugly", "transcript_path": None}
+        self.assertNotIn("the user asks for", json.dumps(search.new_message(event, config.load(self.root))))
+
+    def test_a_hook_for_each_call(self):
+        self.put(".frugly.json", '{"search": {"mode": "graph", "limit": 3, "adapt": false}}')
+        graph.build(self.root).close()
+        texts = [search.hook(self.event(hook_event_name="PostToolUse", tool_name="Bash", tool_response="",
+                                        tool_input={"command": f"grep -rn {name} ."}), config.load(self.root))
+                 for name in ("create_order", "show_money", "stamp_duty")]
+        self.assertEqual(texts[:2], [None, None])
+        self.assertEqual(texts[2]["hookSpecificOutput"]["hookEventName"], "PostToolUse")
 
 
 class Guard(TempCase):

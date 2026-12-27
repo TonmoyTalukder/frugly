@@ -18,7 +18,7 @@ from math import log
 from pathlib import Path
 
 from . import findings
-from .config import Config, cache_dir
+from .config import FILENAME, Config, cache_dir
 from .gate import AUTOMATED, load_state, lock_state, locked, save_state
 from .shell import commands
 from .transcript import is_codex
@@ -498,12 +498,46 @@ def _files(config: Config) -> int:
 
 
 def _on(config: Config) -> bool:
-    from .config import FILENAME
     return config["search"]["mode"] != "off" and (config.root / FILENAME).is_file()
 
 
 def _way(config: Config, state: dict) -> str:
     return way(config, load_limit(config), state.get("files", 0), state.get("mapped", False))[0]
+
+
+def _start(config: Config, codex: bool) -> str:
+    """How the agent starts frugly. Codex does not put the command of a plugin on the PATH."""
+    from shutil import which
+    if not codex or config["launcher"] or which("frugly"):
+        return config.launcher
+    import sys
+    here = Path(sys.argv[0]).resolve()
+    return f'python3 "{here}"' if here.name == "frugly" and here.is_file() else config.launcher
+
+
+def _asked_for(event: dict, config: Config, prompt: str) -> str:
+    """In Codex, when the user names frugly: what to run. It has no list of commands, and does not load the skill for
+    a question about code. Once in a conversation."""
+    if not re.search(r"\bfrugly\b", prompt, re.I) or not any(
+            (config.root / name).exists() for name in (".git", FILENAME)):
+        return ""
+    key = _key(event)
+    with lock_state(key):
+        state = load_state(key)
+        if "commands" in state.get("given", []):
+            return ""
+        state["given"] = [*state.get("given", []), "commands"][-60:]
+        save_state(key, state)
+    findings.add(config, "search", "the user asked for frugly in Codex, and it got the commands")
+    run = _start(config, True)
+    log = (f" When it was wrong, missing something or a real help, write it down for the people who improve it: "
+           f"`{run} note \"<what happened>\"` adds a row to .frugly/findings.md. No names, code or secrets."
+           ) if findings.is_on(config) else ""
+    return (f"frugly: the user asks for frugly. It is a command, and it also works in a sandbox. For a question about "
+            f"code, run it before a text search: `{run} graph NAME` says where a name is defined and everything that "
+            f"uses it, `{run} graph --affected NAME` what a change reaches and which tests cover it, `{run} graph "
+            f"\"some words\"` which files fit a question, `{run} graph --diff` what this branch reaches. Its answers "
+            f"have path and line, so do not search again for the same name.{log}")
 
 
 def _key(event: dict) -> str:
@@ -514,30 +548,34 @@ def _key(event: dict) -> str:
 def new_message(event: dict, config: Config) -> dict | None:
     """A message from the user starts a new search. Its words are kept, not the text. The agent gets the row of the map
     that fits, so it does not have to remember that there is a map."""
-    if not _on(config):
-        return None
-    key = _key(event)
     prompt = str(event.get("prompt") or "")
     person = not prompt.lstrip().startswith("/") and not any(m in prompt for m in AUTOMATED)
+    codex = "turn_id" in event or is_codex(event.get("transcript_path"))  # a session can have no transcript
+    asked = _asked_for(event, config, prompt) if codex and person else ""
+    if not _on(config):
+        return _context("UserPromptSubmit", asked)
+    key = _key(event)
     with lock_state(key):
         state = load_state(key)
         _end(state, config)
         state = {**{k: v for k, v in state.items() if k in KEPT}, "words": _words(prompt[:20_000])[:60]}
-        first = _graph_first(config, state) if person else []
+        first = _graph_first(config, state, codex) if person and not asked else []
         rows = _new_rows(config, state) if person and not first else []
         pages = _new_pages(config, state, prompt) if person else []
         save_state(key, state)
-    if not (first or rows or pages) or is_codex(event.get("transcript_path")):  # not tested there
-        return None
     lines = [f"frugly: the map of this project (the `{config['search']['map']}` skill) has a row that may fit. If it "
              "does, open its files now, without a search:", *(f"- {row}" for row in rows)] if rows else first
     if pages:
         lines += ["frugly: these documents may fit too. If you need them, read only these lines, and not the document "
                   "itself:", *(f"- {page}" for page in pages)]
-    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(lines)}}
+    return _context("UserPromptSubmit", "\n".join([*([asked] if asked else []), *lines]))
 
 
-def _graph_first(config: Config, state: dict) -> list[str]:
+def _context(event: str, text: str | None) -> dict | None:
+    return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}} if text else None
+
+
+def _graph_first(config: Config, state: dict, codex: bool = False) -> list[str]:
     """With `search.mode first`: say once that the graph comes before a search. A compaction makes it forget that."""
     graph, given = _graph(), state.get("given", [])
     if config["search"]["mode"] != "first" or not graph or "graph first" in given:
@@ -545,7 +583,7 @@ def _graph_first(config: Config, state: dict) -> list[str]:
     if not graph.path_for(config.root).is_file() and (config.root / ".git").exists():
         graph.start(config.root)
     state["given"] = [*given, "graph first"][-60:]
-    ask = f"{config.launcher} graph"
+    ask = f"{_start(config, codex)} graph"
     return ["frugly: this project has a knowledge graph of its code, and it is always up to date. Ask it before you "
             f"use grep or open files to look around: `{ask} NAME` says where a name is defined and everything that "
             f"calls it, `{ask} --affected NAME` what a change reaches, `{ask} \"some words\"` which files fit a "
@@ -617,6 +655,8 @@ def _size(response) -> int:
 def hook(event: dict, config: Config, now: float | None = None, chance: int | None = None) -> dict | None:
     """After each step of the agent: count it, and at the limit name the places to open next."""
     calls = event.get("tool_calls")
+    if event.get("hook_event_name") == "PostToolUse":  # Codex runs a hook for each call, and not for a step
+        calls = [event]
     if not isinstance(calls, list) or not _on(config):
         return None
     opened = any(isinstance(c, dict) and _opens_map(str(c.get("tool_name")), c.get("tool_input") or {},
@@ -672,9 +712,7 @@ def _step(event: dict, config: Config, opened: bool, seen: list[tuple], now: flo
         case["again"] = True
         text = None if event.get("agent_id") else _SUBAGENT[1:]
     save_state(key, state)
-    if not text:
-        return None
-    return {"hookSpecificOutput": {"hookEventName": "PostToolBatch", "additionalContext": text}}
+    return _context(event.get("hook_event_name") or "PostToolBatch", text)
 
 
 _SUBAGENT = (" If the answer needs many more files, give the rest of the search to a subagent that returns only the "
@@ -728,7 +766,7 @@ def _ask(config: Config, state: dict, event: dict, again: bool = False) -> tuple
     if found:
         lines = [f"frugly: {count} look-ups in a row. Likely to matter, and not read yet, from the knowledge graph:",
                  *(f"- {p['path']}:{p['line']}-{p['last']} {p['name']}" for p in found),
-                 f"For another name: {config.launcher} graph <name>",
+                 f"For another name: {_start(config, event.get('hook_event_name') == 'PostToolUse')} graph <name>",
                  *([f"The map of the project: the `{config['search']['map']}` skill"]
                    if state.get("mapped") and not state.get("opened") else []),
                  *(_code(config.root, found))]

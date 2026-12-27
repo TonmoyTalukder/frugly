@@ -13,6 +13,11 @@ from . import config as cfg
 HOOK_NAMES = ("trim", "gate", "idle", "recap", "search", "reuse")
 
 
+ASKED = {"ideas": "ideas", "others": "another repository", "view": "the picture", "diff": "what the branch reaches",
+         "flow": "a call diagram", "wiki": "the pages", "path": "a path", "affected": "what a change reaches",
+         "words": "a name or words", "map": "the map"}
+
+
 def _with_update(event: dict, config, result: dict | None) -> dict | None:
     """After an update of frugly, the first message of a person in a project also brings what is new for it."""
     from . import transcript, updates
@@ -284,8 +289,10 @@ def _parsers(state: str) -> int:
 
 
 def _picture(code, target: str) -> list[str]:
-    from . import picture
+    from . import graph, picture
 
+    if not target and code.path == graph.MEMORY:
+        raise OSError("this sandbox can write nothing here, so there is no place for the page. Run it outside of it")
     path = picture.write(code, Path(target).resolve() if target else None)
     opened = not target and picture.show(path)
     return [f"{'Opened' if opened else 'Written:'} {path}",
@@ -302,7 +309,8 @@ def _graph(args) -> int:
         print(f"{config.root} is no project: it has no .git and no {cfg.FILENAME}", file=sys.stderr)
         return 2
     if args.remove:
-        print("removed" if graph.remove(graph.path_for(config.root)) else "there is no graph of this project")
+        found = [graph.remove(path) for path in graph.paths_for(config.root)]
+        print("removed" if any(found) else "there is no graph of this project")
         return 0
     if args.text is not None and args.add is None and args.ideas is None:
         print("error: --text belongs to --add FILE or --ideas FILE", file=sys.stderr)
@@ -321,9 +329,13 @@ def _graph(args) -> int:
         if status or (args.without and args.others is None):
             print("\n".join(lines))
             return status
-    if not graph.existing(config.root):
+    if not any(path.is_file() for path in graph.paths_for(config.root)):
         print("Reading the code. This happens once, later only what changed.", file=sys.stderr)
     code = graph.build(config.root)
+    # Written here and not by a hook, so the findings show whether an assistant uses the graph where no hook runs too.
+    asked = next((name for name in ("ideas", "others", "view", "diff", "flow", "wiki", "path", "affected", "words")
+                  if getattr(args, name) not in (None, [])), "map")
+    findings.add(config, "search", f"the graph was asked: {ASKED[asked]}")
     if args.ideas is not None:
         from . import documents
         lines, status = documents.command_ideas(config.root, args.ideas, args.text, config.launcher,
@@ -386,6 +398,11 @@ def _note(text: str) -> int:
     if text.strip() and findings.add(config, "note", text):
         print(f"added to {findings.path_for(config)}")
         return 0
+    folder = findings.folder_for(config.root)
+    if findings.is_on(config) and not os.access(folder if folder.is_dir() else folder.parent, os.W_OK):
+        print(f"not added: this process may not write to {folder}. In a sandbox, run it again outside of it.",
+              file=sys.stderr)
+        return 1
     print("not added.", *findings.summary(config), sep="\n", file=sys.stderr)
     return 1
 

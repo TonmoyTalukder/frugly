@@ -198,7 +198,8 @@ def rules_for(config: Config, doc: str, planned: list[Path] = (), entry: bool = 
     """The rules for `doc`. The hooks that some rules need run in Claude Code only."""
     return budget_rules(config.launcher, entry or has_entry(config.root, doc, planned),
                         hooks="CLAUDE.md" in same_file(config.root, doc), findings=config["findings"],
-                        team=team.is_here(config, same_file(config.root, doc), crew))
+                        team=team.is_here(config, same_file(config.root, doc), crew),
+                        graph=config["search"]["mode"] in ("auto", "graph", "first"))
 
 
 def listing(config: Config) -> list[str]:

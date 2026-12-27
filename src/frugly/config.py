@@ -1,6 +1,7 @@
 """Load `.frugly.json`, the one file a repository edits instead of copying scripts."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import os
@@ -11,6 +12,7 @@ from .presets import FAILURES, LIKELY_FAILURES, LIKELY_PASSES, PASSES, PRESETS
 from .shell import commands, runnable
 
 FILENAME = ".frugly.json"
+FOLDER = ".frugly"  # what frugly keeps in the project itself, for this computer only
 SMALLEST_WINDOW = 100_000  # Claude Code takes no smaller one
 
 DEFAULTS: dict = {
@@ -292,8 +294,17 @@ def load_for_hook(start: str | os.PathLike | None = None) -> Config:
         return build(find_root(start), {})
 
 
+def hidden_folder(folder: Path) -> None:
+    """Create it, and let it hide itself from Git."""
+    folder.mkdir(exist_ok=True)
+    ignore = folder / ".gitignore"
+    if not ignore.is_symlink() and not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8")
+
+
 def cache_dir(name: str) -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
     folder = Path(base) / "frugly" / name
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with contextlib.suppress(OSError):  # the sandbox of an assistant can forbid it, and reading may still work
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     return folder

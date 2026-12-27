@@ -35,10 +35,12 @@ HOOKS = (
     ("PreToolUse", "SendMessage", "reuse", 15, None),
 )
 # Codex: no gate, because Codex ends the whole turn when a hook stops a compaction; the recap names the
-# failing check instead. No trim, because a hook there can only reject an output, not shorten it.
+# failing check instead. No trim, because a hook there can only reject an output, not shorten it. It has no hook for
+# a whole step, so the search hook runs after each command, and after an edit, which ends a search.
 CODEX_HOOKS = (
     ("UserPromptSubmit", None, "idle", 15, "Checking whether the prompt cache expired"),
     ("SessionStart", "compact", "recap", 15, "Reading the repository state again"),
+    ("PostToolUse", "Bash|apply_patch", "search", 15, None),
 )
 OWN_HOOK = re.compile(r"\bfrugly[\"']? hook (?:trim|gate|idle|recap|search|reuse)\b")
 
@@ -51,6 +53,7 @@ LAUNCHER_COMMAND = ('r="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2
 PLUGIN_COMMAND = ('[ -f "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" ] || exit 0; '
                   'python3 "${{CLAUDE_PLUGIN_ROOT}}/bin/frugly" hook {name}')
 CODEX_PLUGIN_COMMAND = PLUGIN_COMMAND.replace("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
+FOR_SH = "sh -c '{command}'"  # Codex uses the user's own shell, which can be fish
 # This one runs after every step. So it looks at the settings before it starts Python: a project that was not set
 # up, or that turned it off, does not wait for it.
 # A session can start in a folder below the settings, so it looks upwards, as far as the repository goes. Only words of
@@ -60,12 +63,14 @@ SEARCH_GUARD = ("""d="${CLAUDE_PROJECT_DIR:-$PWD}"; while [ ! -f "$d/.frugly.jso
                 """! grep -Eq '"mode": *"off"' "$f" || exit 0; """)
 
 
-def hook_groups(command: str, hooks: tuple = HOOKS) -> dict[str, list[dict]]:
+def hook_groups(command: str, hooks: tuple = HOOKS, codex: bool = False) -> dict[str, list[dict]]:
     """The hooks object, with `command` as the way to start frugly."""
     groups: dict[str, list[dict]] = {}
     for event, matcher, name, timeout, message in hooks:
         group: dict = {"matcher": matcher} if matcher else {}
         start = (SEARCH_GUARD if name == "search" else "") + command.format(name=name)
+        if codex:
+            start = FOR_SH.format(command=start.replace("'", "'\\''"))
         group["hooks"] = [{"type": "command", "command": start, "timeout": timeout,
                            **({"statusMessage": message} if message else {})}]
         groups.setdefault(event, []).append(group)
@@ -103,9 +108,8 @@ def strip_hooks(settings: dict) -> dict:
     return settings
 
 
-def settings_command(launcher: str, codex: bool = False) -> str:
-    command = LAUNCHER_COMMAND.replace("LAUNCHER", launcher) if launcher else SETTINGS_COMMAND
-    return f"sh -c '{command}'" if codex else command  # Codex uses the user's own shell, which can be fish
+def settings_command(launcher: str) -> str:
+    return LAUNCHER_COMMAND.replace("LAUNCHER", launcher) if launcher else SETTINGS_COMMAND
 
 
 def own_hooks(settings: dict) -> dict[str, list[tuple]]:
@@ -137,16 +141,30 @@ def add_hooks(settings: dict, launcher: str = "", codex: bool = False) -> dict:
 
 
 def _wanted(launcher: str, codex: bool = False) -> dict[str, list[dict]]:
-    return hook_groups(settings_command(launcher, codex), CODEX_HOOKS if codex else HOOKS)
+    return hook_groups(settings_command(launcher), CODEX_HOOKS if codex else HOOKS, codex)
+
+
+def _codex_config() -> str:
+    """The settings of the user's Codex, or nothing."""
+    try:
+        return (Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml").read_text(
+            encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _not_trusted(root: Path, present: dict[str, list[tuple]]) -> list[str]:
+    """Our hooks that this user never trusted in Codex. One that changed since then cannot be seen from here."""
+    text = _codex_config()
+    if not text:
+        return []  # no Codex on this computer
+    return [name for name, copies in present.items() for event, _, _ in copies[:1]
+            if f"{root / CODEX_HOOKS_FILE}:{re.sub(r'(?<!^)(?=[A-Z])', '_', event).lower()}:" not in text]
 
 
 def codex_plugin_enabled() -> bool:
     """Whether the user's Codex has the frugly plugin on."""
-    path = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return False
+    text = _codex_config()
     table = re.search(r"^\[plugins\.[\"']?frugly@[^\]]*\]\n((?:(?!\[).*\n?)*)", text, re.M)
     return bool(table) and not re.search(r"^\s*enabled\s*=\s*false\b", table.group(1), re.M)
 
@@ -499,7 +517,7 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
     settings = settings_of(SETTINGS)
     if "claude" in platforms or not platforms or "frugly" in companions.active(root):
         _check_claude(root, config, settings, settings_of(LOCAL_SETTINGS, "warning"), report)
-    if "agents" in platforms:
+    if "agents" in platforms or not config["hooks"] and (root / ".codex").is_dir():  # a generator can write its files
         _check_codex(root, config, settings_of(CODEX_HOOKS_FILE), report)
 
     written: set[str] = set()
@@ -627,10 +645,17 @@ def _check_codex(root: Path, config: cfg.Config, settings: dict, report) -> None
     elif not present:
         if config["hooks"] and not codex_plugin_enabled():
             report("note", f"no hooks for Codex. {run}")
+        elif not config["hooks"] and not codex_plugin_enabled() and _codex_config():
+            report("note", "no hook of frugly runs in your Codex: `hooks` is off in this project, and your Codex does "
+                           "not have the plugin. The commands work. To add it: codex plugin marketplace add "
+                           "TonmoyTalukder/frugly, then codex plugin add frugly@frugly, then /hooks in Codex")
     elif twice:
         report("error", f"these hooks are in {CODEX_HOOKS_FILE} more than once: {', '.join(twice)}. {run}")
     elif changed and not team.newer(root):
         report("warning", f"Codex hooks changed or from another version: {', '.join(changed)}. {run}")
+    elif new := _not_trusted(root, present):
+        report("warning", f"your Codex skips these hooks, because you did not trust them yet: {', '.join(new)}. "
+                          "Without them it gets no hints, and few findings. Open Codex here and enter /hooks")
     else:
         report("ok", f"Codex hooks are in {CODEX_HOOKS_FILE}; Codex runs them after you trust them "
                      f"with /hooks")

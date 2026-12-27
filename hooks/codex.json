@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook idle",
+            "command": "sh -c '[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook idle'",
             "timeout": 15,
             "statusMessage": "Checking whether the prompt cache expired"
           }
@@ -18,9 +18,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook recap",
+            "command": "sh -c '[ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook recap'",
             "timeout": 15,
             "statusMessage": "Reading the repository state again"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'd=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; while [ ! -f \"$d/.frugly.json\" ] && [ ! -e \"$d/.git\" ] && [ \"$d\" != \"${d%/*}\" ]; do d=\"${d%/*}\"; done; f=\"$d/.frugly.json\"; [ -f \"$f\" ] || exit 0; ! grep -Eq '\\''\"mode\": *\"off\"'\\'' \"$f\" || exit 0; [ -f \"${PLUGIN_ROOT}/bin/frugly\" ] || exit 0; python3 \"${PLUGIN_ROOT}/bin/frugly\" hook search'",
+            "timeout": 15
           }
         ]
       }

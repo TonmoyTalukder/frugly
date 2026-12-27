@@ -1,12 +1,16 @@
 ---
 name: frugly
-description: "Use when setting up, checking or changing frugly in a repository, when its hooks trim output or postpone compaction, or when measuring token use."
+description: "Use when the user says to use frugly, also for a question about code: where a name is defined, what uses it, what a change reaches. Also when setting up, checking or changing frugly in a repository, when its hooks trim output or postpone compaction, or when measuring token use."
 ---
 # frugly
 
 The plugin puts the `frugly` command on the PATH of this session. In the user's own terminal it works after
 `frugly init` or `frugly link`. When the command is not found, as in Codex, start it from the plugin: `bin/frugly` is
-two folders above the folder of this file. Run it once with `link`, and after that `frugly` works.
+two folders above the folder of this file. Run it once with `link`, and after that `frugly` works. In a sandbox `link`
+cannot write, so start it with its full path there: `python3 <that path> graph NAME`.
+
+**For a question about code,** run `frugly graph NAME` or `frugly graph --affected NAME` before a text search. The answer
+has path and line, and it says what a text search finds beside it, so do not search again for the same name.
 
 | Need | Command |
 |---|---|

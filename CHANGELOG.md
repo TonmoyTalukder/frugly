@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Codex uses frugly now.** Two real questions to Codex, before and after: before, one `frugly graph` failed and the other question was answered without it.
+  After, both went to the graph first. To get it, update frugly, run `frugly init` in the project, and enter `/hooks` in Codex.
+  - `frugly graph` failed in the sandbox of Codex, because it could not write to `~/.cache`. Now the graph goes into `.frugly` in the project, or stays in
+    memory when nothing can be written.
+  - `AGENTS.md` names the commands of the graph and `frugly note`. It named neither.
+  - The hints of the map and the graph, and the help in a long search, reach Codex. They were kept from it. When your message names frugly, Codex gets the commands.
+- **Findings from Codex.** `frugly graph` adds a row by itself, so the file shows whether an assistant asks the graph, also where no hook runs. It says what kind of question it was, never the name.
+- `frugly doctor` says when Codex skips the hooks because nobody trusted them, or when no hook of frugly runs in Codex.
+- **A color for every area in the picture.** Only the seven largest had a clear one, and the others looked gray. Now up to 151 areas have a color of their own, and neighbors differ clearly.
+- **The boxes of the picture always show something.** In a large project, a kind with few links, such as "inherits", showed no line at all. Now each link gets its line, the files
+  without one fade, and each kind says how many links it has. When a choice leaves no link, the page says why.
+
 ## 0.1.0-beta.10 - 2026-12-27
 
 - **A PR reviewer.** The new skill [`pr-review`](docs/skills.md#comes-with-the-plugin) reviews a pull request or a branch: what the change promises, the faults with their

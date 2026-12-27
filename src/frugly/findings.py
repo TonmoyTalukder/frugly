@@ -15,9 +15,9 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .config import FILENAME, Config, main_checkout
+from .config import FILENAME, FOLDER, Config, hidden_folder, main_checkout
 
-FOLDER, NAME = ".frugly", "findings.md"
+NAME = "findings.md"
 TITLE = "# frugly findings"
 MAX_BYTES = 300_000  # about 3,000 rows
 MAX_NOTE = 500
@@ -86,10 +86,7 @@ def _open(config: Config):
     path = path_for(config)
     if path.parent.is_symlink():
         return None
-    path.parent.mkdir(exist_ok=True)
-    ignore = path.parent / ".gitignore"
-    if not ignore.is_symlink() and not ignore.exists():
-        ignore.write_text("*\n", encoding="utf-8")  # the folder hides itself from Git
+    hidden_folder(path.parent)
     flags = os.O_RDWR | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
     try:
         # Only one of two sessions creates it, so the head is there once.

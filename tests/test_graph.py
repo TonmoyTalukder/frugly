@@ -155,6 +155,49 @@ class Project(TempCase):
         return "\n".join(lines)
 
 
+class Sandbox(Project):
+    """Codex runs a command where it can write only inside the project, or nowhere."""
+
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(self.put("shop/money.py", SHOP["shop/money.py"]))})
+        self.no_cache = patch  # a file, so nothing can be below it
+
+    def test_the_graph_goes_into_the_project(self):
+        with self.no_cache:
+            code = self.build()
+            self.assertEqual(code.path.parent, self.root / ".frugly")
+            self.assertEqual(len(code.defs("show_money")), 1)
+            self.assertEqual(self.build().update(), 0)  # it is still there
+            with graph.existing(self.root).db as db:
+                self.assertTrue(db.execute("SELECT 1 FROM defs").fetchone())
+        status = subprocess.run(["git", "-C", str(self.root), "status", "--short"], capture_output=True, text=True)
+        self.assertNotIn(".frugly", status.stdout)
+
+    def test_the_graph_stays_in_memory(self):
+        self.put(".frugly", "a file")
+        with self.no_cache:
+            code = self.build()
+            self.assertEqual(code.path, graph.MEMORY)
+            self.assertEqual(len(code.defs("show_money")), 1)
+        self.assertFalse((self.root / ":memory:").exists())
+
+    def test_never_through_a_link(self):
+        (self.dir / "elsewhere").mkdir()
+        (self.root / ".frugly").symlink_to(self.dir / "elsewhere")
+        with self.no_cache:
+            self.assertEqual(self.build().path, graph.MEMORY)
+        self.assertEqual(list((self.dir / "elsewhere").iterdir()), [])
+
+    def test_it_starts_from_the_graph_that_it_can_read(self):
+        self.build().close()
+        home = graph.path_for(self.root)
+        copy = graph.Graph(self.root, graph.MEMORY, copy=home)
+        self.addCleanup(copy.close)
+        self.assertTrue(copy.ready())
+        self.assertEqual(copy.update(), 0)  # nothing is read again
+
+
 class Store(Project):
     def test_only_what_changed_is_read_again(self):
         code = self.build()

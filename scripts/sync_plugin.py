@@ -37,7 +37,7 @@ def outputs() -> dict:
             "plugins": [{"name": "frugly", "source": "./", "description": TEXT,
                          "version": __version__}]},
         "hooks/hooks.json": {"hooks": hook_groups(PLUGIN_COMMAND)},
-        "hooks/codex.json": {"hooks": hook_groups(CODEX_PLUGIN_COMMAND, CODEX_HOOKS)},
+        "hooks/codex.json": {"hooks": hook_groups(CODEX_PLUGIN_COMMAND, CODEX_HOOKS, codex=True)},
         **{f"skills/{name}/SKILL.md": skills.template(name) for name in skills.IN_THE_PLUGIN},
     }
 

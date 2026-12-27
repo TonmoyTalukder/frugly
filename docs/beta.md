@@ -22,6 +22,8 @@ these pages.
 | `gate` | Automatic compaction ran | The context size, how long it had waited, and why it ran. For a subagent, only that it ran |
 | `idle` | A message was held after a long pause, was sent again without `/compact`, or was left to Claude Code, which compacts the session itself | The context size and the length of the pause |
 | `search` | A long search ended, the limit moved, or frugly changed between the map and the graph | After how many look-ups help came, whether the map was named, how many places were shown and opened, how many look-ups followed, and the tokens that decided a change |
+| `search` | Someone asked the graph: `frugly graph` with or without a name | What kind of question it was, never the name |
+| `search` | In Codex, a message named frugly | Only that. Without a row "the graph was asked" after it, Codex did not use it |
 | `reuse` | A message to a subagent was held, because its cache was gone, or was sent again | The context size of the subagent and the length of the pause |
 | `stage` | The advice at the end of a stage was given | The context size, and whether it came after a commit or a check |
 | `recap` | A session was compacted | How many files were not committed |
@@ -57,7 +59,7 @@ Write down what surprised you when it happens:
 frugly note "The gate waited, but the failing test was one that we ignore"
 ```
 
-The agent can do it too. Ask it, or let it follow the rule in `CLAUDE.md`. If your terminal does not
+The agent can do it too. Ask it, or let it follow the rule in `CLAUDE.md` or `AGENTS.md`. If your terminal does not
 find the command, see [installation](installation.md#the-command-in-your-own-terminal).
 
 ## Share it
@@ -99,6 +101,7 @@ For the maintainer. These rows point to something to look at:
 | "after a compaction by hand, while the gate waited" | The gate was in the way | The questions of the gate |
 | "sent again without /compact" often | The idle rule asks too early | `idle.min_context`, `idle.seconds` |
 | "places not shown, to compare; 0 of them opened" often | The graph names the wrong places | The order in `places`, in `src/frugly/search.py` |
+| Codex was used, but there are no rows from it | Its hooks are not trusted, or are off | `frugly doctor` in that project says which |
 | No `trim` rows in a project with many tests | Unknown commands, or output that is piped already | The presets |
 | The same question in several files | The documentation is not clear | The page that they name |
 

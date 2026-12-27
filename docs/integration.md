@@ -236,7 +236,7 @@ This one is for a runner that prints `[ok]` for each passing case:
 | | Rules | Skills and agents | Hooks |
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` | yes | yes |
-| Codex | `AGENTS.md` | yes | idle rule and recap; `frugly graph` as a command |
+| Codex | `AGENTS.md` | yes | idle rule, recap and [help in a search](#codex); `frugly graph` as a command |
 | Other tools that read `AGENTS.md` | `AGENTS.md` | no | no |
 | Gemini CLI | `GEMINI.md` | no | no |
 | Tools that use MCP | – | no | no; [the graph as five tools](search.md#other-assistants) |
@@ -244,15 +244,26 @@ This one is for a runner that prints `[ok]` for each passing case:
 Choose with `frugly init --platform claude,agents,gemini`. Without `--platform`, `init` keeps to what
 is set up already, or starts with Claude Code.
 
-For Codex, `init` writes `.codex/hooks.json`. Codex runs a new or changed hook only after you trust it:
-open Codex in the repository and enter `/hooks`. Two parts stay out on purpose:
+### Codex
+
+`init` writes `.codex/hooks.json`. **Codex runs a new or changed hook only after you trust it:** open Codex in the repository
+and enter `/hooks`. Until then it gets no hints and logs few findings. `frugly doctor` says when a hook was never trusted.
+
+What it gets:
+
+- **The commands.** `AGENTS.md` tells it to ask `frugly graph` before a text search, and to write down with `frugly note` what
+  went wrong. This works without the hooks.
+- **Your word counts.** When your message names frugly, the hook gives Codex the commands at once.
+- **Help in a long search,** as in Claude Code: after several look-ups in a row it gets the rows of the map or the places from the graph.
+
+Codex runs commands in a sandbox that can write only inside the project. So there the graph is kept in the folder `.frugly`, which Git
+ignores. In a read-only sandbox it stays in memory, and `frugly note` cannot write.
+
+Two parts stay out on purpose:
 
 - **The gate.** When a hook stops a compaction, Codex ends the whole turn. So compaction runs, and the
   recap then names the check that was failing, with the end of its output.
 - **The output trim.** A Codex hook can only reject an output, not shorten it.
-
-The [knowledge graph](search.md) works with Codex too: tell it to use `frugly graph <name>`, or run it yourself. The
-[map](search.md#the-map) works there as well. Help by itself in a long search is for Claude Code only.
 
 ## Monorepos
 

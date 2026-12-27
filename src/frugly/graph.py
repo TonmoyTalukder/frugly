@@ -18,7 +18,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from .config import cache_dir
+from .config import FOLDER, cache_dir, hidden_folder
 
 VERSION = "10"
 KEEP_DAYS = 30
@@ -325,10 +325,13 @@ def is_test(path: str) -> bool:
 # --- the store ------------------------------------------------------------------------------
 
 class Graph:
-    def __init__(self, root: Path, path: Path | None = None, wait: float = 10.0, create: bool = True):
+    def __init__(self, root: Path, path: Path | None = None, wait: float = 10.0, create: bool = True,
+                 copy: Path | None = None):
         self.root = Path(root)
         self.path = path or path_for(self.root)
         self.db = sqlite3.connect(self.path, timeout=wait)
+        if copy:
+            _copy(copy, self.db)
         self.near: list[Graph] | None = None  # the other repositories, once something asks for them; see `across`
         self.table = self.incoming = None
         try:
@@ -347,7 +350,8 @@ class Graph:
         return self.meta("version")
 
     def _create(self) -> None:
-        os.chmod(self.path, 0o600)
+        if self.path != MEMORY:
+            os.chmod(self.path, 0o600)
         self.db.execute("PRAGMA journal_mode=WAL")  # a hook can read while the background writes
         drop = "".join(f"DROP TABLE IF EXISTS {t};" for t in (
             "meta", "files", "names", "defs", "uses", "imports", "parts", "links", "areas", "refs", "fields", "notes",
@@ -1035,25 +1039,67 @@ def remove(path: Path) -> bool:
 
 def existing(root: Path, wait: float = 0.3) -> Graph | None:
     """The graph of this project when there is a complete one. It never creates or changes the file."""
-    path = path_for(root)
-    if not path.is_file():
-        return None
-    graph = None
-    try:
-        graph = Graph(root, path, wait, create=False)
-        if graph.ready():
-            return graph
-    except sqlite3.Error:
-        pass
-    if graph:
-        graph.close()
+    for path in paths_for(root):
+        if not path.is_file():
+            continue
+        graph = None
+        try:
+            graph = Graph(root, path, wait, create=False)
+            if graph.ready():
+                return graph
+        except sqlite3.Error:
+            pass
+        if graph:
+            graph.close()
     return None
+
+
+MEMORY = Path(":memory:")
+
+
+def paths_for(root: Path) -> list[Path]:
+    """Where the graph can be. Codex runs a command in a sandbox that can write only inside the project, so there the
+    graph is in `.frugly`. Its name is a hash of the full path, so a repository cannot bring one along."""
+    path, folder = path_for(root), Path(root) / FOLDER
+    return [path] if folder.is_symlink() else [path, folder / path.name]
+
+
+def _lock(root: Path):
+    """The first place that this process can write to, and its lock file. In a sandbox without one: the memory."""
+    for path in paths_for(root):
+        try:
+            if path.parent.name == FOLDER:
+                hidden_folder(path.parent)
+            return path, open(f"{path}.lock", "w")
+        except OSError:
+            continue
+    return MEMORY, None
+
+
+def _copy(source: Path, target: sqlite3.Connection) -> None:
+    """Start from the graph in the user's cache, so that only what changed since then is read."""
+    from contextlib import closing
+    from urllib.parse import quote
+    try:
+        with open(f"{source}.lock") as lock:
+            try:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_SH)
+            except ImportError:
+                pass
+            # `immutable`, because SQLite writes a file beside a database even to read it
+            with closing(sqlite3.connect(f"file:{quote(str(source))}?mode=ro&immutable=1", uri=True)) as old:
+                old.backup(target)
+    except (OSError, sqlite3.Error):
+        pass  # it reads all the files instead
 
 
 def build(root: Path, wait: bool = True) -> Graph | None:
     """Create or update the graph. Only one process does it; without `wait`, a second one stops at once."""
-    path = path_for(root)
-    with open(f"{path}.lock", "w") as lock:
+    path, lock = _lock(root)
+    if lock is None:
+        return _fill(Graph(root, path, copy=path_for(root)))
+    with lock:
         try:
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
@@ -1061,23 +1107,28 @@ def build(root: Path, wait: bool = True) -> Graph | None:
             pass
         except OSError:
             return None
-        graph = Graph(root, path)
-        try:
-            from . import documents, knowledge, syntax
-            if graph.meta("reader") != syntax.mark():  # with a parser now, or without one again
-                graph.db.execute("UPDATE files SET time = 0")
-                graph.set_meta("reader", syntax.mark())
-                graph.db.commit()
-            graph.update()
-            if graph.meta("linked") != "1":
-                graph.link()
-            elif graph.meta("papers") != documents.mark(root):
-                knowledge.connect(graph)
-                graph.db.commit()
-        except BaseException:
-            graph.close()
-            raise
-        return graph
+        home = path_for(root)
+        return _fill(Graph(root, path, copy=home if path != home and not path.exists() else None))
+
+
+def _fill(graph: Graph) -> Graph:
+    """Read what changed since the last time."""
+    from . import documents, knowledge, syntax
+    try:
+        if graph.meta("reader") != syntax.mark():  # with a parser now, or without one again
+            graph.db.execute("UPDATE files SET time = 0")
+            graph.set_meta("reader", syntax.mark())
+            graph.db.commit()
+        graph.update()
+        if graph.meta("linked") != "1":
+            graph.link()
+        elif graph.meta("papers") != documents.mark(graph.root):
+            knowledge.connect(graph)
+            graph.db.commit()
+    except BaseException:
+        graph.close()
+        raise
+    return graph
 
 
 def start(root: Path) -> None:

@@ -57,6 +57,20 @@ TEAM_RULE = """\
   for it. More work on the same files within five minutes goes to the engineer who read them.
 """
 
+# For an assistant that gets less help from the hooks, or none: it has to know the commands itself.
+GRAPH_RULE = """\
+- **Ask the graph.** `frugly` is a command on this computer, and it works in a sandbox too. Before a
+  text search for a name, run `frugly graph NAME`: where it is defined and everything that uses it, with
+  path and line. Before you change shared code: `frugly graph --affected NAME`. For a question:
+  `frugly graph "some words"`. Before a pull request: `frugly graph --diff`. Do not search again for
+  what it answered. If the command is missing here, search as usual.
+"""
+
+NOTE_RULE = """\
+- **frugly was wrong, or missed something?** Then run `frugly note "<what happened>"`. It adds a row to
+  `.frugly/findings.md`. No names, code or secrets: people share these notes.
+"""
+
 # These need the hooks, which only Claude Code runs for every command.
 _NEED_HOOKS = (f"- {STAGE_RULE}", "- **Trimmed output.**", "- **Almost done.**", "- **frugly was in the way?**")
 
@@ -72,18 +86,22 @@ def _without(rules: str, starts: str | tuple[str, ...]) -> str:
 
 
 def budget_rules(launcher: str = "frugly", entry: bool = False, hooks: bool = True,
-                 findings: bool = True, team: bool = False) -> str:
+                 findings: bool = True, team: bool = False, graph: bool = False) -> str:
     """The rules, with the command as it starts in this repository. `entry` adds the rule that starts an edit
-    with the entry skill, and `team` the one for our engineers. `hooks` is false for an assistant without the trim
-    and the gate."""
+    with the entry skill, `team` the one for our engineers, and `graph` the one that names the commands of the graph.
+    `hooks` is false for an assistant without the trim and the gate."""
     rules = BUDGET_RULES if hooks else _without(BUDGET_RULES, _NEED_HOOKS)
+    if not hooks:
+        last = "- **Before a long step,**"
+        rules = rules.replace(last, (NOTE_RULE if findings else "") + last)
+    if graph and not hooks:
+        rules = rules.replace("- **Search wide", f"{GRAPH_RULE}- **Search wide")
     if not findings:
         rules = _without(rules, _NEED_HOOKS[-1])
     if team:
         rules = rules.replace("- **Read narrow.**", f"{TEAM_RULE}- **Read narrow.**")
     rules = (ENTRY_RULE if entry else "") + rules
-    return rules.replace("run `frugly ", f"run `{launcher} ").replace(
-        "Run `frugly ", f"Run `{launcher} ")
+    return rules.replace("`frugly ", f"`{launcher} ").replace("`frugly`", f"`{launcher}`")
 
 
 def _blocks(lines: list[str], where: str) -> list[tuple[int, int]]:
