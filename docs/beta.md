@@ -33,9 +33,9 @@ these pages.
 It looks like this:
 
 ```text
-| 2026-12-22 11:30 | 0.1.0-beta.12 | gate | compaction postponed at 310k tokens: a check failed, seen in its output, known tool |
-| 2026-12-22 11:45 | 0.1.0-beta.12 | gate | compaction ran at 338k tokens after it waited 15 min: no check is failing |
-| 2026-12-22 14:02 | 0.1.0-beta.12 | note | A wait was held, but the tests were done already |
+| 2026-12-22 11:30 | 0.1.0-beta.13 | gate | compaction postponed at 310k tokens: a check failed, seen in its output, known tool |
+| 2026-12-22 11:45 | 0.1.0-beta.13 | gate | compaction ran at 338k tokens after it waited 15 min: no check is failing |
+| 2026-12-22 14:02 | 0.1.0-beta.13 | note | A wait was held, but the tests were done already |
 ```
 
 Above the log are the frugly version, the operating system, the Python version, the toolchains, and four

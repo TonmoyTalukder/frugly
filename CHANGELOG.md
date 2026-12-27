@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.13 - 2026-12-27
 
 - **`frugly measure` compares each model with itself.** With `--split`, a move to another model looked like an effect of your change. Now it warns when a fifth of the
   cost or more moved to other models, shows each model before and after in [a table of its own](docs/measurements.md#compare-before-and-after), and adds the cost of one tool use.
