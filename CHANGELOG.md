@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `frugly auto-update` shows the commands to update by hand that fit your computer: for Codex, pipx or uv. It only gave a link. With the plugin in Claude Code and
+  in Codex, it says that Codex is not updated by itself.
+
 ## 0.1.0-beta.11 - 2026-12-27
 
 - **Codex uses frugly now.** Two real questions to Codex, before and after: before, one `frugly graph` failed and the other question was answered without it.

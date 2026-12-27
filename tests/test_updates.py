@@ -6,6 +6,7 @@ import json
 import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest import mock
 
 from helpers import TempCase
@@ -71,6 +72,41 @@ class Updates(TempCase):
         self.assertEqual(status, 2)
         self.assertIn("by hand", out)
         self.assertFalse(self.settings.exists())
+        self.assertNotIn("codex", self.run_cli("auto-update")[1])
+
+    def in_codex(self) -> None:
+        (self.dir / "codex-home/.tmp/marketplaces/frugly").mkdir(parents=True)
+
+    def test_codex_alone_gets_its_own_commands(self):
+        self.in_codex()
+        status, out = self.run_cli("auto-update", "on")
+        self.assertEqual(status, 2)
+        shown = self.run_cli("auto-update")
+        self.assertEqual(shown[0], 0)
+        for text in (out, shown[1]):
+            self.assertLess(text.index("codex plugin marketplace upgrade frugly"),
+                            text.index("codex plugin add frugly@frugly"))
+            self.assertIn("/hooks", text)
+        self.assertFalse(self.settings.exists())
+
+    def test_the_command_fits_how_frugly_was_installed(self):
+        for path, command in (("/home/a/.local/share/pipx/venvs/frugly/lib/x/updates.py", "pipx install --force "),
+                              ("/home/a/.local/share/uv/tools/frugly/lib/x/updates.py", "uv tool install --force "),
+                              ("/home/a/projects/pipx/frugly/updates.py", "by hand")):
+            with self.subTest(path=path), mock.patch.object(updates, "HERE", Path(path)):
+                self.assertIn(command, updates.by_hand())
+                self.assertNotIn("codex", updates.by_hand())
+        self.in_codex()
+        with mock.patch.object(updates, "HERE", Path("/a/pipx/venvs/frugly/updates.py")):
+            self.assertIn("pipx install", updates.by_hand())  # the command and the plugin are two installations
+            self.assertIn("codex plugin add", updates.by_hand())
+
+    def test_with_both_it_says_that_codex_is_not_updated(self):
+        self.known()
+        self.in_codex()
+        for text in (updates.set_to(True), updates.set_to(True), updates.status()):
+            self.assertIn("codex plugin marketplace upgrade frugly", text[-1])
+        self.assertNotIn("codex", "".join(updates.set_to(False)))
 
     def test_damaged_settings_stay(self):
         self.known()

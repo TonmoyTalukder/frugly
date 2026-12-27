@@ -189,8 +189,11 @@ Next: [set up a project](integration.md). [Commands](commands.md) lists every co
 | pipx | `pipx install --force git+https://github.com/TonmoyTalukder/frugly` |
 | uv | `uv tool install --force git+https://github.com/TonmoyTalukder/frugly` |
 | Claude Code plugin | `claude plugin marketplace update frugly`, then `claude plugin update frugly@frugly` |
-| Codex plugin | `codex plugin marketplace upgrade`, then `codex plugin add frugly@frugly` |
+| Codex plugin | `codex plugin marketplace upgrade frugly`, then `codex plugin add frugly@frugly` |
 | A copy in the repository | Copy it again |
+
+In Codex, `codex plugin marketplace add` does not refresh a copy that is already there. Without `upgrade`, Codex installs the
+old version again. `frugly auto-update` shows the commands that fit your computer.
 
 ### Automatic updates
 
@@ -208,7 +211,8 @@ It then looks for a new version in the background during a session, and uses it 
 - The command sets `autoUpdate` for the frugly marketplace in `~/.claude/settings.json`. The menu `/plugin` has the same
   switch, under **Marketplaces**.
 - frugly itself makes no network calls: Claude Code does the update.
-- pipx, uv, the Codex plugin and a copy in a repository have no automatic update. Use the commands in the table.
+- pipx, uv, the Codex plugin and a copy in a repository have no automatic update. There, `frugly auto-update` shows the
+  commands for pipx, uv and Codex.
 
 ### After an update
 

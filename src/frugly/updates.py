@@ -10,6 +10,7 @@ import copy
 import hashlib
 import json
 import os
+from itertools import pairwise
 from pathlib import Path
 
 from .files import FileError, apply, describe, read_json_object
@@ -17,8 +18,11 @@ from .files import FileError, apply, describe, read_json_object
 NAME = "frugly"  # of the marketplace, from .claude-plugin/marketplace.json
 SOURCE = {"source": "github", "repo": "TonmoyTalukder/frugly"}
 BLOCKERS = ("DISABLE_UPDATES", "DISABLE_AUTOUPDATER", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
-BY_HAND = ("Without the Claude Code plugin, update by hand: "
-           "https://tonmoytalukder.github.io/frugly/docs/installation.html#update")
+PAGE = "https://tonmoytalukder.github.io/frugly/docs/installation.html#update"
+CODEX = ("codex plugin marketplace upgrade frugly", "codex plugin add frugly@frugly")
+GIT = "git+https://github.com/TonmoyTalukder/frugly"
+HERE = Path(__file__).resolve()
+ONLY_CLAUDE = "automatic updates work only for the plugin of Claude Code, and it is not installed here."
 
 
 def _home() -> Path:
@@ -38,6 +42,36 @@ def _declared(settings: dict) -> dict:
     places = settings.get("extraKnownMarketplaces")
     entry = places.get(NAME) if isinstance(places, dict) else None
     return entry if isinstance(entry, dict) else {}
+
+
+def _in_codex() -> bool:
+    """Whether Codex has the frugly marketplace. `codex plugin marketplace add` does not refresh its copy."""
+    codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return (codex / ".tmp" / "marketplaces" / NAME).is_dir()
+
+
+def by_hand() -> str:
+    """How to update without the Claude Code plugin: the commands for what is installed here."""
+    pairs = list(pairwise(part.lower() for part in HERE.parts))
+    commands = []
+    if ("pipx", "venvs") in pairs:
+        commands.append(f"pipx install --force {GIT}")
+    elif ("uv", "tools") in pairs:
+        commands.append(f"uv tool install --force {GIT}")
+    if _in_codex():
+        commands += CODEX
+    if not commands:
+        return f"Update by hand: {PAGE}"
+    lines = ["To update frugly, run:", *(f"  {command}" for command in commands)]
+    if _in_codex():
+        lines.append("Then enter /hooks in Codex, and trust the hooks if it asks again.")
+    return "\n".join(lines)
+
+
+def _codex_too() -> list[str]:
+    if not _in_codex():
+        return []
+    return [f"This does not update the plugin in Codex. For that, run: {' && '.join(CODEX)}"]
 
 
 def is_on() -> bool | None:
@@ -71,7 +105,7 @@ def _blocked() -> list[str]:
 def set_to(on: bool) -> list[str]:
     known = _known()
     if known is None:
-        raise FileError(f"the frugly marketplace of Claude Code is not there. {BY_HAND}")
+        raise FileError(f"{ONLY_CLAUDE} {by_hand()}")
     path = _home() / "settings.json"
     settings = copy.deepcopy(read_json_object(path))
     places = settings.setdefault("extraKnownMarketplaces", {})
@@ -80,12 +114,14 @@ def set_to(on: bool) -> list[str]:
     source = known.get("source") if isinstance(known.get("source"), dict) else SOURCE
     places[NAME] = {"source": source, **_declared(settings), "autoUpdate": on}
     if is_on() == on and _declared(read_json_object(path)).get("autoUpdate") == on:
-        return [f"Automatic updates are {'on' if on else 'off'} already.", *(_blocked() if on else [])]
+        more = [*_blocked(), *_codex_too()] if on else []
+        return [f"Automatic updates are {'on' if on else 'off'} already.", *more]
     done = describe(apply([(path, json.dumps(settings, indent=2, ensure_ascii=False) + "\n")]))
     if not on:
         return [*done, "Automatic updates are off."]
     return [*done, "Automatic updates are on. Claude Code looks for a new version in the background during a "
-            "session. It runs from your next start of Claude Code, or after /reload-plugins.", *_blocked()]
+            "session. It runs from your next start of Claude Code, or after /reload-plugins.",
+            *_blocked(), *_codex_too()]
 
 
 def _seen(root: Path) -> Path:
@@ -160,7 +196,7 @@ def _count(names: list[str]) -> str:
 def status() -> list[str]:
     on = is_on()
     if on is None:
-        return [BY_HAND]
+        return [f"{ONLY_CLAUDE[0].upper()}{ONLY_CLAUDE[1:]} {by_hand()}"]
     if on:
-        return ["Automatic updates are on. To turn them off, run: frugly auto-update off", *_blocked()]
+        return ["Automatic updates are on. To turn them off, run: frugly auto-update off", *_blocked(), *_codex_too()]
     return ["Automatic updates are off. To turn them on, run: frugly auto-update on"]
