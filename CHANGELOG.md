@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.10 - 2026-12-27
 
 - **A PR reviewer.** The new skill [`pr-review`](docs/skills.md#comes-with-the-plugin) reviews a pull request or a branch: what the change promises, the faults with their
   lines, and comments that are posted only after your yes. It is in the plugin, so an update brings it by itself, without `frugly init`. Without the plugin:
