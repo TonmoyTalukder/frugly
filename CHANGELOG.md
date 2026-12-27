@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.11 - 2026-12-27
 
 - **Codex uses frugly now.** Two real questions to Codex, before and after: before, one `frugly graph` failed and the other question was answered without it.
   After, both went to the graph first. To get it, update frugly, run `frugly init` in the project, and enter `/hooks` in Codex.
