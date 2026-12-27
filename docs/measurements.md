@@ -402,9 +402,9 @@ of its calls that we have:
 ### Does the picture show the project
 
 A user could see no lines between the areas of a private React project, and the areas mixed features that have nothing to do with each other. We compared
-0.1.0-beta.9 with the version after it, on the 1,200 files of its own code, without the library files that are in the project too:
+0.1.0-beta.9 with 0.1.0-beta.10, on the 1,200 files of its own code, without the library files that are in the project too:
 
-| | 0.1.0-beta.9 | After it |
+| | 0.1.0-beta.9 | 0.1.0-beta.10 |
 |---|---|---|
 | Imports found, of 8,701 | All, and 24 that are only in comments | All, and none too many |
 | Links from a file to a component that it shows, of 5,032, with patterns | 49% | 99.7% |
@@ -424,7 +424,7 @@ A user could see no lines between the areas of a private React project, and the 
 "What uses this?" is only useful when no file is missing. We asked for 900 functions, components and constants in five private projects in JavaScript and
 TypeScript, with 180 random names in each, and took the imports in the code as the truth. [Graphify](comparison.md#how-the-agent-finds-code) 0.9.134 got the same questions:
 
-| | frugly 0.1.0-beta.9 | frugly after it | Graphify |
+| | frugly 0.1.0-beta.9 | frugly 0.1.0-beta.10 | Graphify |
 |---|---|---|---|
 | Answers that name every file, of the first 300 | 268 | 300 | 299 |
 | The same for all 900 | not asked | 900 | 896 |
@@ -435,6 +435,37 @@ TypeScript, with 180 random names in each, and took the imports in the code as t
   import is a link to the definition that it means, also under another name, through a file that passes it on, or from `export default`.
 - We made this better with the first 300 questions, and corrected two wrong places after the next 300. The last 300 came after that.
 - Both tools were run on one computer without a model. frugly had [the parser](search.md#a-real-parser). The truth comes from a small program that we wrote, not from a compiler.
+
+### Three graphs, side by side
+
+On 27 December 2026 we built three graphs of the same five projects anew: with 0.1.0-beta.9, with 0.1.0-beta.10 and with [Graphify](comparison.md#how-the-agent-finds-code) 0.9.134.
+Then each got the same 300 names, which we had not used before, 60 from each project. The best value is bold:
+
+| | frugly 0.1.0-beta.9 | frugly 0.1.0-beta.10 | Graphify | Best |
+|---|---|---|---|---|
+| **"What uses this?"** Answers with every file, of 300 | 277 | **300** | 298 | beta.10 |
+| Files found, of 696 | 668 | **696** | 694 | beta.10 |
+| Extra files that do not import the name | 28 | 2 | **1** | Graphify |
+| Letters in all 300 answers | 117,460 | **112,830** | 178,527 | beta.10 |
+| Time for one answer | **0.3 s** | 0.4 s | 1.7 s | beta.9 |
+| **Links.** Imports found, of 38,833 | **38,830** | **38,830** | 38,694 | both frugly |
+| Extra import links | 64 | **20** | 1,055 | beta.10 |
+| Components that a file shows, of 13,123 | 98.9% | **99.9%** | 96.5% | beta.10 |
+| Functions that a file calls, of 15,144 | 98.4% | **99.1%** | 96.8% | beta.10 |
+| **Areas.** Files in an area where one feature has at least half of the files, of 3,158 | 61% | **76%** | 50% | beta.10 |
+| How well the areas match the folders of the features, 1 is the same | 0.28 | **0.32** | 0.08 | beta.10 |
+| Files that stand alone | **10** | 112 | 312 | beta.9 |
+| **Cost.** First build of all five projects | **89 s** | **90 s** | 176 s | both frugly |
+| Space on the disk | 91 MB | 90 MB | 97 MB | about equal |
+
+- **Over all four rounds,** beta.10 named every file for 1,200 of 1,200 names, and Graphify for 1,194. So that difference is small. We corrected frugly after the first two rounds.
+- **The 2 extra files of frugly** send a request to an API route. That is a use, but our list of right answers has only imports. Some of the 1,055 extra links of Graphify are no mistakes
+  either: they lead to the file behind one that only passes a name on.
+- **Areas are worse in two projects.** In the smallest, 70 of 78 files are in a clear area, and with beta.9 it was 77. The match with the folders fell there from 0.23 to 0.11, and in a second
+  project from 0.22 to 0.18.
+- **The areas are no neutral test.** We changed them while looking at these five projects, and frugly uses the names of folders. API folders do not count as features here.
+- The five builds of one tool ran at the same time on one computer. The time for an answer is the mean of six in a project of 2,134 files. No model was used, and both versions of frugly had
+  [the parser](search.md#a-real-parser). All projects are in TypeScript or JavaScript, so this says nothing about other languages.
 
 ### Does the self-check work
 

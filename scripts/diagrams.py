@@ -203,6 +203,43 @@ SCORES = [("Cost of one answer", "mean", ("1.32\u00a2", "0.75\u00a2 <small>\u221
           ("Calls that the graph knows", "in five projects", ("\u2013", "95–99%", "83–93%"), (1,)),
           ("Links that are right", "in five projects", ("\u2013", "99.1–99.8%", "99.0–99.9%"), ())]
 
+# three graphs of the same five projects, without an agent (docs/measurements.md, "Three graphs, side by side")
+GRAPHS = [("\u201cWhat uses this?\u201d", [
+              ("Answers with every file", "of 300", ("277", "300", "298"), (1,)),
+              ("Files found", "of 696", ("668", "696", "694"), (1,)),
+              ("Extra files", "that do not import the name", ("28", "2", "1"), (2,)),
+              ("Letters in all answers", "", ("117,000", "113,000", "179,000"), (1,)),
+              ("Time for one answer", "", ("0.3 s", "0.4 s", "1.7 s"), (0,))]),
+          ("Links between files", [
+              ("Imports found", "of 38,833", ("38,830", "38,830", "38,694"), (0, 1)),
+              ("Extra import links", "some lead to the file behind the import", ("64", "20", "1,055"), (1,)),
+              ("Components shown", "of 13,123", ("98.9%", "99.9%", "96.5%"), (1,)),
+              ("Functions called", "of 15,144", ("98.4%", "99.1%", "96.8%"), (1,))]),
+          ("Areas", [
+              ("Files in an area with one clear feature", "of 3,158", ("61%", "76%", "50%"), (1,)),
+              ("How well areas match the folders", "1 is the same", ("0.28", "0.32", "0.08"), (1,))]),
+          ("Cost", [
+              ("First build of all five projects", "", ("89 s", "90 s", "176 s"), (0, 1)),
+              ("Space on the disk", "", ("91 MB", "90 MB", "97 MB"), ())])]
+VERSIONS = ("frugly beta.9", "frugly beta.10", "Graphify")
+
+
+def graphs() -> str:
+    """Three graphs next to each other, in groups, with the name of the best one at the end of each row."""
+    rows = []
+    for group, lines in GRAPHS:
+        rows.append(f'<tr class="group"><th scope="rowgroup" colspan="5">{group}</th></tr>')
+        for title, about, values, best in lines:
+            cells = "".join(f'<td{" class=ours" if i == 1 else ""}>{f"<b>{value}</b>" if i in best else value}</td>'
+                            for i, value in enumerate(values))
+            won = "About equal" if not best else "Both frugly" if best == (0, 1) else VERSIONS[best[0]]
+            small = f"<small>{about}</small>" if about else ""
+            rows.append(f'<tr><th scope="row">{title}{small}</th>{cells}<td class="won">{won}</td></tr>')
+    return ('<table class="score three"><thead><tr><td></td><th scope="col">frugly<small>0.1.0-beta.9</small></th>'
+            '<th scope="col" class="ours">frugly<small>0.1.0-beta.10</small></th><th scope="col">Graphify<small>0.9.134</small></th>'
+            f'<th scope="col" class="won">Best</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
+
+
 def costs() -> str:
     """The same questions with each setup, as bars that carry their own names and numbers."""
     most = max(max(values) for _, _, values, _ in COSTS)

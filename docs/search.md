@@ -320,7 +320,7 @@ questions. The gain was in Go code where many functions share a name. Two of the
 there was no gain. [The numbers, and what they do not show](measurements.md#what-does-a-change-reach).
 
 **Next to Graphify,** twelve new questions cost 43% less with frugly 0.1.0-beta.9 than without a graph. Four were about a frontend and its backend, and two about a branch. The
-answers had every file, and no wrong one. [Both graphs in the same test](comparison.md#the-two-graphs-in-the-same-test).
+answers had every file, and no wrong one. [Both graphs in the same test](comparison.md#the-two-graphs-with-an-agent).
 
 In a long working session each step costs more than in these short tests, so it could save more there. We have not measured
 that, nor the switch between the two. This is why frugly compares in your own project, and goes back to the map when the

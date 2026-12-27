@@ -15,8 +15,8 @@
 <meta property="og:image" content="https://tonmoytalukder.github.io/frugly/assets/social.png">
 <meta property="article:author" content="https://www.tonmoytalukder.com/">
 <meta property="article:published_time" content="2026-12-22">
-<meta property="article:modified_time" content="2026-12-24">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How frugly is designed","datePublished":"2026-12-22","dateModified":"2026-12-24","url":"https://tonmoytalukder.github.io/frugly/architecture.html","author":{"@type":"Person","name":"Tonmoy Talukder","url":"https://www.tonmoytalukder.com/","sameAs":["https://github.com/TonmoyTalukder"]}}</script>
+<meta property="article:modified_time" content="2026-12-27">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How frugly is designed","datePublished":"2026-12-22","dateModified":"2026-12-27","url":"https://tonmoytalukder.github.io/frugly/architecture.html","author":{"@type":"Person","name":"Tonmoy Talukder","url":"https://www.tonmoytalukder.com/","sameAs":["https://github.com/TonmoyTalukder"]}}</script>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Geist-300-700.woff2" as="font" type="font/woff2" crossorigin>
 <!-- THEME -->
@@ -32,7 +32,7 @@
   <h1>How frugly is designed</h1>
   <div>
     <p class="standfirst">A coding agent sends its whole conversation to the model again at every step. frugly keeps that conversation small. Most of its design is about knowing when to do nothing.</p>
-    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a></span><span><time datetime="2026-12-22">22 December 2026</time>, updated on <time datetime="2026-12-24">24 December</time></span><span><!-- MINUTES --> minutes to read</span></p>
+    <p class="byline"><span>By <a rel="author" href="https://www.tonmoytalukder.com/">Tonmoy Talukder</a></span><span><a href="https://github.com/TonmoyTalukder">@TonmoyTalukder</a></span><span><time datetime="2026-12-22">22 December 2026</time>, updated on <time datetime="2026-12-27">27 December</time></span><span><!-- MINUTES --> minutes to read</span></p>
   </div>
 </header>
 
@@ -284,6 +284,42 @@ tests that reach them:
   </section>
 
   <section>
+  <h2 id="graph-design">Inside the graph: follow the name, not the word</h2>
+  <p>Until beta.9, the graph knew calls. But a constant is not called, and neither is a component that is only handed on. In a test with 300 names, 32 answers missed a file for such reasons. So with beta.10 the graph has a new middle part.</p>
+  <ol class="path five">
+    <li><b>Read</b><span>The parser or the patterns take from each file what it defines, calls and requests</span></li>
+    <li><b>Take in, pass on</b><span>New: which names a file takes in, which it passes on, and what each is really called</span></li>
+    <li><b>Link</b><span>Each name is followed to its definition. A link is certain, likely, or not made</span></li>
+    <li><b>Group</b><span>New: imports and requests make the areas, and the paths give them a name</span></li>
+    <li><b>Answer</b><span>A few lines of text, from one file with a database in your cache folder</span></li>
+  </ol>
+  <figure class="swap even">
+    <div class="window"><div class="window-bar"><span>Three files</span></div><pre class="term"><span class="d">refunds/partial.ts</span>
+import { <span class="u">share</span> } from "../money"
+<span class="d">money/index.ts</span>
+export { <span class="u">splitTotal as share</span> } from "./split"
+<span class="d">money/split.ts</span>
+export function <span class="u">splitTotal</span>(…)</pre></div>
+    <div class="window"><div class="window-bar"><span>frugly graph --affected splitTotal</span></div><pre class="term">step 1: 2 in the code, 0 in tests
+  orders/total.ts: orderTotal 2-2
+  <span class="f">refunds/partial.ts: partialRefund 2-2</span>
+step 2: 2 in the code, 2 in tests
+  api/orders/route.ts: GET 2-2
+  api/refunds/route.ts: POST 2-2
+  tests: orders/total.test.ts,
+         refunds/partial.test.ts</pre></div>
+    <figcaption>A demo shop, shortened. The word “splitTotal” does not stand in <code>refunds/partial.ts</code>, so a text search does not find it. <a href="./#graph">Watch it as an animation</a></figcaption>
+  </figure>
+  <p><strong>An area is what works together.</strong> A button that every page shows would pull the whole project into one area. So files that many folders use stand apart first. Then the files with the most links between them form areas, and a page counts as linked to the route that it requests. A large area without one topic is split again.</p>
+  <dl class="trade">
+    <div><dt>Chosen</dt><dd>Only imports and requests form areas. In a language without readable imports, frugly still uses the names.</dd></div>
+    <div><dt>Not chosen</dt><dd>A model that reads the code and names the areas. It would cost tokens, and your code would leave the computer.</dd></div>
+    <div><dt>The price</dt><dd>Names come from paths. Where folders say little, an area has the name of a file, and some large areas still mix features.</dd></div>
+  </dl>
+  <p class="more"><a href="#graph-build">How it is built, step by step</a> <a href="#graph-compared">What it changed</a></p>
+  </section>
+
+  <section>
   <h2 id="constraints">Six things it must never do</h2>
   <p>A tool between an agent and its commands can do real harm. These rules came before any feature.</p>
   <dl class="never">
@@ -308,6 +344,10 @@ tests that reach them:
   <p>Cost is one side, and the answers are the other. This is everything that we counted, with the best value in bold:</p>
   <!-- SCORES -->
   <p>An earlier version named 16 wrong files in such a test. They only register a function as the handler of a route, and do not call it. So the graph now keeps calls apart from places that hand a function on. Twelve questions with one run each are few, and we wrote one of the tools: <a href="docs/measurements.html#next-to-graphify">how to read this test</a>.</p>
+  <h3 id="graph-compared">What the new design of the graph changed</h3>
+  <p>These numbers are without an agent. We built three graphs of five projects and asked each the same 300 new questions. The new graph is ahead in most rows, but not in all:</p>
+  <!-- GRAPHS -->
+  <p>In two of the five projects, the areas of beta.9 were better. And we changed the areas while looking at these projects, so only the questions are a neutral test. <a href="docs/measurements.html#three-graphs-side-by-side">How we counted</a></p>
   <p>The gate also had its moment in real work. On 22 December 2026 the gate postponed a compaction at 213,000 tokens, because the latest check counted as failed. A check passed two minutes later, and compaction ran 15 minutes after the first request, at 259,000. One case shows that it works, not how much it helps.</p>
   </section>
 
@@ -348,7 +388,7 @@ tests that reach them:
     <div><span>Entry</span><p><code>bin/frugly</code><code>cli.py</code></p></div>
     <div><span>One for each decision</span><p><code>search.py</code><code>trim.py</code><code>gate.py</code><code>recap.py</code><code>agents.py</code></p></div>
     <div><span>Shared</span><p><code>config.py</code><code>shell.py</code><code>transcript.py</code><code>findings.py</code></p></div>
-    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>knowledge.py</code><code>routes.py</code><code>documents.py</code></p></div>
+    <div><span>Knowledge</span><p><code>presets.py</code><code>codex.py</code><code>graph.py</code><code>syntax.py</code><code>ports.py</code><code>knowledge.py</code><code>routes.py</code><code>documents.py</code></p></div>
     <div class="apart"><span>Commands only</span><p><code>answers.py</code><code>impact.py</code><code>comments.py</code><code>across.py</code><code>flow.py</code><code>wiki.py</code><code>mcp.py</code><code>picture.py</code><code>structure.py</code><code>install.py</code><code>generate.py</code><code>skills.py</code><code>team.py</code><code>project.py</code><code>rules.py</code><code>files.py</code><code>measure.py</code><code>companions.py</code><code>terminal.py</code><code>updates.py</code><code>settings.py</code></p></div>
     <figcaption>Calls go down. There are a few calls inside a row: <code>config.py</code> uses <code>shell.py</code>, and <code>recap.py</code> asks <code>gate.py</code> what it was waiting for.</figcaption>
   </figure>
@@ -359,6 +399,7 @@ tests that reach them:
       <tr><td><code>search.py</code></td><td>Finds the row of the map, counts look-ups, scores the places in the graph, and chooses between the two</td></tr>
       <tr><td><code>graph.py</code></td><td>Reads the code into the graph, keeps it up to date, and answers questions about names and files</td></tr>
       <tr><td><code>syntax.py</code></td><td>Fetches the parsers when you ask for them, checks them, and reads one file with them</td></tr>
+      <tr><td><code>ports.py</code></td><td>Reads which names a file takes in, passes on, or replaces in a test, with the real name of each</td></tr>
       <tr><td><code>knowledge.py</code></td><td>Finds what each call, type and document means, across files, and draws the named links</td></tr>
       <tr><td><code>routes.py</code></td><td>Finds which paths the code answers and requests, and joins the two</td></tr>
       <tr><td><code>across.py</code></td><td>Follows a request into another repository</td></tr>
@@ -368,7 +409,7 @@ tests that reach them:
       <tr><td><code>mcp.py</code></td><td>Offers the graph to other assistants</td></tr>
       <tr><td><code>picture.py</code></td><td>Writes the graph as a page to look at</td></tr>
       <tr><td><code>documents.py</code></td><td>Reads the PDF and Word files, images and videos that you add, and finds the page that fits</td></tr>
-      <tr><td><code>structure.py</code></td><td>Turns imports into files, and finds areas and circles</td></tr>
+      <tr><td><code>structure.py</code></td><td>Turns imports into files, finds areas and circles, and names the areas after their topic</td></tr>
       <tr><td><code>trim.py</code></td><td>Text in, shorter text out. Saves the full text</td></tr>
       <tr><td><code>gate.py</code></td><td>Reads a session into a few facts, then decides. Also holds the idle rule and the advice at the end of a stage</td></tr>
       <tr><td><code>recap.py</code></td><td>Asks Git, and writes the result as plain lines</td></tr>
@@ -492,13 +533,43 @@ search(step):
   <p>What was read already is left out, also when it is one part of a file. Before the answer, each file is checked again, so a line number is never old. A file that your permissions keep from the agent is named, but its code is not shown.</p>
   <h3>The links in the graph</h3>
   <ul>
-    <li><strong>Named:</strong> calls, imports, extends, implements, shows (a component), describes (a document), requests (a route), and belongs with (an idea).</li>
+    <li><strong>Named:</strong> calls, imports (also without a call), extends, implements, shows (a component), describes (a document), requests (a route), and belongs with (an idea).</li>
     <li><strong>Certain:</strong> the code says the target: the same file, an import, or the type of a variable. Types need <a href="docs/search.html#a-real-parser">the parser</a>.</li>
     <li><strong>Likely:</strong> only the name points there, and one definition has that name.</li>
     <li><strong>Unclear:</strong> the name has several definitions. The command counts those and does not guess.</li>
   </ul>
   <h3>How the limit moves</h3>
   <p>For each search, frugly adds up what came after the limit: 10,000 tokens for each step, because the conversation is sent again, and one token for four characters of new text. After each 40 searches it compares the ones with an answer to the ones without. Only a difference of more than three standard errors moves the limit: down by 1, or up by 2, between 3 and 20. After 400 searches it starts again.</p>
+    </div>
+  </details>
+  <details id="graph-build">
+    <summary><b>How the graph is built, step by step</b><span>Names that are passed on, files that stand apart, and areas</span></summary>
+    <div class="inside">
+<pre><code>update(project):                              # in the background, lowest priority
+  changed = files with another time or size
+  for each changed file:
+    read it with the parser, or with patterns
+    write down: definitions, calls, requests,
+                names taken in, passed on, replaced in a test
+  link(names); find the areas
+
+definition(file, name):                       # who is meant by this name?
+  the file defines it                         → that one
+  it takes it in, as another name perhaps     → definition(that file, the real name)
+  it passes on everything of a file           → look there too
+  it comes from a library                     → none, also when you have the same name
+  otherwise                                   → no certain link
+
+areas(files):
+  shared = 20 users or more, spread over the project → stand apart
+  links  = imports, worth less when many files use the target
+           + requests from a page to its route
+  form groups where the links are dense (Louvain)
+  40 files or more, and no topic fits half    → form groups inside it again
+  two or three files alone                    → where most of their folder is
+  name = the folder or the words that most paths have in common</code></pre>
+  <p>JavaScript, TypeScript and Python have such names to follow. In other languages the graph uses imports, types and names, as before.</p>
+  <p>Everything is in one SQLite file for each project, in <code>~/.cache/frugly/graphs</code>. When its form changes with a new version, frugly builds it again once.</p>
     </div>
   </details>
   <details id="graph-steps">

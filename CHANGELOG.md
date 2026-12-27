@@ -27,6 +27,9 @@
   `memo`. In [one project](docs/measurements.md#does-the-picture-show-the-project), 99.7% of the shown components are found. Before, it was 49%.
 - With the parser, a page that is loaded with `lazy(() => import(...))` is linked to its file.
 - An import in a comment is no link. Minified files, and libraries in a folder called `vendors`, are not read.
+- [Three graphs of the same five projects](docs/measurements.md#three-graphs-side-by-side): this version, beta.9 and Graphify, with what got worse too.
+- The [home page](https://tonmoytalukder.github.io/frugly/#graph) shows how the graph works as an animation, and the [design article](https://tonmoytalukder.github.io/frugly/architecture.html#graph-design)
+  describes how it is built.
 - The graph of each project is built again once.
 
 ## 0.1.0-beta.9 - 2026-12-24

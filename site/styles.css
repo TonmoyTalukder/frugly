@@ -492,7 +492,8 @@ kbd {
 .doc .path li { position: relative; margin: 0; padding: 16px 0 0; border-top: 3px solid var(--line-strong); font-size: 0.97rem; line-height: 1.45; color: var(--ink-2); }
 .doc .path li::before { content: ""; position: absolute; top: -8px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--ink-3); } .doc .path li:nth-child(3)::before { background: var(--saffron); box-shadow: 0 0 0 5px color-mix(in srgb, var(--saffron) 28%, transparent); }
 .path b { display: block; color: var(--ink); font-weight: 600; } .path span { display: block; margin-top: 3px; overflow-wrap: anywhere; } .path li:not(:last-child)::after { content: ""; position: absolute; top: -3px; right: -26px; width: 26px; height: 3px; background: var(--line-strong); }
-@media (max-width: 760px) { .doc .path { grid-template-columns: minmax(0, 1fr); } .doc .path li { padding: 0 0 20px 28px; border-top: 0; border-left: 3px solid var(--line-strong); margin-left: 6px; } .doc .path li:last-child { padding-bottom: 0; } .doc .path li::before { top: 4px; left: -8px; } .doc .path li:not(:last-child)::after { display: none; } }
+.doc .path.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 20px; } .path.five li:not(:last-child)::after { right: -20px; width: 20px; }
+@media (max-width: 760px) { .doc .path, .doc .path.five { grid-template-columns: minmax(0, 1fr); } .doc .path li { padding: 0 0 20px 28px; border-top: 0; border-left: 3px solid var(--line-strong); margin-left: 6px; } .doc .path li:last-child { padding-bottom: 0; } .doc .path li::before { top: 4px; left: -8px; } .doc .path li:not(:last-child)::after { display: none; } }
 
 /* the page: a wide head, one day as a curve, then a slim menu beside short chapters */
 .design { width: var(--page); margin: 0 auto; padding: clamp(32px, 5vw, 64px) 0 clamp(56px, 8vw, 96px); }
@@ -556,6 +557,9 @@ kbd {
 .score thead :is(th, td), .doc .score thead :is(th, td) { border-top: 0; color: var(--ink); font-weight: 600; vertical-align: bottom; } .score thead small { display: block; color: var(--ink-3); font-size: 0.82rem; font-weight: 400; }
 .score .ours, .doc .score .ours { background: color-mix(in srgb, var(--saffron) 9%, transparent); }
 .score td b { color: var(--ink); font-weight: 650; } .score td small { display: inline-block; min-width: 3.1em; color: var(--ink-3); font-size: 0.88rem; font-weight: 400; }
+:is(.score, .doc .score).three :is(th, td) { width: 14%; } :is(.score, .doc .score).three tr > :first-child { width: auto; }
+.three .group th, .doc .three .group th { padding-top: 26px; border-top: 0; color: var(--ink-3); font-size: 0.92rem; } .score.three .won { width: 16%; color: var(--ink-2); white-space: nowrap; }
+@media (max-width: 640px) { .score.three .won { display: none; } }
 @media (max-width: 640px) { .score, .doc .score { font-size: 0.86rem; } .score :is(th, td), .doc .score :is(th, td) { padding: 10px 6px; } .score td small { display: block; min-width: 0; } }
 
 /* the same question with several tools: each bar has its name and its number */
@@ -739,6 +743,23 @@ kbd {
   .film-bar { min-height: 92px; padding: 12px 14px; gap: 12px; } .film-bar p { font-size: 0.95rem; }
 }
 @media (max-width: 380px) { .film-bar { min-height: 112px; } }
+
+/* the graph film: the steps stand beside the screen, and on a phone above it */
+.graph-film { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: clamp(20px, 2.6vw, 36px); align-items: stretch; }
+.graph-steps { display: flex; flex-direction: column; gap: 4px; }
+.graph-steps button { appearance: none; position: relative; overflow: hidden; flex: 1; display: grid; align-content: center; gap: 3px; cursor: pointer; padding: 12px 18px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink-3); font: 400 0.97rem/1.45 var(--sans); text-align: left; transition: background 0.2s, border-color 0.2s; }
+.graph-steps b { color: var(--ink); font-size: 1.12rem; font-weight: 600; }
+.graph-steps button:hover { background: var(--bg-soft); }
+.graph-steps button[aria-pressed="true"] { background: var(--card); border-color: var(--line-strong); box-shadow: var(--shadow); color: var(--ink-2); }
+.graph-steps button::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--saffron); transform: scaleX(var(--done, 0)); transform-origin: left; }
+.team-facts.graph-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(28px, 4vw, 44px); }
+@media (max-width: 700px) { .team-facts.graph-facts { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+@media (max-width: 1000px) {
+  .graph-film { grid-template-columns: minmax(0, 1fr); gap: 12px; } .graph-steps { flex-direction: row; gap: 6px; }
+  .graph-steps button { padding: 10px 6px 12px; border-color: var(--line-strong); text-align: center; } .graph-steps b { font-size: 0.95rem; } .graph-steps span { display: none; }
+  .graph-steps button[aria-pressed="true"] { background: var(--tile); border-color: var(--tile); } .graph-steps [aria-pressed="true"] b { color: #fff; }
+}
+@media (max-width: 800px) { .graph-film { max-width: 440px; margin: 0 auto; } .graph-steps { gap: 4px; } .graph-steps button { padding: 9px 2px 11px; } .graph-steps b { font-size: 0.82rem; } }
 
 .section.film { padding-bottom: clamp(56px, 8vw, 96px); }
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }

@@ -1,7 +1,7 @@
 # Comparison
 
 What Claude Code does by itself, what frugly adds, and when another tool fits better. Checked on 23 December 2026
-in the documentation of each tool. The [test of both graphs](#the-two-graphs-in-the-same-test) is from 24 December. They all change quickly, so look there too.
+in the documentation of each tool. The [test of both graphs](#the-two-graphs-with-an-agent) is from 24 December, and the one [without an agent](#three-graphs-of-the-same-projects) from 27 December 2026. They all change quickly, so look there too.
 
 ## Claude Code by itself, and with frugly
 
@@ -77,7 +77,25 @@ helps only when a search gets long. In our test with short questions and no map,
 Claude Haiku. The new graph did in [a small test](measurements.md#what-does-a-change-reach) with one kind of question. So frugly compares in your own project, and goes back to the map when the graph clearly costs more there.
 [All the numbers](measurements.md#search-and-the-knowledge-graph).
 
-### The two graphs, in the same test
+### Three graphs of the same projects
+
+On 27 December 2026 we built three graphs of five projects in TypeScript and JavaScript, and asked each the same 300 new questions, without an agent:
+
+| | frugly 0.1.0-beta.9 | frugly 0.1.0-beta.10 | Graphify 0.9.134 | Best |
+|---|---|---|---|---|
+| "What uses this?": answers with every file, of 300 | 277 | **300** | 298 | beta.10 |
+| Extra files that do not import the name | 28 | 2 | **1** | Graphify |
+| Letters in all answers | 117,460 | **112,830** | 178,527 | beta.10 |
+| Time for one answer | **0.3 s** | 0.4 s | 1.7 s | beta.9 |
+| Imports found, of 38,833 | **38,830** | **38,830** | 38,694 | both frugly |
+| Links to components and functions | 98.9% and 98.4% | **99.9% and 99.1%** | 96.5% and 96.8% | beta.10 |
+| Files in an area with one clear feature | 61% | **76%** | 50% | beta.10 |
+| First build of all five projects | **89 s** | **90 s** | 176 s | both frugly |
+
+The answers of both tools are almost equally complete. frugly is shorter and faster, and its areas follow the features more often. In two of the projects, though, the areas of beta.9 were better.
+[All rows, and how to read them](measurements.md#three-graphs-side-by-side).
+
+### The two graphs with an agent
 
 On 24 December 2026 Claude Haiku answered twelve new questions with frugly 0.1.0-beta.9, with Graphify 0.9.133 and without a graph, one run each:
 

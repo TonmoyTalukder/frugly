@@ -151,7 +151,7 @@ All 40 packages pass. Next, the refund email.
           </svg>
           </div>
           <h4>The graph, when the project is large</h4>
-          <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them. <code>frugly graph --parser</code> makes its links far more exact.</p>
+          <p>It knows every name in your code and what uses it. When a search gets long, the agent gets the exact lines, without asking for them. <code>frugly graph --parser</code> makes its links far more exact. <a href="#graph">Watch how it works</a></p>
         </section>
         <div class="find-foot">
           <p><b>It switches by itself.</b> Below 500 files, the map is enough, and nothing is built. In a larger project, or when searches cost many tokens, the graph helps too. When it clearly costs more in your project, frugly goes back to the map. <a href="docs/search.html#map-or-graph">How it chooses</a></p>
@@ -224,6 +224,38 @@ All 40 packages pass. Next, the refund email.
   </div>
 </section>
 
+<section class="section graph-section" id="graph" aria-labelledby="graph-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="graph-title">How the graph finds what a change can break</h2>
+      <p>In a large project, frugly turns your code into a knowledge graph. This is the whole way, from the first file to an answer.</p>
+    </div>
+    <noscript><style>.graph-film .film-screen { display: none; }</style></noscript>
+    <div class="graph-film" data-graph-film>
+      <div class="graph-steps" role="group" aria-label="Step">
+        <button type="button" data-scene aria-pressed="true"><b>Read</b><span>Each file is read once, on your computer. No model is asked.</span></button>
+        <button type="button" data-scene aria-pressed="false"><b>Link</b><span>Each import, call and request is followed to the definition that it means.</span></button>
+        <button type="button" data-scene aria-pressed="false"><b>Group</b><span>Files that work together become an area, named after what they are about.</span></button>
+        <button type="button" data-scene aria-pressed="false"><b>Ask</b><span>One command lists what a change can reach, with the tests to run.</span></button>
+        <button type="button" data-scene aria-pressed="false"><b>Stay fresh</b><span>After an edit, only the changed files are read again.</span></button>
+      </div>
+      <div class="film-screen">
+        <canvas width="900" height="600" role="img" aria-label="Animation: the 17 files of a small shop are read, linked and grouped. Then the graph shows that a change of splitTotal reaches two files, two API routes and two tests."></canvas>
+        <div class="film-bar">
+          <button type="button" class="film-play" data-play aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-pause" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/><path class="is-play" d="M8 4.8v14.4L19.4 12z"/></svg></button>
+          <p data-says></p>
+        </div>
+      </div>
+    </div>
+    <ul class="team-facts graph-facts">
+      <li><b>300 of 300</b><span>new questions about what uses a name, answered with every file</span></li>
+      <li><b>0.4 seconds</b><span>for an answer in a project of 2,100 files, without a model</span></li>
+      <li><b>14 to 27 seconds</b><span>to read a project of 1,700 to 2,900 files for the first time, in the background</span></li>
+    </ul>
+    <p class="film-note">The answer is real output for a demo shop, the areas are simplified. <a href="#graph-versions">How it compares with Graphify</a> · <a href="architecture.html#graph-design">How it is designed</a></p>
+  </div>
+</section>
+
 <section class="section team" id="engineers" aria-labelledby="engineers-title">
   <div class="wrap">
     <div class="team-head">
@@ -287,7 +319,7 @@ All 40 packages pass. Next, the refund email.
   <div class="wrap">
     <div class="section-head">
       <h2 id="compare-title">What it adds to Claude Code</h2>
-      <p>Claude Code has learned to do some of this by itself. Here is what is still different, and what is not. New: <a href="#graph-test">frugly 0.1.0-beta.9 and Graphify in the same test</a>.</p>
+      <p>Claude Code has learned to do some of this by itself. Here is what is still different, and what is not. New: <a href="#graph-versions">the graph of 0.1.0-beta.10, next to beta.9 and Graphify</a>.</p>
     </div>
     <table class="compare" id="compare-alone">
       <thead><tr><th scope="col">In a session</th><th scope="col">Claude Code by itself</th><th scope="col" class="ours">With frugly</th><th scope="col">Difference</th></tr></thead>
@@ -328,7 +360,19 @@ All 40 packages pass. Next, the refund email.
       <section><h4>Graphify</h4><ol><li>Build a knowledge graph of the code</li><li>Ask the graph first</li><li>Open the exact place</li></ol><p>Strong for questions across many files. A model reads documents, images and videos into it too.</p></section>
     </div>
     <p class="why-graph"><b>Why the map comes first.</b> In a small test, the agent opened the right file first each time that a row of the map fitted, and a question cost 17% less. A graph for every question costs more: an agent that had to ask Graphify first sent 13% to 55% more tokens in our tests. Our first graph saved nothing in long searches, and the new one saves nothing for simple questions. So frugly compares in your project, and stops it where it clearly costs more. Do you want the graph first anyway? <code>frugly set search.mode first</code></p>
-    <h3 id="graph-test">frugly 0.1.0-beta.9 and Graphify, in the same test</h3>
+    <h3 id="graph-versions">Three graphs of the same five projects</h3>
+    <p class="sub">Without an agent: how complete and how correct is each graph? We built all three anew and asked each the same 300 new questions.</p>
+    <!-- GRAPHS -->
+    <table class="facts stack" id="graph-news">
+      <tbody>
+        <tr><th scope="row">What got better</th><td><b>No file is missing any more.</b> beta.9 left out files that import a constant and use it without a call. In four such rounds, frugly now named every file for 1,200 of 1,200 names, and Graphify for 1,194.</td></tr>
+        <tr><th scope="row">Where Graphify is ahead</th><td><b>One extra file less.</b> The two of frugly send a request to the route, which is a real use, but no import. So the difference in answers is small. In length, time and areas it is larger.</td></tr>
+        <tr><th scope="row">What got worse</th><td><b>Areas in two of the five projects.</b> In the smallest one, 70 of 78 files are in a clear area, and it was 77. More files stand alone, and an answer takes 0.1 seconds longer.</td></tr>
+        <tr><th scope="row">Read it with care</th><td><b>We changed the areas while looking at these projects,</b> and frugly uses the names of folders for them. Only the questions were new. All five projects are in TypeScript and JavaScript.</td></tr>
+      </tbody>
+    </table>
+    <p class="source">27 December 2026, five private projects, no model, both frugly versions with the parser. <a href="docs/measurements.html#three-graphs-side-by-side">How we counted</a></p>
+    <h3 id="graph-test">And with an agent: frugly 0.1.0-beta.9 and Graphify</h3>
     <p class="sub">What a change can break is the question that a graph is made for. Claude Haiku answered twelve such questions with each setup. This is the mean cost of one answer.</p>
     <!-- COSTS -->
     <h4 class="score-title">Everything we counted</h4>
@@ -444,7 +488,9 @@ All 40 packages pass. Next, the refund email.
 </main>
 <!-- FOOTER -->
 <script src="site.js" defer></script>
+<script src="player.js" defer></script>
 <script src="film.js" defer></script>
+<script src="graph.js" defer></script>
 <script src="dots.js" defer></script>
 </body>
 </html>
