@@ -326,7 +326,7 @@ When you use the generator with [pre-commit](https://pre-commit.com), this check
 ```yaml
 repos:
   - repo: https://github.com/TonmoyTalukder/frugly
-    rev: v0.1.0-beta.11
+    rev: v0.1.0-beta.12
     hooks:
       - id: frugly-generate
 ```
