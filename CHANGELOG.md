@@ -9,6 +9,7 @@
   - `AGENTS.md` names the commands of the graph and `frugly note`. It named neither.
   - The hints of the map and the graph, and the help in a long search, reach Codex. They were kept from it. When your message names frugly, Codex gets the commands.
 - **Findings from Codex.** `frugly graph` adds a row by itself, so the file shows whether an assistant asks the graph, also where no hook runs. It says what kind of question it was, never the name.
+- **How to trust the hooks in Codex** is now on [the home page](https://tonmoytalukder.github.io/frugly/#codex-hooks), in the README and in the [installation](docs/installation.md#codex-plugin).
 - `frugly doctor` says when Codex skips the hooks because nobody trusted them, or when no hook of frugly runs in Codex.
 - **A color for every area in the picture.** Only the seven largest had a clear one, and the others looked gray. Now up to 151 areas have a color of their own, and neighbors differ clearly.
 - **The boxes of the picture always show something.** In a large project, a kind with few links, such as "inherits", showed no line at all. Now each link gets its line, the files

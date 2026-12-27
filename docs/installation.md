@@ -113,7 +113,8 @@ The first two install the plugin. The third adds the `frugly` command to your ow
 `~/.local/bin`: Codex does not do that. That folder must be on your `PATH`. Then set up a project with
 `frugly init --platform agents`.
 
-Open Codex and enter `/hooks` to trust the hooks. Codex skips them until you do.
+**Then trust the hooks:** open Codex, enter `/hooks`, look at the hooks of frugly and trust them. Codex skips them until you do, and
+asks again when an update changes one. [What Codex gets from them](integration.md#codex)
 
 The third command needs Codex to keep its marketplaces in that folder, as version 0.147 does. When the file is not there,
 [install frugly with pipx or uv](#pipx-or-uv) too.

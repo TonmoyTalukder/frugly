@@ -48,7 +48,7 @@
 claude plugin install frugly@frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>Needs Claude Code 2.1.275 or later. Start a new session, and the hooks run. <a href="docs/installation.html#the-command-in-your-own-terminal">For your own terminal</a></p></div>
       <div class="panel" role="tabpanel" id="p-cx" aria-labelledby="t-cx" hidden><div class="cmd"><pre><code>codex plugin marketplace add TonmoyTalukder/frugly
 codex plugin add frugly@frugly
-python3 ~/.codex/.tmp/marketplaces/frugly/bin/frugly link</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>The last line adds <code>frugly</code> to your <a href="docs/installation.html#codex-plugin">own terminal</a>. Then enter <code>/hooks</code> in Codex to trust the hooks.</p></div>
+python3 ~/.codex/.tmp/marketplaces/frugly/bin/frugly link</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>The last line adds <code>frugly</code> to your <a href="docs/installation.html#codex-plugin">own terminal</a>. Then <a href="#codex-hooks">trust the hooks</a>: enter <code>/hooks</code> in Codex.</p></div>
       <div class="panel" role="tabpanel" id="p-px" aria-labelledby="t-px" hidden><div class="cmd"><pre><code>pipx install git+https://github.com/TonmoyTalukder/frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>For every project. Then run <code>frugly init</code> in the project.</p></div>
       <div class="panel" role="tabpanel" id="p-uv" aria-labelledby="t-uv" hidden><div class="cmd"><pre><code>uv tool install git+https://github.com/TonmoyTalukder/frugly</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div><p>For every project. Then run <code>frugly init</code> in the project.</p></div>
       </div>
@@ -451,7 +451,7 @@ All 40 packages pass. Next, the refund email.
       <details><summary>Should I compact after each part of the work?</summary><p>Only when the session is above 200,000 tokens and you go on with the same task. For a new task, a new session is cheaper. Below 150,000, just go on. After a commit or a passing check in a large session, frugly reminds you. <a href="docs/configuration.html#the-end-of-a-stage">The end of a stage</a></p></details>
       <details><summary>Do twenty engineers make every session larger?</summary><p>No. A project gets only the ones that fit, and a session sees one line of about 40 tokens for each. The full text loads in the subagent that starts. <code>frugly set engineers off</code> removes them. <a href="docs/engineers.html">Engineers</a></p></details>
       <details><summary>What happens to my projects after an update?</summary><p>Nothing by itself. At your first message in a project, the agent tells you in one line what is new for it, and asks whether to run <code>frugly init</code>. What you changed stays. <a href="docs/engineers.html#after-an-update-of-frugly">After an update</a></p></details>
-      <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the graph, the help in a long search, the idle rule and the recap work, <a href="docs/integration.html#codex">once you trust the hooks</a>. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. With <code>frugly mcp</code> they can <a href="docs/search.html#other-assistants">ask the graph</a> too. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
+      <details><summary>Does it work with Codex, Cursor or others?</summary><p>In Codex, the graph, the help in a long search, the idle rule and the recap work, once you <a href="#codex-hooks">trust the hooks</a>. Hiding output and waiting with compaction do not. Other assistants can read the rules that frugly writes, but have no hooks. With <code>frugly mcp</code> they can <a href="docs/search.html#other-assistants">ask the graph</a> too. <a href="docs/integration.html#what-each-assistant-gets">What each assistant gets</a></p></details>
       <details><summary>Which systems and languages does it support?</summary><p>Linux and macOS, with Python 3.10 or later and Git. Windows is not tested. It knows the checks of Go, Node, Python, Rust, Java, .NET, Ruby, PHP and Make, and hides routine output for the first four. You can add your own. <a href="docs/integration.html#by-toolchain">Steps for each toolchain</a></p></details>
       <details><summary>Is it ready for daily work?</summary><p>It is a beta, version <!-- VERSION -->. Settings and commands can still change. Each project keeps a <a href="docs/beta.html">file with findings</a> that you can share to help.</p></details>
       <details><summary>How do I remove it?</summary><p><code>frugly uninstall</code> takes the hooks and the rules out of a project again. Your own text and settings stay. <a href="docs/installation.html">Installation</a> has the rest.</p></details>
@@ -480,7 +480,16 @@ All 40 packages pass. Next, the refund email.
     </div>
     <div>
       <div class="cmd"><pre><code>Set up frugly in this repository. Run `frugly init <span class="nb">--dry-run</span>`, show me what it would change, and wait for my yes. Then run `frugly init` and `frugly doctor`, and tell me the result.</code></pre><button class="copy" type="button"><svg class="icon copy-icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done-icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy</span></button></div>
-      <p class="small" data-clear>The Codex plugin needs <a href="docs/installation.html#codex-plugin">one more command</a> first.</p>
+      <div class="trust" id="codex-hooks">
+        <h3>In Codex: trust the hooks</h3>
+        <p>Codex skips new hooks until you allow them. Without them it gets no hints from frugly.</p>
+        <ol>
+          <li>Open Codex in your project, and enter <code>/hooks</code>.</li>
+          <li>Look at the hooks of frugly, and trust them.</li>
+          <li>Do it again when an update changes a hook.</li>
+        </ol>
+        <p><code>frugly doctor</code> tells you when the hooks of a project were never trusted. <a href="docs/integration.html#codex">What Codex gets</a></p>
+      </div>
     </div>
   </div>
 </section>

@@ -25,7 +25,7 @@ rules in one place. For Claude Code, and in part for Codex.
 | **PR reviewer** | Say "review pull request 42": [the skill](docs/skills.md#comes-with-the-plugin) checks what the change promises, finds the faults with their lines, and posts comments only after your yes. It comes with the plugin |
 | **Starter skills** | Optional steps for safer changes, for any language and framework |
 
-Codex gets the idle rule and the recap, but [not the gate and the trim](docs/integration.md#what-each-assistant-gets).
+Codex gets the graph, help in a long search, the idle rule and the recap, but [not the gate and the trim](docs/integration.md#what-each-assistant-gets).
 
 ## Install
 
@@ -40,7 +40,7 @@ You need Python 3.10 or later and Git, on Linux or macOS. There are no other dep
 | Claude Code only, as a plugin | `/plugin install frugly --marketplace TonmoyTalukder/frugly` |
 | A whole team, with nothing to install | [Put a copy in the repository](docs/installation.md#a-copy-in-the-repository) |
 
-For Codex, there is [a plugin too](docs/installation.md#codex-plugin).
+For Codex, there is [a plugin too](docs/installation.md#codex-plugin). **Then enter `/hooks` in Codex and trust the hooks:** it skips them until you do.
 
 The Claude Code plugin's command works inside Claude Code only, until `init` adds it to your own terminal. So with the plugin, ask
 Claude Code to do the first setup: *"Set up frugly in this repository. Show me the dry run first."*

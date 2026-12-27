@@ -992,6 +992,10 @@ kbd {
 .closing .cmd { margin-top: 0; box-shadow: var(--shadow-lg); }
 .closing .cmd pre { padding: 20px 4px 20px 20px; font-size: 0.95rem; line-height: 1.7; }
 .closing .nb, .lanes .nb { white-space: nowrap; }
+.trust { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); scroll-margin-top: 90px; }
+.trust h3 { margin: 0 0 8px; font-size: 1.12rem; }
+.trust p, .trust ol { margin: 0; color: var(--ink-2); font-size: 0.98rem; line-height: 1.6; }
+.trust ol { margin: 12px 0; padding-left: 1.3em; } .trust li + li { margin-top: 4px; } .trust li::marker { color: var(--ink); font-weight: 600; }
 @media (max-width: 860px) { .asks { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------------------------------------------------------------- install card + tabs */
