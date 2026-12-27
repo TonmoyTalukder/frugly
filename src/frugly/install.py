@@ -517,7 +517,7 @@ def doctor(root: Path, strict: bool = False) -> tuple[list[str], int]:
     settings = settings_of(SETTINGS)
     if "claude" in platforms or not platforms or "frugly" in companions.active(root):
         _check_claude(root, config, settings, settings_of(LOCAL_SETTINGS, "warning"), report)
-    if "agents" in platforms or not config["hooks"] and (root / ".codex").is_dir():  # a generator can write its files
+    if "agents" in platforms or (not config["hooks"] and (root / ".codex").is_dir()):  # from a generator
         _check_codex(root, config, settings_of(CODEX_HOOKS_FILE), report)
 
     written: set[str] = set()
